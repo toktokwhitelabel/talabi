@@ -1,0 +1,18 @@
+{
+ "id": "./gen.html",
+ "name": "إدارة طلابي",
+ "short_name": "إدارة طلابي",
+ "description": "لوحة إدارة اشتراكات طلابي",
+ "start_url": "./gen.html",
+ "scope": "./gen.html",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0A1F52",
+ "theme_color": "#0A1F52",
+ "lang": "ar",
+ "dir": "rtl",
+ "icons": [
+  {"src": "admin-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+  {"src": "admin-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable"}
+ ]
+}
