@@ -97,6 +97,12 @@ tr.tot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
 .wasm{display:inline-flex;align-items:center;gap:4px;background:#25D366;color:#fff;font-weight:700;font-size:12.5px;border-radius:20px;padding:4px 10px;text-decoration:none;white-space:nowrap;margin-inline-start:auto;margin-inline-end:10px}
 .sl>span:first-child{flex:1;min-width:0}
 .bknote{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:8px 12px;margin-top:12px;font-size:13.5px;cursor:pointer}
+.steps{margin-top:10px}
+.steps .st{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #EDF1F8}
+.steps .st:last-child{border-bottom:0}
+.steps .n{flex:0 0 30px;height:30px;border-radius:50%;background:#0A1F52;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px}
+.steps .tx{font-size:13.5px;line-height:1.8}
+.steps .tx b{display:block;font-size:14px;margin-bottom:2px}
 body.locked #app,body.locked .tabs,body.locked #modal{display:none!important}
 #lock{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#0A1F52,#133A86);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
 #lock.on{display:flex}
@@ -557,7 +563,7 @@ function viewS(){
   <section class="card" style="padding:4px 14px 14px">${bkHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${cloudSec()}</section>
   <section class="card" style="padding:14px">${subCard()}</section>
-  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.١٠</div>`;
+  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.١١</div>`;
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.dp=e;if(S.tab==='s')render()});
 function installApp(){if(window.dp){window.dp.prompt();window.dp=null}}
@@ -1334,6 +1340,14 @@ async function activateCode(){
     return licMsg('مفيش نت أو السيرفر مش متاح. جرّب لما النت يرجع.');
   }
 }
+function subSteps(){
+  return `<div class="card" style="margin-top:14px;padding:14px;text-align:right"><b>إزاي تشترك؟ ٣ خطوات</b>
+  <div class="steps">
+    <div class="st"><span class="n">١</span><div class="tx"><b>اختار الخطة وادفع</b>حوّل قيمة الاشتراك اللي اخترتها فوق.</div></div>
+    <div class="st"><span class="n">٢</span><div class="tx"><b>ابعت صورة إثبات الدفع</b>على واتساب ${SUB_PHONE}.</div></div>
+    <div class="st"><span class="n">٣</span><div class="tx"><b>استلم كود التفعيل</b>الصقه في خانة «عندك كود تفعيل؟» تحت، والتطبيق هيفتح على طول.</div></div>
+  </div></div>`;
+}
 function subPlans(){
   return `<div class="plan best"><b>⭐ أساسي</b><div class="pr">٩٩ جنيه / شهر</div><div class="ft">لحد ٥٠ طالب · حضور وغياب ودرجات وفلوس وواجبات · إرسال نتيجة الامتحان للجروب · شغل كامل أوفلاين وقفل برقم سري</div></div>
   <div class="plan"><b>✦ برو</b><div class="pr">١٩٩ جنيه / شهر</div><div class="ft">طلاب غير محدودين · كل مميزات أساسي + التقارير والنسخ الاحتياطي السحابي · دعم بأولوية</div></div>
@@ -1345,9 +1359,10 @@ function renderSub(){
   <div style="font-size:26px;font-weight:800;margin-top:8px">طلابي</div>
   <div style="font-size:20px;font-weight:800;margin:14px 0 6px">فترة التجربة المجانية خلصت</div>
   <div class="mut" style="line-height:1.8">شكرًا إنك جربت طلابي ١٤ يوم. بياناتك كلها زي ما هي، وهترجع تفتح بمجرد ما تفعّل الاشتراك.</div>
-  ${subPlans()}
+  ${subSteps()}${subPlans()}
   <a class="pri" style="display:block;text-decoration:none;margin-top:14px;padding:14px;border-radius:14px;background:#1F9D63;color:#fff;font-weight:800" href="https://wa.me/${SUB_WA}?text=${encodeURIComponent('عايز أشترك في تطبيق طلابي')}" target="_blank" rel="noopener">للاشتراك على واتساب ${SUB_PHONE}</a>
   <div class="mut" style="margin-top:8px;font-size:13px;line-height:1.8">ادفع وابعت صورة إثبات الدفع على الرقم ده، وهيوصلك كود التفعيل.</div>
+  <a style="display:block;text-decoration:none;margin-top:10px;padding:12px;border-radius:14px;background:#EEF3FA;color:#14213D;font-weight:700;font-size:14px;text-align:center" href="https://wa.me/${SUB_WA}?text=${encodeURIComponent('عندي مشكلة في تفعيل تطبيق طلابي')}" target="_blank" rel="noopener">عندي مشكلة في التفعيل — كلمنا واتساب</a>
   <div class="card" style="margin-top:16px;padding:14px;text-align:right"><b>عندك كود تفعيل؟</b><input id="licc" dir="ltr" autocapitalize="characters" placeholder="مثال: TLB7K2M9QX4P" style="margin-top:8px"><button class="pri" style="width:100%" onclick="activateCode()">تفعيل</button><div id="licm" class="neg" style="min-height:18px;margin-top:6px"></div><div class="mut" style="font-size:12px">التفعيل محتاج نت مرة واحدة، وبعدها التطبيق شغال أوفلاين عادي.</div></div>
   <button class="sec" style="width:100%;margin-top:10px" onclick="exportBk()">نزّل نسخة احتياطية من بياناتي</button>`;
 }
@@ -1363,8 +1378,8 @@ function licForm(){
 function trialNote(){
   if(licOk())return '';
   const d=trialLeft();
-  if(d>3)return '';
-  return `<section class="bknote" style="cursor:default;display:flex;gap:8px;align-items:center;justify-content:space-between"><span>${d>0?'باقي '+ard(d)+' يوم في التجربة المجانية.':'التجربة خلصت.'}</span><button class="sec" style="margin:0;padding:6px 10px" onclick="showSub()">الاشتراك</button></section>`;
+  if(d<=0)return `<section class="bknote" style="cursor:pointer" onclick="showSub()">التجربة المجانية خلصت. <u>اشترك عشان تفتح التطبيق</u></section>`;
+  return `<section class="bknote" style="cursor:default;display:flex;gap:8px;align-items:center;justify-content:space-between"><span>باقي <b>${ard(d)}</b> يوم في التجربة المجانية.</span><button class="sec" style="margin:0;padding:6px 10px" onclick="showSub()">اشترك</button></section>`;
 }
 
 /* ===== v7.5: جدول الأسبوع + تأجيل حصة ===== */
