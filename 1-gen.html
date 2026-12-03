@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مولد أكواد تفعيل طلابي</title>
+<style>
+body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#EEF3FA;color:#14213D;margin:0;padding:18px 14px 30px;text-align:center}
+.card{background:#fff;border-radius:18px;padding:18px;max-width:480px;margin:0 auto 14px;box-shadow:0 6px 24px rgba(14,42,99,.10);text-align:right}
+h1{font-size:20px;margin:0 0 4px;text-align:center}
+p.mut{color:#6B7690;font-size:13px;line-height:1.8;text-align:center;margin:6px 0 14px}
+label{display:block;font-size:13px;color:#6B7690;margin:12px 0 4px}
+input,select{width:100%;padding:12px;border:1px solid #DCE3EF;border-radius:12px;font-size:16px;font-family:inherit;background:#F6F8FC;box-sizing:border-box}
+button{width:100%;margin-top:14px;padding:15px;border:0;border-radius:14px;background:#F2B01E;color:#14213D;font-weight:800;font-size:16px;font-family:inherit}
+button:disabled{opacity:.55}
+button.sec{background:#E9EEF7;color:#14213D;font-weight:700;margin-top:10px}
+#out{margin-top:14px;background:#0A1F52;color:#fff;border-radius:14px;padding:18px 12px;font-size:26px;letter-spacing:2px;direction:ltr;text-align:center;word-break:break-all;display:none}
+#msg{font-size:14px;margin-top:10px;min-height:20px;text-align:center;line-height:1.7}
+.ok{color:#1B7F52}.err{color:#B93A30}
+.warn{background:#fff6e5;color:#8A5E00;border-radius:12px;padding:12px;font-size:13px;line-height:1.9;margin-top:14px}
+#st{display:block;text-align:center;font-size:13px;font-weight:700;border-radius:10px;padding:8px;margin-bottom:12px;background:#E9EEF7;color:#6B7690}
+#st.good{background:#E6F5EC;color:#1B7F52}
+#st.bad{background:#FCEAE8;color:#B93A30}
+.list{font-size:12px;color:#6B7690;line-height:2;text-align:right;margin-top:10px;direction:ltr;word-break:break-all}
+</style></head><body>
+<div class="card">
+<h1>مولد أكواد تفعيل طلابي</h1>
+<div style="text-align:center;margin:-6px 0 10px"><a href="https://toktokwhitelabel.github.io/talabi/" target="_blank" rel="noopener" style="color:#0A1F52;font-weight:700;font-size:14px">افتح التطبيق ↗</a></div>
+<p class="mut">بيولّد كود على سيرفر فايربيز مرة واحدة، والكود بيتقفل على أول جهاز يفعّله. الملف ده خاص، ميتنشرش وميتوزعش.</p>
+<span id="st">بيتأكد من الاتصال بالسيرفر…</span>
+<noscript><div class="warn" style="margin:10px 0"><b>الصفحة مش بتشتغل هنا.</b><br>الملف مفتوح في عارض ملفات من غير جافاسكريبت. نزّل الملف وافتحه من تطبيق «الملفات» ← «فتح باستخدام» ← كروم (Chrome).</div></noscript>
+<div id="authbox" class="card" style="margin:0 0 14px;padding:14px;background:#F6F8FC">
+<label style="margin-top:0">إيميل الإدارة</label><input id="em" type="email" dir="ltr" placeholder="admin@talabi.app">
+<label>كلمة السر</label><input id="pw" type="password" dir="ltr" placeholder="••••••••">
+<button class="sec" id="authbtn" style="margin-top:12px" onclick="signIn()">تسجيل الدخول</button>
+<div id="authmsg" class="mut" style="text-align:center;margin-top:8px;font-size:13px">لازم تسجل دخول بحسابك عشان تقدر تولّد أكواد.</div>
+</div>
+<label>الخطة</label>
+<select id="plan" onchange="setUntil()"><option value="B">أساسي — ٩٩ جنيه/شهر</option><option value="P">برو — ١٩٩ جنيه/شهر</option><option value="B12">أساسي سنوي — ٩٩٠ جنيه/سنة</option><option value="P12">برو سنوي — ١٩٩٠ جنيه/سنة</option></select>
+<label>الكود شغال لحد تاريخ</label>
+<input id="until" type="date">
+<button id="go" onclick="make()">ولّد الكود على السيرفر</button>
+<div id="out"></div>
+<div id="msg"></div>
+<button id="copy" class="sec" style="display:none" onclick="copyCode()">انسخ الكود</button>
+<label style="margin-top:14px">رقم واتساب العميل (اختياري)</label>
+<input id="wa" type="tel" inputmode="tel" placeholder="201287218082" dir="ltr">
+<button id="send" class="sec" style="display:none" onclick="sendWa()">ابعت الكود على واتساب</button>
+<div class="warn"><b>لو الصفحة مش شغالة عندك:</b><br>١) لو الملف فتح جوه تيليجرام أو واتساب، اضغط على ⋮ واختار «فتح في كروم» (Chrome).<br>٢) لو الزرار مش بيولّد، اتأكد إن فيه نت.<br>٣) لو ظهر «مش قادر يوصل»، افتح الملف من كروم مباشرة.</div>
+<div class="list" id="hist"></div>
+</div>
+<script>
+const P='talabi-app-49ab7',K='AIzaSyAG5M-m8NXnYgUBKrkUs0848QzK0iFqTqQ';
+const B='https://firestore.googleapis.com/v1/projects/'+P+'/databases/(default)/documents/';
+let lastCode='';
+function pad(n){return String(n).padStart(2,'0')}
+function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function rnd(n){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';const b=new Uint8Array(n);crypto.getRandomValues(b);for(let i=0;i<n;i++)s+=a[b[i]%a.length];return s}
+function msg(t,c){const m=document.getElementById('msg');m.textContent=t;m.className=c||''}
+function st(t,cls){const s=document.getElementById('st');s.textContent=t;s.className=cls||''}
+async function ping(){
+  if(!navigator.onLine){st('مفيش نت على الموبايل — وصّل النت وافتح الصفحة تاني','bad');return}
+  st('بيتأكد من الاتصال بالسيرفر…');
+  try{
+    const r=await fetch(B+'devices/ping?key='+K,{cache:'no-store'});
+    if(r.status===404||r.status===200){st('متصل بالسيرفر ✓ جاهز للتوليد','good')}
+    else if(r.status===403){st('وصل للسيرفر بس الصلاحيات مرفوضة (راجع قواعد Firestore)','bad')}
+    else{st('السيرفر رد بكود '+r.status,'bad')}
+  }catch(e){st('مش قادر يوصل للسيرفر — اتأكد من النت أو افتح الملف من كروم','bad')}
+}
+let AUTH={token:'',exp:0,refresh:''};
+function authMsg(t,c){const m=document.getElementById('authmsg');m.textContent=t;m.className=(c||'mut');m.style.fontSize='13px';m.style.textAlign='center';m.style.marginTop='8px'}
+function authReady(){return AUTH.token&&Date.now()<AUTH.exp}
+async function signIn(){
+  const em=document.getElementById('em').value.trim(),pw=document.getElementById('pw').value,b=document.getElementById('authbtn');
+  if(!em||!pw)return authMsg('اكتب الإيميل وكلمة السر','err');
+  b.disabled=true;authMsg('بنسجل الدخول…');
+  try{
+    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+K,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,password:pw,returnSecureToken:true})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+    AUTH={token:j.idToken,exp:Date.now()+(Number(j.expiresIn||3600)-60)*1000,refresh:j.refreshToken};
+    localStorage.setItem('genemail',em);
+    authMsg('تم الدخول ✓ '+em,'ok');
+    document.getElementById('authbox').style.display='none';
+  }catch(e){
+    const t=(e&&e.message)||'';
+    authMsg(/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/i.test(t)?'الإيميل أو كلمة السر غلط':'فشل الدخول: '+t,'err');
+  }
+  b.disabled=false;
+}
+async function tokenNow(){
+  if(authReady())return AUTH.token;
+  if(AUTH.refresh){
+    try{
+      const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+K,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(AUTH.refresh)});
+      const j=await r.json();
+      if(r.ok&&j.id_token){AUTH.token=j.id_token;AUTH.refresh=j.refresh_token||AUTH.refresh;AUTH.exp=Date.now()+(Number(j.expires_in||3600)-60)*1000;return AUTH.token}
+    }catch(e){}
+  }
+  throw new Error('AUTH');
+}
+async function make(){
+  const planSel=document.getElementById('plan').value,plan=planSel.charAt(0),until=document.getElementById('until').value,b=document.getElementById('go');
+  if(!authReady()&&!AUTH.refresh){authMsg('سجّل دخول الأول عشان تولّد أكواد','err');document.getElementById('authbox').style.display='block';return}
+  if(!until){msg('اختار التاريخ اللي الكود شغال لحدّه','err');return}
+  b.disabled=true;document.getElementById('out').style.display='none';document.getElementById('copy').style.display='none';document.getElementById('send').style.display='none';
+  msg('بنسجّل الكود على السيرفر…');
+  const code='TLB'+rnd(10);
+  try{
+    const tok=await tokenNow();
+    const r=await fetch(B+'lic_codes?documentId='+code+'&key='+K,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({fields:{used:{booleanValue:false},plan:{stringValue:plan},until:{stringValue:until},createdAt:{timestampValue:new Date().toISOString()}}})});
+    if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();if(j&&j.error&&j.error.message)m=j.error.message}catch(e){}
+      if(r.status===403)throw new Error('السيرفر رفض (403) — سجّل دخول بحساب الإدارة الصح');
+      throw new Error(m)}
+    lastCode=code;
+    const o=document.getElementById('out');o.textContent=code;o.style.display='block';
+    document.getElementById('copy').style.display='block';document.getElementById('send').style.display='block';
+    msg('اتسجل على السيرفر. ابعته للعميل على واتساب.','ok');
+    st('متصل بالسيرفر ✓','good');
+    const h=JSON.parse(localStorage.getItem('gen')||'[]');h.unshift(code+'  ('+(plan==='P'?'برو':'أساسي')+(planSel.length>1?' سنوي':'')+' حتى '+until+')');localStorage.setItem('gen',JSON.stringify(h.slice(0,20)));hist();
+  }catch(e){
+    const t=(e&&e.message)||'';
+    msg(/Failed to fetch|NetworkError|Load failed/i.test(t)?'فشل الاتصال بالسيرفر — اتأكد من النت، ولو الملف مفتوح جوه تيليجرام افتحه في كروم':'فشل: '+t,'err');
+    st('مفيش اتصال بالسيرفر','bad');
+  }
+  b.disabled=false;
+}
+function copyCode(){
+  if(!lastCode)return;
+  const done=()=>msg('اتنسخ ✓','ok');
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(lastCode).then(done).catch(fallback)}
+  else fallback();
+  function fallback(){const t=document.createElement('textarea');t.value=lastCode;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done()}catch(e){msg('علّم على الكود وانسخه يدوي','err')}document.body.removeChild(t)}
+}
+function sendWa(){
+  if(!lastCode)return;
+  const raw=(document.getElementById('wa').value||'').replace(/[^0-9]/g,'');
+  const text='كود تفعيل تطبيق طلابي: '+lastCode+'\nالتفعيل: من داخل التطبيق ← كود التفعيل ← الصق الكود.\nرابط التطبيق: https://toktokwhitelabel.github.io/talabi/';
+  const u=raw?'https://wa.me/'+raw+'?text='+encodeURIComponent(text):'https://wa.me/?text='+encodeURIComponent(text);
+  window.open(u,'_blank');
+}
+function hist(){const h=JSON.parse(localStorage.getItem('gen')||'[]');document.getElementById('hist').innerHTML=h.length?'آخر الأكواد:<br>'+h.join('<br>'):''}
+function setUntil(){const d=new Date();if(document.getElementById('plan').value.length>1)d.setFullYear(d.getFullYear()+1);else d.setDate(d.getDate()+30);document.getElementById('until').value=ymd(d)}
+(function(){setUntil();document.getElementById('em').value=localStorage.getItem('genemail')||'';hist();ping()})();
+</script></body></html>
