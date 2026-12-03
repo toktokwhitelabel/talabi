@@ -209,7 +209,7 @@ function viewM(){
   if(!S.groups.length)return h+`<div class="empty">ابدأ بمجموعة، وبعدها ضيف الطلاب فيها.</div>`;
   S.groups.forEach(g=>{
     const st=inG(g).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
-    h+=`<section class="card g-manage"><div class="top"><div><b>${esc(g.name)}</b><div class="mut">${esc(g.stage)}، ${n(g.fee)} جنيه في الشهر</div>${g.sched?`<div class="mut" style="font-size:12px">الحصص: ${schedTxt(g)}</div>`:''}</div><button class="sec" style="margin:0" onclick="groupForm('${g.id}')">تعديل</button></div>`;
+    h+=`<section class="card g-manage"><div class="top"><div><b>${esc(g.name)}</b><div class="mut">${esc(g.stage)}، ${n(g.fee)} جنيه في الشهر</div>${g.sched?`<div class="mut" style="font-size:12px">الحصص: ${schedTxt(g)}</div>`:''}${g.fee?'':`<div class="neg" style="font-size:12px">مفيش مصروفات محددة للمجموعة، اضغط تعديل واكتب المبلغ.</div>`}</div><button class="sec" style="margin:0" onclick="groupForm('${g.id}')">تعديل</button></div>`;
     st.forEach(s=>h+=`<div class="sl"><span>${esc(s.name)}${s.fee?` <span class="mut">(${n(s.fee)})</span>`:''}</span>${waSmart(s)}<button onclick="studentForm('${s.id}')">تعديل</button></div>`);
     if(!st.length)h+=`<div class="sl mut">مفيش طلاب</div>`;
     h+=`</section>`});
@@ -217,20 +217,24 @@ function viewM(){
 }
 
 function groupForm(id){
-  const g=id?G(id):{name:'',stage:STAGES[0],fee:''};
+  const g=id?G(id):{name:'',stage:STAGES[0],fee:150};
   const opts=STAGES.map(x=>`<option ${x===g.stage?'selected':''}>${x}</option>`).join('');
   openM(`<h3>${id?'تعديل المجموعة':'مجموعة جديدة'}</h3>
   <label>اسم المجموعة</label><input id="gn" value="${esc(g.name)}" placeholder="مثال: مجموعة السبت والثلاثاء">
   <label>المرحلة الدراسية</label><select id="gs">${opts}</select>
-  <label>مصروفات الشهر (جنيه)</label><input id="gf" type="number" inputmode="numeric" value="${esc(g.fee)}" placeholder="150">
+  <label>مصروفات الشهر (جنيه)</label><input id="gf" type="number" inputmode="numeric" min="0" value="${esc(g.fee)}" placeholder="مثال: 150"><div class="mut" style="font-size:12px;margin-top:2px">اكتب ٠ لو المجموعة مجانية.</div><div id="gerr" class="neg" style="min-height:20px;margin-top:2px"></div>
   <label>أيام الحصص وموعدها (للتذكير)</label><div class="days">${DORD.map(d=>`<label class="dchip"><input type="checkbox" class="gd" value="${d}" ${(g.sched&&g.sched.days||[]).includes(d)?'checked':''}><span>${DN[d]}</span></label>`).join('')}</div>
   <label>موعد الحصة</label><input id="gt" type="time" value="${(g.sched&&g.sched.time)||'16:00'}">
   <button class="pri" onclick="saveGroup('${id||''}')">حفظ</button>
-  ${id?`<button class="dng" onclick="del(this,'g','${id}')">حذف المجموعة</button><div id="gerr" class="mut"></div>`:''}`);
+  ${id?`<button class="dng" onclick="del(this,'g','${id}')">حذف المجموعة</button>`:''}`);
 }
 function saveGroup(id){
-  const name=$('#gn').value.trim();if(!name){$('#gn').focus();return}
-  const days=Array.from(document.querySelectorAll('.gd:checked')).map(x=>+x.value),tm=$('#gt').value;const o={name,stage:$('#gs').value,fee:Number($('#gf').value)||0,sched:days.length&&tm?{days,time:tm}:null};
+  const name=$('#gn').value.trim(),err=$('#gerr');if(err)err.textContent='';
+  if(!name){$('#gn').focus();return}
+  const raw=$('#gf').value.trim(),num=Number(raw);
+  if(raw===''||!isFinite(num)||num<0){if(err)err.textContent='اكتب مبلغ مصروفات الشهر الأول.';$('#gf').focus();return}
+  const fee=Math.round(num);
+  const days=Array.from(document.querySelectorAll('.gd:checked')).map(x=>+x.value),tm=$('#gt').value;const o={name,stage:$('#gs').value,fee,sched:days.length&&tm?{days,time:tm}:null};
   if(id)Object.assign(G(id),o);else S.groups.push({id:uid(),...o});
   save();closeM();render();
 }
@@ -438,11 +442,15 @@ function viewS(){
   <section class="card" style="padding:14px">${remindHTML()}</section>
   <section class="card" style="padding:14px">${lockHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${bkHTML()}</section>
-  <section class="card" style="padding:14px"><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٥</div>`;
+  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٦</div>`;
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.dp=e;if(S.tab==='s')render()});
 function installApp(){if(window.dp){window.dp.prompt();window.dp=null}}
-function wipe(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='اضغط تاني لمسح كل البيانات نهائيًا';return}S.groups=[];S.students=[];S.pay={};S.exams={};S.att={};S.off=[];S.log=[];S.hw=[];save();toast('تم مسح البيانات');setTab('home')}
+function wipe(b){
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='اضغط تاني لمسح كل البيانات وإلغاء القفل';return}
+  S.groups=[];S.students=[];S.pay={};S.exams={};S.att={};S.off=[];S.log=[];S.hw=[];try{localStorage.removeItem(KEY)}catch(e){}
+  save();M.pin=null;M.rec=null;M.fails=0;M.until=0;saveM();clearInterval(lockTick);lockBuf='';lockView='pin';
+  toast('تم مسح البيانات وإلغاء القفل');setTab('home')}
 const topBar=t=>`<header class="hdr sm"><button onclick="setTab('home')">رجوع</button><b>${TT[t]}</b></header>`;
 function render(){
   const t=S.tab,V={home:viewHome,c:viewC,m:viewM,x:viewX,h:viewH,r:viewR,o:viewO,n:viewN,s:viewS,w:viewW};
@@ -522,12 +530,12 @@ function renderLock(){
     L.innerHTML=lockHead('ادخل الرقم السري')+`<div class="dots"><i></i><i></i><i></i><i></i></div><div id="lm" class="lm"></div><div class="keys">${k}</div><button class="forgot" id="fg" onclick="lockView='forgot';renderLock()">نسيت الرقم</button>`;
     if(lockWait()>0)startTick();
   }else if(lockView==='forgot'){
-    L.innerHTML=lockHead('استرجاع الدخول')+(M.rec?`<div style="max-width:300px;opacity:.9">اكتب كود الاسترجاع (١٢ حرف) اللي اتعرض لك وقت تفعيل القفل.</div><input id="rc" ${inp} autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX"><div id="lm" class="lm"></div><button class="lbtn" id="rv" onclick="lockRecover()">تحقق</button>`:`<div style="max-width:300px;opacity:.9">مفيش كود استرجاع متسجل لقفل التطبيق ده. الطريقة الوحيدة هي مسح كل البيانات.</div><div id="lm" class="lm"></div>`)+`<button class="forgot" onclick="lockView='wipe';renderLock()">مسح كل البيانات</button><button class="forgot" onclick="lockView='pin';renderLock()">رجوع</button>`;
+    L.innerHTML=lockHead('استرجاع الدخول')+(M.rec?`<div style="max-width:300px;opacity:.9">اكتب كود الاسترجاع (١٢ حرف) اللي اتعرض لك وقت تفعيل القفل.</div><input id="rc" ${inp} autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX"><div id="lm" class="lm"></div><button class="lbtn" id="rv" onclick="lockRecover()">تحقق</button>`:`<div style="max-width:300px;opacity:.9">مفيش كود استرجاع متسجل لقفل التطبيق ده. الطريقة الوحيدة هي مسح كل البيانات، وده هيلغي القفل كمان.</div><div id="lm" class="lm"></div>`)+`<button class="forgot" onclick="lockView='wipe';renderLock()">مسح كل البيانات</button><button class="forgot" onclick="lockView='pin';renderLock()">رجوع</button>`;
     if(lockWait()>0)startTick();
   }else if(lockView==='reset'){
     L.innerHTML=lockHead('الكود صحيح. اختار رقم سري جديد')+`<input id="n1" type="password" inputmode="numeric" maxlength="4" ${inp} placeholder="الرقم الجديد"><input id="n2" type="password" inputmode="numeric" maxlength="4" ${inp} placeholder="أكد الرقم"><div id="lm" class="lm"></div><button class="lbtn" onclick="lockResetSave()">حفظ الرقم الجديد</button>`;
   }else if(lockView==='wipe'){
-    L.innerHTML=lockHead('مسح كل البيانات')+`<div style="max-width:300px;color:#ffb4ac">هيتم مسح كل المجموعات والطلاب والمدفوعات والدرجات والحضور والواجبات من الموبايل ده نهائيًا، وإلغاء القفل. مش هتقدر ترجعهم إلا من ملف نسخة احتياطية.</div><div style="margin-top:10px">اكتب كلمة «مسح» للتأكيد</div><input id="wc" ${inp} autocomplete="off"><div id="lm" class="lm"></div><button class="lbtn bad" onclick="lockWipe()">مسح كل البيانات نهائيًا</button><button class="forgot" onclick="lockView='forgot';renderLock()">رجوع</button>`;
+    L.innerHTML=lockHead('مسح كل البيانات')+`<div style="max-width:300px;color:#ffb4ac">هيتم مسح كل المجموعات والطلاب والمدفوعات والدرجات والحضور والواجبات من الموبايل ده نهائيًا، وهيتلغى القفل (الرقم السري وكود الاسترجاع). مش هتقدر ترجعهم إلا من ملف نسخة احتياطية.</div><div style="margin-top:10px">اكتب كلمة «مسح» للتأكيد</div><input id="wc" ${inp} autocomplete="off"><div id="lm" class="lm"></div><button class="lbtn bad" onclick="lockWipe()">مسح كل البيانات نهائيًا</button><button class="forgot" onclick="lockView='forgot';renderLock()">رجوع</button>`;
   }
 }
 function unlockNow(){clearInterval(lockTick);$('#lock').classList.remove('on');document.body.classList.remove('locked');lockView='pin';render()}
@@ -580,7 +588,7 @@ function pinSetupSave(){const a=$('#p1').value,b=$('#p2').value;if(!pin4(a))retu
 function recShow(){
   openM(`<h3>كود الاسترجاع</h3><div class="mut">ده الكود الوحيد اللي هيرجّعلك الدخول لو نسيت الرقم السري. بيظهر مرة واحدة بس ومش هتقدر تشوفه تاني.</div>
   <div class="reccode" id="rcode">${fmtCode(pinPend.code)}</div><button class="sec" style="width:100%;margin-top:0" onclick="recCopy()">نسخ الكود</button>
-  <div class="card" style="padding:10px 14px;margin-top:12px;background:var(--warnbg);color:var(--warn);border:0">احفظه برة التطبيق دلوقتي (ورقة أو رسالة لنفسك). لو نسيت الرقم وضاع الكود، الحل الوحيد هو مسح كل البيانات.</div>
+  <div class="card" style="padding:10px 14px;margin-top:12px;background:var(--warnbg);color:var(--warn);border:0">احفظه برة التطبيق دلوقتي (ورقة أو رسالة لنفسك). لو نسيت الرقم وضاع الكود، الحل الوحيد هو مسح كل البيانات، وده هيمسح كل حاجة ويلغي القفل.</div>
   <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px"><input type="checkbox" id="rsv" style="width:auto" onchange="$('#rok').disabled=!this.checked"> حفظت الكود برة التطبيق</label>
   <button class="pri" id="rok" disabled onclick="recDone()">${pinPend.mode==='setup'?'تأكيد وتفعيل القفل':'تأكيد وتغيير الكود'}</button><button class="sec" style="width:100%" onclick="recCancel()">إلغاء</button>`);
   window.stickyM=true;
