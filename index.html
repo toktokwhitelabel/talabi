@@ -563,7 +563,7 @@ function viewS(){
   <section class="card" style="padding:4px 14px 14px">${bkHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${cloudSec()}</section>
   <section class="card" style="padding:14px">${subCard()}</section>
-  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.١٢</div>`;
+  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.١٣</div>`;
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.dp=e;if(S.tab==='s')render()});
 function installApp(){if(window.dp){window.dp.prompt();window.dp=null}}
@@ -1232,14 +1232,14 @@ function devId(){
 }
 const fsDoc=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/';
 async function fsGetDoc(path){
-  const r=await fetch(fsDoc()+path+'?key='+FB.apiKey);
+  const r=await fetch(fsDoc()+path+'?key='+FB.apiKey,{headers:fsAuth()});
   if(r.status===404)return null;
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
   return j;
 }
 async function fsCreateDoc(coll,id,fields){
-  const r=await fetch(fsDoc()+coll+'?documentId='+encodeURIComponent(id)+'&key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})});
+  const r=await fetch(fsDoc()+coll+'?documentId='+encodeURIComponent(id)+'&key='+FB.apiKey,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},fsAuth()),body:JSON.stringify({fields})});
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
   return j;
@@ -1258,13 +1258,14 @@ function trialLeft(){
 function licOk(){
   const l=M.lic;if(!l||!l.code||!l.until)return false;
   if(l.until<ymd(new Date()))return false;
-  if(l.dev&&l.dev!==devId())return false;
+  if(l.dev&&l.dev!==deviceKey()&&l.dev!==devId())return false;
   if(navigator.onLine===false)return (Date.now()-(l.checkedAt||0))<RECHECK_DAYS*864e5;
   return true;
 }
 function gateLocked(){return !licOk()&&trialLeft()<=0}
 async function licSyncTrial(){
-  const id=devId();
+  await devSignIn();
+  const id=deviceKey();
   try{
     let d=await fsGetDoc('devices/'+id);
     if(!d){
@@ -1285,7 +1286,7 @@ async function licSyncLic(){
     const d=await fsGetDoc('lic_codes/'+c);
     if(!d){M.lic=null;saveM();return true}
     const f=d.fields||{},used=sVal(f,'used'),dev=sVal(f,'deviceId'),until=sVal(f,'until'),plan=sVal(f,'plan');
-    if(!used||dev!==devId()||!until||until<ymd(new Date())){M.lic=null;saveM();return true}
+    if(!used||(dev!==deviceKey()&&dev!==devId())||!until||until<ymd(new Date())){M.lic=null;saveM();return true}
     M.lic={code:c,plan:plan||M.lic.plan,until,dev,checkedAt:Date.now()};saveM();
     return true;
   }catch(e){return false}
@@ -1295,6 +1296,23 @@ async function licSync(){
   if(licSyncing)return;licSyncing=true;
   try{if(fbOn()){await licSyncTrial();await licSyncLic()}}finally{licSyncing=false}
 }
+async function devSignIn(){
+  if(!fbOn()||navigator.onLine===false)return false;
+  if(M.devUid&&M.devToken&&Date.now()<(M.devExp||0))return true;
+  try{
+    if(M.devRefresh){
+      const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(M.devRefresh)});
+      const j=await r.json().catch(()=>({}));
+      if(r.ok&&j.id_token){M.devToken=j.id_token;M.devRefresh=j.refresh_token||M.devRefresh;M.devExp=Date.now()+(Number(j.expires_in||3600)-60)*1000;saveM();return true}
+    }
+    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.localId)return false;
+    M.devUid=j.localId;M.devToken=j.idToken;M.devRefresh=j.refreshToken;M.devExp=Date.now()+(Number(j.expiresIn||3600)-60)*1000;saveM();return true;
+  }catch(e){return false}
+}
+function deviceKey(){return M.devUid||devId()}
+function fsAuth(){return M.devToken?{'Authorization':'Bearer '+M.devToken}:{}}
 function licBoot(){
   render();
   if(M.pin)showLock('pin');
@@ -1309,8 +1327,9 @@ function licMsg(t){const m=document.getElementById('licm');if(m)m.textContent=t}
 async function licClaim(raw){
   const code=String(raw||'').toUpperCase().replace(/[\s-]/g,'');
   if(!/^[A-Z0-9]{8,20}$/.test(code))throw new Error('BAD_CODE');
-  const id=devId(),now=new Date().toISOString();
-  const r=await fetch(fsDoc()+'lic_codes/'+code+'?key='+FB.apiKey+'&updateMask.fieldPaths=used&updateMask.fieldPaths=deviceId&updateMask.fieldPaths=claimedAt',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{used:{booleanValue:true},deviceId:{stringValue:id},claimedAt:{timestampValue:now}}})});
+  await devSignIn();
+  const id=deviceKey(),now=new Date().toISOString();
+  const r=await fetch(fsDoc()+'lic_codes/'+code+'?key='+FB.apiKey+'&updateMask.fieldPaths=used&updateMask.fieldPaths=deviceId&updateMask.fieldPaths=claimedAt',{method:'PATCH',headers:Object.assign({'Content-Type':'application/json'},fsAuth()),body:JSON.stringify({fields:{used:{booleanValue:true},deviceId:{stringValue:id},claimedAt:{timestampValue:now}}})});
   if(!r.ok)throw new Error(r.status===403?'TAKEN':('HTTP '+r.status));
   const d=await fsGetDoc('lic_codes/'+code);
   if(!d)throw new Error('MISSING');
@@ -1323,6 +1342,9 @@ async function licClaim(raw){
 async function activateCode(){
   const el=document.getElementById('licc'),v=el?el.value:'';
   if(!v.trim())return licMsg('اكتب كود التفعيل.');
+  const now=Date.now();M.licTries=(M.licTries||[]).filter(t=>now-t<3600e3);
+  if(M.licTries.length>=5){saveM();return licMsg('حاولت كتير. استنى ساعة وجرّب تاني أو كلمنا على واتساب.')}
+  M.licTries.push(now);saveM();
   licMsg('بنتأكد من الكود...');
   try{
     const r=await licClaim(v);
