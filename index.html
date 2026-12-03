@@ -170,6 +170,23 @@ body.locked #app,body.locked .tabs,body.locked #modal{display:none!important}
 #lock .lbtn.bad{background:#B93A30;color:#fff}
 #lock input{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff}
 .pri:disabled{opacity:.4;cursor:not-allowed}
+
+.rnbar{background:linear-gradient(135deg,#FFF4D6,#FFE7A8);border:1px solid #F2B01E;border-radius:16px;padding:12px 14px;margin-top:12px;box-shadow:0 4px 14px rgba(242,176,30,.25)}
+.rnbar.late{background:linear-gradient(135deg,#FDECEA,#F9D5D1);border-color:#D9534F}
+.rnbar b{display:block;font-size:15px;color:#5C3D00}.rnbar.late b{color:#8A1C14}.rnbar small{display:block;color:#7A5A12;font-size:12.5px;margin:3px 0 8px;line-height:1.7}
+.rnbar .rb{display:flex;gap:8px}.rnbar .rb a,.rnbar .rb button{flex:1;text-align:center;text-decoration:none;border:0;border-radius:12px;padding:10px 6px;font-weight:800;font-size:14px;font-family:inherit;margin:0}
+.rnbar .rb a{background:#1F9D63;color:#fff}.rnbar .rb button{background:#fff;color:#14213D}
+.onb{background:#fff;border-radius:18px;padding:14px;margin-top:12px;box-shadow:0 4px 16px rgba(14,42,99,.1);border:1px solid #D8E4FA}
+.onb .oh{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:16px}.onb .oh button{background:none;border:0;color:var(--mut);font-size:12.5px;padding:4px;margin:0;width:auto}
+.onb .op{height:6px;border-radius:6px;background:#E6EDF8;margin:8px 0 6px;overflow:hidden}.onb .op i{display:block;height:100%;background:#1F9D63;border-radius:6px}
+.ostep{display:flex;align-items:center;gap:10px;width:100%;background:#F6F8FC;border:0;border-radius:14px;padding:11px 12px;margin-top:8px;text-align:start;font-family:inherit;font-size:15px;color:var(--ink)}
+.ostep .on_{flex:none;width:28px;height:28px;border-radius:50%;background:#0A1F52;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+.ostep.done{opacity:.6}.ostep.done .on_{background:#1F9D63}.ostep.lock{opacity:.5}
+.ostep span.t{flex:1}.ostep small{display:block;color:var(--mut);font-size:12.5px;font-weight:500}
+.tb3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 6px}
+.tb3 button{background:#F6F8FC;border:1px solid #E1E9F6;border-radius:14px;padding:10px 4px;text-align:center;font-family:inherit;color:var(--ink);margin:0}
+.tb3 b{display:block;font-size:26px;line-height:1.2;color:#0A1F52}.tb3 span{font-size:12.5px;font-weight:700;color:var(--mut)}
+.tb3 button.hot b{color:#C2410C}.tb3 button.zero{opacity:.7}
 </style>
 </head>
 <body>
@@ -529,8 +546,8 @@ function viewHome(){
   const acts=S.log.slice(0,5).map(x=>{const a=AI[x.k]||AI.stu;return `<div class="act"><i class="ai" style="background:${a[0]}">${a[1]}</i><span>${esc(x.t)}</span><small>${ago(x.w)}</small></div>`}).join('');
   return `<header class="hdr big"><img class="logo" src="${LOGO}" alt=""><div class="ht"><b>طلابي</b><span>إدارة شاملة للطلاب</span></div><button class="menu" onclick="setTab('s')" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
   <section class="welcome"><div><b>أهلاً بك<br>في تطبيق طلابي</b><span>نحو مستقبل أفضل لأبنائنا</span></div><img src="${BOOKS}" alt=""></section>
-  ${todayCard()}<section class="ctr"><div>${IC.people('#2AA05A')}<b>${S.students.length}</b><span>إجمالي الطلاب</span></div><div>${IC.cal('#2F6FD6')}<b>${p==null?'—':p+'%'}</b><span>نسبة الانتظام</span></div><div>${IC.trophy('#E8A317')}<b>${top}</b><span>متفوق</span></div></section>
-  ${bkNote()}${cloudNote()}${trialNote()}${followCard()}
+  ${trialNote()}${onbCard()}${todayCard()}<section class="ctr"><div>${IC.people('#2AA05A')}<b>${S.students.length}</b><span>إجمالي الطلاب</span></div><div>${IC.cal('#2F6FD6')}<b>${p==null?'—':p+'%'}</b><span>نسبة الانتظام</span></div><div>${IC.trophy('#E8A317')}<b>${top}</b><span>متفوق</span></div></section>
+  ${bkNote()}${cloudNote()}${followCard()}
   <div class="stitle">أقسام التطبيق</div><div class="grid">${grid}</div>
   <div class="stitle">أحدث الأنشطة</div><section class="card" style="padding:2px 14px">${acts||'<div class="act mut" style="border:0">لسه مفيش نشاط. ابدأ بإضافة مجموعة وطلاب.</div>'}</section>`;
 }
@@ -957,6 +974,19 @@ function pkgSave(id){const s=S.students.find(x=>x.id===id),k=Math.floor(Number($
   s.pkgs=s.pkgs||[];s.pkgs.push({n:k,price:p,from:ymd(new Date())});log('pay','تم تسجيل باقة '+k+' حصة للطالب: '+s.name,'pkg|'+id+'|'+ymd(new Date()));save();closeM();render();toast('تم تسجيل الباقة')}
 function pkgOff(b,id){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='اضغط تاني للتأكيد';return}const s=S.students.find(x=>x.id===id);delete s.pkgs;save();closeM();render();toast('رجع للنظام الشهري')}
 
+
+/* ===== v7.14: first-use steps + today board ===== */
+function onbState(){if(!M.onb){M.onb={hide:S.students.length>0};saveM()}const o=M.onb;const st=S.students.length>0,at=Object.keys(S.att||{}).some(d=>Object.keys(S.att[d]||{}).length>0),wa=!!o.wa;return{st,at,wa,hide:!!o.hide,n:(st?1:0)+(at?1:0)+(wa?1:0)}}
+function onbCard(){
+  const o=onbState();if(o.hide||o.n>=3)return '';
+  const step=(i,done,lock,t,sub,oc)=>`<button class="ostep${done?' done':''}${lock?' lock':''}" ${lock?'disabled':`onclick="${oc}"`}><span class="on_">${done?'✓':i}</span><span class="t">${t}<small>${sub}</small></span></button>`;
+  return `<section class="onb"><div class="oh"><span>ابدأ في ٣ خطوات</span><button onclick="onbHide()">إخفاء</button></div><div class="op"><i style="width:${Math.round(o.n/3*100)}%"></i></div>
+  ${step(1,o.st,false,'أضف مجموعتك وطلابك',o.st?'تمام، فيه '+S.students.length+' طالب':'من قسم المجموعات والطلاب',"setTab('m')")}
+  ${step(2,o.at,!o.st,'سجّل أول حضور','افتح قسم الحضور واختار الحاضرين',"setTab('h')")}
+  ${step(3,o.wa,!o.at,'ابعت أول تذكير لولي أمر','افتح التنبيهات وابعت رسالة واتساب لولي الأمر',"onbWa()")}</section>`;
+}
+function onbHide(){M.onb=Object.assign(M.onb||{},{hide:true});saveM();render()}
+function onbWa(){M.onb=Object.assign(M.onb||{},{wa:true});saveM();setTab('n')}
 /* today card */
 function todayCard(){
   const t=ymd(new Date()),lim=4;
@@ -968,7 +998,9 @@ function todayCard(){
   const soonHTML=soon.length?`<div class="soonbar">${soon.map(o=>`<button onclick="S.ag='${o.x.g.id}';S.ad='${t}';setTab('h')">${o.left<=0?'حصة '+esc(o.x.g.name)+' دلوقتي':'حصة '+esc(o.x.g.name)+' بعد '+o.left+' دقيقة'}</button>`).join('')}</div>`:'';
   let h=soonHTML+sec('حصص النهاردة',ses.map(x=>row(`S.ag='${x.g.id}';S.ad='${t}';setTab('h')`,x.g.name,inG(x.g).length+' طالب',`<span class="chip c-part">${t12(x.time)}</span>`)),0,'h')
    +sec('الغايبين النهاردة',abs.map(s=>row(`evalModal('${s.id}')`,s.name,gnm(s),'<span class="chip c-no">غايب</span>')),0,'h');
-  return `<section class="tcard"><div class="th">النهاردة، ${fmtD(t)}</div>${h||'<div class="mut" style="padding:6px 0 4px">مفيش حاجة النهاردة.</div>'}</section>`;
+  const F0=followData(),owe=F0.owe.length;
+  const tiles=`<div class="tb3"><button class="${ses.length?'':'zero'}" onclick="setTab('v')"><b>${n(ses.length)}</b><span>حصص النهاردة</span></button><button class="${owe?'hot':'zero'}" onclick="setTab('n')"><b>${n(owe)}</b><span>عليهم فلوس</span></button><button class="${abs.length?'hot':'zero'}" onclick="setTab('h')"><b>${n(abs.length)}</b><span>غايبين النهاردة</span></button></div>`;
+  return `<section class="tcard"><div class="th">النهاردة، ${fmtD(t)}</div>${S.students.length?tiles:''}${h||'<div class="mut" style="padding:6px 0 4px">مفيش حاجة النهاردة.</div>'}</section>`;
 }
 /* hook payModal / evalModal with package box */
 const _pm2=payModal;payModal=function(id){_pm2(id);const s=S.students.find(x=>x.id===id),b=pkgBox(s||{});if(!s||!b)return;const h=Array.from(document.querySelectorAll('#sheet h4')).find(x=>x.textContent.indexOf('كشف حساب')>=0);if(h)h.insertAdjacentHTML('beforebegin',b);else $('#sheet').insertAdjacentHTML('beforeend',b)};
@@ -1379,8 +1411,7 @@ function renderSub(){
   const S2=document.getElementById('sub');if(!S2)return;
   S2.innerHTML=`<img src="${LOGO}" alt="" style="width:76px;height:76px;border-radius:20px;box-shadow:0 0 0 3px rgba(242,176,30,.9)">
   <div style="font-size:26px;font-weight:800;margin-top:8px">طلابي</div>
-  <div style="font-size:20px;font-weight:800;margin:14px 0 6px">فترة التجربة المجانية خلصت</div>
-  <div class="mut" style="line-height:1.8">شكرًا إنك جربت طلابي ١٤ يوم. بياناتك كلها زي ما هي، وهترجع تفتح بمجرد ما تفعّل الاشتراك.</div>
+  ${M.lic&&M.lic.code?'<div style="font-size:20px;font-weight:800;margin:14px 0 6px">اشتراكك انتهى</div><div class="mut" style="line-height:1.8">بياناتك كلها زي ما هي، وهترجع تفتح بمجرد ما تجدّد الاشتراك.</div>':'<div style="font-size:20px;font-weight:800;margin:14px 0 6px">فترة التجربة المجانية خلصت</div><div class="mut" style="line-height:1.8">شكرًا إنك جربت طلابي ١٤ يوم. بياناتك كلها زي ما هي، وهترجع تفتح بمجرد ما تفعّل الاشتراك.</div>'}
   ${subSteps()}${subPlans()}
   <a class="pri" style="display:block;text-decoration:none;margin-top:14px;padding:14px;border-radius:14px;background:#1F9D63;color:#fff;font-weight:800" href="https://wa.me/${SUB_WA}?text=${encodeURIComponent('عايز أشترك في تطبيق طلابي')}" target="_blank" rel="noopener">للاشتراك على واتساب ${SUB_PHONE}</a>
   <div class="mut" style="margin-top:8px;font-size:13px;line-height:1.8">ادفع وابعت صورة إثبات الدفع على الرقم ده، وهيوصلك كود التفعيل.</div>
@@ -1390,21 +1421,30 @@ function renderSub(){
 }
 function showSub(){renderSub();const s2=document.getElementById('sub');if(s2)s2.classList.add('on');document.body.classList.add('locked');closeM()}
 function subCard(){
-  if(licOk()){const l=M.lic;return `<b>الاشتراك: ${PLAN_NAME(l.plan)}</b><p class="mut" style="margin:6px 0 0">مفعّل لحد ${fmtD(l.until)}.</p><button class="sec" style="width:100%" onclick="licForm()">تغيير كود التفعيل</button>`}
+  if(licOk()){const l=M.lic;return `<b>الاشتراك: ${PLAN_NAME(l.plan)}</b><p class="mut" style="margin:6px 0 0">مفعّل لحد ${fmtD(l.until)}.</p>${(daysTo(l.until)!==null&&daysTo(l.until)<=14)?`<a class="pri" style="display:block;text-align:center;text-decoration:none;margin-top:8px;padding:12px;border-radius:12px;background:#1F9D63;color:#fff;font-weight:800" href="${renewLink(daysTo(l.until))}" target="_blank" rel="noopener">جدّد على واتساب</a>`:''}<button class="sec" style="width:100%" onclick="licForm()">تغيير كود التفعيل</button>`}
   const d=trialLeft();
   return `<b>التجربة المجانية</b><p class="mut" style="margin:6px 0 0">${d>0?'باقي '+ard(d)+' يوم في التجربة المجانية.':'التجربة خلصت.'}</p><button class="pri" style="width:100%" onclick="showSub()">${d>0?'خطط الاشتراك':'فعّل الاشتراك'}</button>`;
 }
 function licForm(){
   openM(`<h3>كود التفعيل</h3><div class="mut">الصق الكود اللي وصلك بعد الاشتراك.</div><input id="licc" dir="ltr" autocapitalize="characters" placeholder="مثال: TLB7K2M9QX4P"><div id="licm" class="neg" style="min-height:18px"></div><button class="pri" style="width:100%" onclick="activateCode()">تفعيل</button><button class="sec" style="width:100%" onclick="closeM()">رجوع</button>`);
 }
+function renewLink(d){
+  const l=M.lic||{};
+  const t='عايز أجدد اشتراك طلابي ('+PLAN_NAME(l.plan)+'). '+(d<=0?'الاشتراك انتهى':'الاشتراك ينتهي بعد '+d+' يوم')+' (لحد '+(l.until||'')+').';
+  return 'https://wa.me/'+SUB_WA+'?text='+encodeURIComponent(t);
+}
 function trialNote(){
   if(licOk()){
     const d=daysTo(M.lic&&M.lic.until);
-    if(d!==null&&d<=7)return `<section class="bknote" style="cursor:pointer" onclick="showSub()">${d<=0?'اشتراكك انتهى النهاردة':'اشتراكك ينتهي بعد '+ard(d)+' يوم'} — <u>جدّد سنوي ووفّر شهرين</u></section>`;
+    if(d!==null&&d<=7){
+      const late=d<=0,msg=late?'اشتراكك انتهى النهاردة':d===1?'اشتراكك ينتهي بكرة':'اشتراكك ينتهي بعد '+ard(d)+' أيام';
+      return `<section class="rnbar${late?' late':''}"><b>${msg}</b><small>جدّد دلوقتي عشان التطبيق يفضل شغال من غير توقف. السنوي بيوفّر شهرين.</small><div class="rb"><a href="${renewLink(d)}" target="_blank" rel="noopener">جدّد على واتساب</a><button onclick="showSub()">الخطط والأسعار</button></div></section>`;
+    }
+    if(d!==null&&d<=14)return `<section class="bknote" style="cursor:pointer" onclick="showSub()">اشتراكك ينتهي بعد ${ard(d)} يوم — <u>شوف خطط التجديد</u></section>`;
     return '';
   }
   const d=trialLeft();
-  if(d<=0)return `<section class="bknote" style="cursor:pointer" onclick="showSub()">التجربة المجانية خلصت. <u>اشترك عشان تفتح التطبيق</u></section>`;
+  if(d<=0)return `<section class="bknote" style="cursor:pointer" onclick="showSub()">${M.lic&&M.lic.code?'اشتراكك انتهى.':'التجربة المجانية خلصت.'} <u>اشترك عشان تفتح التطبيق</u></section>`;
   if(d<=3)return `<section class="bknote" style="cursor:pointer" onclick="showSub()">باقي ${ard(d)} ${d===1?'يوم':'أيام'} على نهاية التجربة — <u>اشترك سنوي ووفّر شهرين</u></section>`;
   return `<section class="bknote" style="cursor:default;display:flex;gap:8px;align-items:center;justify-content:space-between"><span>باقي <b>${ard(d)}</b> يوم في التجربة المجانية.</span><button class="sec" style="margin:0;padding:6px 10px" onclick="showSub()">اشترك</button></section>`;
 }
