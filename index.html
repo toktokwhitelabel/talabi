@@ -185,7 +185,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let S={groups:[],students:[],pay:{},pays:[],charges:[],exams:{},att:{},off:[],moves:[],log:[],hw:[],month:ym(new Date()),tab:'home',closed:{}};
 function migratePay(d){const pays=Array.isArray(d.pays)?d.pays.slice():[];if(!Array.isArray(d.pays)){Object.entries(d.pay||{}).forEach(([sid,mm])=>Object.entries(mm||{}).forEach(([m,v])=>{const a=Number(v)||0;if(a>0)pays.push({id:uid(),sid,m,a,d:m+'-01',t:'دفعة مسجلة قبل التحديث'})}))}return pays}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);S.groups=d.groups||[];S.students=d.students||[];S.pay=d.pay||{};S.exams=d.exams||{};S.att=d.att||{};S.off=d.off||[];S.log=d.log||[];S.hw=d.hw||[];S.pays=migratePay(d);S.charges=Array.isArray(d.charges)?d.charges:[];S.moves=Array.isArray(d.moves)?d.moves:[]}}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw}))}catch(e){}cloudTouch()}
 
 const G=id=>S.groups.find(g=>g.id===id);
 const fee=s=>Number(s.fee||(G(s.gid)||{}).fee||0);
@@ -511,7 +511,7 @@ function viewHome(){
   return `<header class="hdr big"><img class="logo" src="${LOGO}" alt=""><div class="ht"><b>طلابي</b><span>إدارة شاملة للطلاب</span></div><button class="menu" onclick="setTab('s')" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
   <section class="welcome"><div><b>أهلاً بك<br>في تطبيق طلابي</b><span>نحو مستقبل أفضل لأبنائنا</span></div><img src="${BOOKS}" alt=""></section>
   ${todayCard()}<section class="ctr"><div>${IC.people('#2AA05A')}<b>${S.students.length}</b><span>إجمالي الطلاب</span></div><div>${IC.cal('#2F6FD6')}<b>${p==null?'—':p+'%'}</b><span>نسبة الانتظام</span></div><div>${IC.trophy('#E8A317')}<b>${top}</b><span>متفوق</span></div></section>
-  ${bkNote()}${followCard()}
+  ${bkNote()}${cloudNote()}${followCard()}
   <div class="stitle">أقسام التطبيق</div><div class="grid">${grid}</div>
   <div class="stitle">أحدث الأنشطة</div><section class="card" style="padding:2px 14px">${acts||'<div class="act mut" style="border:0">لسه مفيش نشاط. ابدأ بإضافة مجموعة وطلاب.</div>'}</section>`;
 }
@@ -542,14 +542,15 @@ function viewS(){
   <section class="card" style="padding:14px">${remindHTML()}</section>
   <section class="card" style="padding:14px">${lockHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${bkHTML()}</section>
-  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.٦</div>`;
+  <section class="card" style="padding:4px 14px 14px">${cloudSec()}</section>
+  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.٧</div>`;
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.dp=e;if(S.tab==='s')render()});
 function installApp(){if(window.dp){window.dp.prompt();window.dp=null}}
 function wipe(b){
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='اضغط تاني لمسح كل البيانات وإلغاء القفل';return}
   S.groups=[];S.students=[];S.pay={};S.pays=[];S.charges=[];S.moves=[];S.exams={};S.att={};S.off=[];S.log=[];S.hw=[];try{localStorage.removeItem(KEY)}catch(e){}
-  save();M.pin=null;M.rec=null;M.fails=0;M.until=0;saveM();clearInterval(lockTick);lockBuf='';lockView='pin';
+  save();M.pin=null;M.rec=null;M.fails=0;M.until=0;saveM();try{localStorage.removeItem(CK)}catch(e){}C={email:'',uid:'',idToken:'',refresh:'',exp:0,last:0,pending:false,snooze:0};clearInterval(lockTick);lockBuf='';lockView='pin';
   toast('تم مسح البيانات وإلغاء القفل');setTab('home')}
 const topBar=t=>`<header class="hdr sm"><button onclick="setTab('home')">رجوع</button><b>${TT[t]}</b></header>`;
 function render(){
@@ -1077,6 +1078,78 @@ async function monShare(){
   catch(e){toast('المشاركة اتلغت. تقدر تنزّل الصورة وتبعتها')}
 }
 
+/* ===== v7.7: حساب + نسخ احتياطي تلقائي على فايربيز (الباقة المجانية) ===== */
+const FB={apiKey:'AIzaSyAG5M-m8NXnYgUBKrkUs0848QzK0iFqTqQ',authDomain:'talabi-app-49ab7.firebaseapp.com',projectId:'talabi-app-49ab7'}; /* ← تتعبى من إعدادات مشروع فايربيز */
+const fbOn=()=>!!(FB.apiKey&&FB.projectId);
+const CK='talabi-cloud-v1';
+let C={email:'',uid:'',idToken:'',refresh:'',exp:0,last:0,pending:false,snooze:0};
+function loadC(){try{const r=localStorage.getItem(CK);if(r)C=Object.assign(C,JSON.parse(r))}catch(e){}}
+function saveC(){try{localStorage.setItem(CK,JSON.stringify(C))}catch(e){}}
+function fbErr(m){const t=String(m||'');
+  if(/EMAIL_EXISTS/.test(t))return 'الإيميل ده متسجل قبل كده، جرّب تسجيل الدخول.';
+  if(/EMAIL_NOT_FOUND|INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|MISSING_PASSWORD/.test(t))return 'الإيميل أو كلمة السر غلط.';
+  if(/WEAK_PASSWORD/.test(t))return 'كلمة السر لازم ٦ حروف على الأقل.';
+  if(/INVALID_EMAIL/.test(t))return 'اكتب إيميل صح.';
+  if(/TOO_MANY_ATTEMPTS/.test(t))return 'محاولات كتير، استنى شوية وجرّب تاني.';
+  if(/OPERATION_NOT_ALLOWED/.test(t))return 'تسجيل الدخول بالإيميل مش مفعّل في المشروع.';
+  if(/NETWORK|Failed to fetch|Load failed|HTTP 5/.test(t))return 'مفيش نت. جرّب لما النت يرجع.';
+  if(/PERMISSION_DENIED|HTTP 403/.test(t))return 'السيرفر رفض العملية (قواعد الصلاحيات).';
+  return 'حصلت مشكلة، جرّب تاني.'}
+async function fbPost(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));return j}
+async function fbAuth(kind,email,pass){const j=await fbPost('https://identitytoolkit.googleapis.com/v1/accounts:'+kind+'?key='+FB.apiKey,{email:email,password:pass,returnSecureToken:true});
+  C.email=j.email||email;C.uid=j.localId;C.idToken=j.idToken;C.refresh=j.refreshToken;C.exp=Date.now()+(Number(j.expiresIn||3600)-60)*1000;saveC();return j}
+async function fbRefresh(){if(!C.refresh)throw new Error('NO_AUTH');const j=await fbPost('https://securetoken.googleapis.com/v1/token?key='+FB.apiKey,{grant_type:'refresh_token',refresh_token:C.refresh});
+  C.idToken=j.id_token;C.refresh=j.refresh_token||C.refresh;C.exp=Date.now()+(Number(j.expires_in||3600)-60)*1000;saveC()}
+async function fbToken(){if(!C.idToken)throw new Error('NO_AUTH');if(Date.now()>C.exp)await fbRefresh();return C.idToken}
+const fbDoc=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/users/'+encodeURIComponent(C.uid);
+async function fbPush(){const t=await fbToken();const now=new Date().toISOString();
+  const body={fields:{data:{stringValue:JSON.stringify(snapshot())},updatedAt:{timestampValue:now},email:{stringValue:C.email||''}}};
+  const r=await fetch(fbDoc()+'?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=email',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error((j.error&&j.error.message)||('HTTP '+r.status))}
+  C.last=Date.now();C.pending=false;saveC()}
+async function fbPull(){const t=await fbToken();const r=await fetch(fbDoc(),{headers:{Authorization:'Bearer '+t}});
+  if(r.status===404)return null;const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+  const v=j.fields&&j.fields.data&&j.fields.data.stringValue;return v?JSON.parse(v):null}
+let cq=null,cBusy=false;
+function cloudTouch(){if(!fbOn()||!C.idToken)return;if(navigator.onLine===false){C.pending=true;saveC();return}clearTimeout(cq);cq=setTimeout(()=>cloudSync(true),2500)}
+async function cloudSync(quiet){
+  if(!fbOn()||!C.idToken||cBusy)return;
+  if(navigator.onLine===false){C.pending=true;saveC();if(!quiet)toast('مفيش نت. هنحفظ أول ما النت يرجع');return}
+  cBusy=true;try{await fbPush();if(!quiet)toast('اتحفظت نسخة في السحابة');if(S.tab==='s')render()}
+  catch(e){C.pending=true;saveC();if(!quiet)toast(fbErr(e.message))}finally{cBusy=false}}
+window.addEventListener('online',()=>{if(fbOn()&&C.idToken)cloudSync(true)});
+function applySnap(d){S.groups=d.groups||[];S.students=d.students||[];S.pay=d.pay||{};S.pays=migratePay(d);S.charges=Array.isArray(d.charges)?d.charges:[];S.moves=Array.isArray(d.moves)?d.moves:[];S.exams=d.exams||{};S.att=d.att||{};S.off=d.off||[];S.log=d.log||[];S.hw=d.hw||[];save();render()}
+function fbMsg(t){const m=document.getElementById('fbm');if(m)m.textContent=t}
+async function cloudSignUp(b){const e=(document.getElementById('fbE').value||'').trim(),p=document.getElementById('fbP').value||'';
+  if(!e||!p)return fbMsg('اكتب الإيميل وكلمة السر.');b.disabled=true;fbMsg('بنجهز الحساب...');
+  try{await fbAuth('signUp',e,p);render();toast('تم إنشاء الحساب');cloudAfterAuth()}catch(x){fbMsg(fbErr(x.message))}finally{b.disabled=false}}
+async function cloudSignIn(b){const e=(document.getElementById('fbE').value||'').trim(),p=document.getElementById('fbP').value||'';
+  if(!e||!p)return fbMsg('اكتب الإيميل وكلمة السر.');b.disabled=true;fbMsg('بنسجل الدخول...');
+  try{await fbAuth('signInWithPassword',e,p);render();toast('تم تسجيل الدخول');cloudAfterAuth()}catch(x){fbMsg(fbErr(x.message))}finally{b.disabled=false}}
+async function cloudAfterAuth(){
+  try{if(!S.students.length){const d=await fbPull();if(d&&Array.isArray(d.students)&&d.students.length){applySnap(d);toast('رجّعت بياناتك من السحابة');return}}}catch(e){}
+  cloudSync(true)}
+function cloudOut(){if(!confirm('تسجيل الخروج؟ البيانات هتفضل على الموبايل زي ما هي.'))return;
+  C={email:'',uid:'',idToken:'',refresh:'',exp:0,last:0,pending:false,snooze:0};saveC();render();toast('تم تسجيل الخروج')}
+async function cloudRestore(b){
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='اضغط تاني للتأكيد (هيستبدل بيانات الموبايل)';return}
+  delete b.dataset.sure;b.textContent='استرجاع من السحابة';
+  try{const d=await fbPull();if(!d)return fbMsg('مفيش نسخة في السحابة لسه.');applySnap(d);toast('تم الاسترجاع من السحابة')}catch(x){fbMsg(fbErr(x.message))}}
+function cloudNote(){
+  if(!fbOn()||C.idToken)return '';
+  if(C.snooze&&Date.now()-C.snooze<7*864e5)return '';
+  return `<section class="bknote" style="cursor:default;display:flex;gap:8px;align-items:center;justify-content:space-between"><span>بياناتك على الموبايل ده بس ومش محفوظة في السحابة.</span><span style="display:flex;gap:6px;align-items:center"><button class="sec" style="margin:0;padding:6px 10px" onclick="setTab('s')">تفعيل</button><button style="background:transparent;color:inherit;padding:2px 6px;font-size:18px" aria-label="إخفاء" onclick="C.snooze=Date.now();saveC();render()">×</button></span></section>`}
+function cloudSec(){
+  if(!fbOn())return '';
+  if(!C.idToken)return `<h4>الحساب والنسخ الاحتياطي</h4><p class="mut">اعمل حساب بإيميل وكلمة سر، وبياناتك بتتحفظ في السحابة أول ما النت يبقى موجود، وترجعها على أي موبايل. الحساب اختياري والتطبيق شغال عادي من غيره، بس من غير حساب بياناتك مش محفوظة في السحابة.</p>
+  <label style="margin-top:6px">الإيميل</label><input id="fbE" type="email" inputmode="email" autocomplete="username" placeholder="name@example.com">
+  <label>كلمة السر</label><input id="fbP" type="password" autocomplete="current-password" placeholder="٦ حروف على الأقل">
+  <div class="two"><button class="pri" style="margin:0" onclick="cloudSignUp(this)">تسجيل حساب جديد</button><button class="sec" style="margin:0" onclick="cloudSignIn(this)">تسجيل الدخول</button></div><div id="fbm" class="mut"></div>`;
+  const st=C.pending?'فيه تعديلات مستنية النت عشان تتحفظ.':(C.last?'آخر نسخة: '+(ago(C.last)||'دلوقتي'):'لسه مفيش نسخة محفوظة');
+  return `<h4>الحساب والنسخ الاحتياطي</h4><p class="mut">مسجل دخول: <span dir="ltr">${esc(C.email||'')}</span><br>${st}</p>
+  <div class="two"><button class="pri" style="margin:0" onclick="cloudSync(false)">نسخ دلوقتي</button><button class="sec" style="margin:0" onclick="cloudRestore(this)">استرجاع من السحابة</button></div>
+  <button class="sec" style="width:100%" onclick="cloudOut()">تسجيل خروج</button><div id="fbm" class="mut"></div>`}
+
 /* ===== v7.5: جدول الأسبوع + تأجيل حصة ===== */
 function weekDates(base){
   const d=new Date(base||new Date()),back=(d.getDay()+1)%7,s=new Date(d);
@@ -1188,7 +1261,7 @@ function importGo(){
   save();closeM();render();toast('تم استيراد '+added+' طالب');
 }
 
-loadM();load();if(M.pin)showLock('pin');render();
+loadM();loadC();load();if(M.pin)showLock('pin');render();if(fbOn()&&C.idToken)cloudSync(true);
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js',{scope:'./'});</script>
 </body>
