@@ -304,7 +304,7 @@ function viewM(){
   if(!S.groups.length)return h+`<div class="empty">ابدأ بمجموعة، وبعدها ضيف الطلاب فيها.</div>`;
   S.groups.forEach(g=>{
     const st=inG(g).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
-    h+=`<section class="card g-manage"><div class="top"><div><b>${esc(g.name)}</b><div class="mut">${esc(g.stage)}، ${n(g.fee)} جنيه في الشهر</div>${g.sched?`<div class="mut" style="font-size:12px">الحصص: ${schedTxt(g)}</div>`:''}${g.fee?'':`<div class="neg" style="font-size:12px">مفيش مصروفات محددة للمجموعة، اضغط تعديل واكتب المبلغ.</div>`}</div><button class="sec" style="margin:0" onclick="groupForm('${g.id}')">تعديل</button></div>`;
+    h+=`<section class="card g-manage"><div class="top"><div><b>${esc(g.name)}</b><div class="mut">${esc(g.stage)}، ${n(g.fee)} جنيه في الشهر ${waGroupLink(g)?'<span class="chip c-ok" style="font-size:11px">جروب واتساب</span>':'<span class="chip c-part" style="font-size:11px">مفيش جروب</span>'}</div>${g.sched?`<div class="mut" style="font-size:12px">الحصص: ${schedTxt(g)}</div>`:''}${g.fee?'':`<div class="neg" style="font-size:12px">مفيش مصروفات محددة للمجموعة، اضغط تعديل واكتب المبلغ.</div>`}</div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sec" style="margin:0;padding:8px 10px" onclick="waGroupModal('${g.id}')">ابعت للمجموعة</button><button class="sec" style="margin:0" onclick="groupForm('${g.id}')">تعديل</button></div></div>`;
     st.forEach(s=>h+=`<div class="sl"><span>${esc(s.name)}${s.paused?' <span class="chip c-part" style="font-size:11px">موقوف</span>':''}${s.fee?` <span class="mut">(${n(s.fee)})</span>`:''}</span>${waSmart(s)}<button onclick="studentForm('${s.id}')">تعديل</button></div>`);
     if(!st.length)h+=`<div class="sl mut">مفيش طلاب</div>`;
     h+=`</section>`});
@@ -320,6 +320,7 @@ function groupForm(id){
   <label>مصروفات الشهر (جنيه)</label><input id="gf" type="number" inputmode="numeric" min="0" value="${esc(g.fee)}" placeholder="مثال: 150"><div class="mut" style="font-size:12px;margin-top:2px">اكتب ٠ لو المجموعة مجانية.</div><div id="gerr" class="neg" style="min-height:20px;margin-top:2px"></div>
   <label>أيام الحصص وموعدها (للتذكير)</label><div class="days">${DORD.map(d=>`<label class="dchip"><input type="checkbox" class="gd" value="${d}" ${(g.sched&&g.sched.days||[]).includes(d)?'checked':''}><span>${DN[d]}</span></label>`).join('')}</div>
   <label>موعد الحصة</label><input id="gt" type="time" value="${(g.sched&&g.sched.time)||'16:00'}">
+  <label>لينك جروب الواتساب</label><input id="gw" dir="ltr" placeholder="https://chat.whatsapp.com/..." value="${esc(g.wa||'')}"><div class="mut" style="font-size:12px;margin-top:2px">الصق لينك دعوة الجروب مرة واحدة. من واتساب: افتح الجروب ← معلومات المجموعة ← «دعوة عبر لينك» ← نسخ.</div><div id="gwerr" class="neg" style="min-height:18px"></div>
   <button class="pri" onclick="saveGroup('${id||''}')">حفظ</button>
   ${id?`<button class="dng" onclick="del(this,'g','${id}')">حذف المجموعة</button>`:''}`);
 }
@@ -329,7 +330,10 @@ function saveGroup(id){
   const raw=$('#gf').value.trim(),num=Number(raw);
   if(raw===''||!isFinite(num)||num<0){if(err)err.textContent='اكتب مبلغ مصروفات الشهر الأول.';$('#gf').focus();return}
   const fee=Math.round(num);
-  const days=Array.from(document.querySelectorAll('.gd:checked')).map(x=>+x.value),tm=$('#gt').value;const o={name,stage:$('#gs').value,fee,sched:days.length&&tm?{days,time:tm}:null};
+  const wraw=($('#gw')&&$('#gw').value||'').trim(),wcode=waGroupCode(wraw),we=$('#gwerr');
+  if(we)we.textContent='';
+  if(wraw&&!wcode){if(we)we.textContent='اللينك مش صحيح. الصقه زي ما هو من واتساب (chat.whatsapp.com/…)';$('#gw').focus();return}
+  const days=Array.from(document.querySelectorAll('.gd:checked')).map(x=>+x.value),tm=$('#gt').value;const o={name,stage:$('#gs').value,fee,wa:wcode?'https://chat.whatsapp.com/'+wcode:'',sched:days.length&&tm?{days,time:tm}:null};
   if(id)Object.assign(G(id),o);else S.groups.push({id:uid(),...o});
   save();closeM();render();
 }
@@ -413,7 +417,8 @@ function viewX(){
    <label style="margin-top:0">المجموعة</label><select onchange="S.xg=this.value;render()">${gopts}</select>
    <div class="two"><div><label>تاريخ الامتحان</label><input type="date" value="${S.xd}" onchange="S.xd=this.value||S.xd;render()"></div><div><label>الدرجة النهائية</label><input type="number" inputmode="numeric" value="${S.xm}" onchange="S.xm=Math.max(1,Number(this.value)||20);render()"></div></div>
    <div style="margin-top:8px">${rows||'<div class="mut">مفيش طلاب في المجموعة دي</div>'}</div>
-   <button class="pri" onclick="saveWeek()">حفظ نتائج الأسبوع</button></section>
+   <button class="pri" onclick="saveWeek()">حفظ نتائج الأسبوع</button>
+   <div class="two" style="margin-top:8px"><button class="sec" style="margin:0" onclick="waGroupModal(S.xg,'ex')">إعلان امتحان للمجموعة</button><button class="sec" style="margin:0" onclick="waGroupModal(S.xg,'res')">ابعت النتيجة</button></div></section>
   <h4>ترتيب طلاب المجموعة حسب التفوق</h4><section class="card">${rr||'<div class="row mut" style="border:0">لسه مفيش نتائج مسجلة للمجموعة دي</div>'}</section>${top}`;
 }
 function saveWeek(){
@@ -543,7 +548,7 @@ function viewS(){
   <section class="card" style="padding:14px">${lockHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${bkHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${cloudSec()}</section>
-  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.٧</div>`;
+  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.٨</div>`;
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.dp=e;if(S.tab==='s')render()});
 function installApp(){if(window.dp){window.dp.prompt();window.dp=null}}
@@ -1149,6 +1154,57 @@ function cloudSec(){
   return `<h4>الحساب والنسخ الاحتياطي</h4><p class="mut">مسجل دخول: <span dir="ltr">${esc(C.email||'')}</span><br>${st}</p>
   <div class="two"><button class="pri" style="margin:0" onclick="cloudSync(false)">نسخ دلوقتي</button><button class="sec" style="margin:0" onclick="cloudRestore(this)">استرجاع من السحابة</button></div>
   <button class="sec" style="width:100%" onclick="cloudOut()">تسجيل خروج</button><div id="fbm" class="mut"></div>`}
+
+/* ===== v7.8: جروب واتساب لكل مجموعة ===== */
+function waGroupCode(v){const t=String(v||'').trim();const m=t.match(/chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9_-]{8,})/);return m?m[1]:''}
+function waGroupLink(g){const c=waGroupCode(g&&g.wa);return c?'https://chat.whatsapp.com/'+c:''}
+function copyText(t){
+  try{navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}
+  try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;top:-1000px;left:-1000px';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}catch(e){}}
+function wgTop(g){return inG(g).filter(s=>avg(s)!=null).sort((a,b)=>avg(b)-avg(a))}
+function waGMsg(gid,kind){
+  const g=G(gid)||{},d=($('#wgD')&&$('#wgD').value)||S.xd||ymd(new Date()),mx=$('#wgM')?Math.max(1,Number($('#wgM').value)||20):(S.xm||20),sub=$('#wgS')?$('#wgS').value.trim():'';
+  if(kind==='ex')return 'إعلان امتحان\nالمجموعة: '+(g.name||'')+'\n'+(sub?'المادة: '+sub+'\n':'')+'التاريخ: '+fmtD(d)+'\nالدرجة النهائية: '+mx+'\nبرجاء المذاكرة والحضور في الموعد.';
+  if(kind==='res'){
+    const sel=($('#wgR')&&$('#wgR').value)||'top';
+    if(sel==='top'){const r=wgTop(g).slice(0,3);
+      return 'نتيجة امتحان'+(S.xd?' '+fmtD(S.xd):'')+'\nالمجموعة: '+(g.name||'')+(r.length?'\nأوائل المجموعة:\n'+r.map((s,i)=>(i+1)+'. '+s.name+' ('+avg(s)+'%)').join('\n'):'\nلسه مفيش نتائج مسجلة')+'\nباقي النتائج مع المدرس.'}
+    const s=S.students.find(x=>x.id===sel);
+    if(s){const e=exs(s),le=e[e.length-1];
+      return 'نتيجة الطالب '+s.name+'\nالمجموعة: '+(g.name||'')+(le?'\nآخر امتحان ('+fmtD(le.d)+'): '+le.s+' من '+le.m+' ('+pc(le)+'%)':'')+(avg(s)!=null?'\nالمتوسط العام: '+avg(s)+'% ('+lvl(avg(s))[0]+')':'')+'\nباقي التفاصيل مع المدرس.'}
+    return ''}
+  const txt=($('#wgG')&&$('#wgG').value.trim())||'';
+  return 'رسالة لمجموعة '+(g.name||'')+'\n\n'+txt+(txt?'\n\nشكرًا لحضراتكم.':'');
+}
+function wgFields(gid,kind){
+  const g=G(gid)||{};
+  if(kind==='ex')return `<label>المادة / عنوان الامتحان</label><input id="wgS" value="" placeholder="مثال: رياضيات" oninput="wgText('${gid}')"><div class="two"><div><label>التاريخ</label><input id="wgD" type="date" value="${S.xd||ymd(new Date())}" onchange="wgText('${gid}')"></div><div><label>الدرجة النهائية</label><input id="wgM" type="number" inputmode="numeric" min="1" value="${S.xm||20}" onchange="wgText('${gid}')"></div></div>`;
+  if(kind==='res'){const st=inG(g).slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+    return `<label>الشكل</label><select id="wgR" onchange="wgText('${gid}')"><option value="top">أوائل المجموعة (أول ٣)</option>${st.map(s=>`<option value="${s.id}">درجات ${esc(s.name)}</option>`).join('')}</select>`}
+  return `<label>نص الرسالة</label><textarea id="wgG" oninput="wgText('${gid}')" placeholder="مثال: الحصة النهاردة الساعة ٥، وياريت كل الطلاب يجيبوا الكشكول."></textarea>`;
+}
+function wgText(gid){const k=$('#wgk'),t=$('#wgt');if(k&&t)t.value=waGMsg(gid,k.value)}
+function wgFieldsRender(gid){const k=$('#wgk'),w=$('#wgf');if(k&&w)w.innerHTML=wgFields(gid,k.value);wgText(gid)}
+function waGroupModal(gid,kind){
+  const g=G(gid);if(!g)return;kind=kind||'ex';const link=waGroupLink(g);
+  openM(`<h3>ابعت لمجموعة ${esc(g.name)}</h3>
+  <div class="mut">${link?'الجروب مربوط. الرسالة بتتنسخ وواتساب بيفتح على الجروب، وتلصقها وتبعت.':'لسه مفيش لينك جروب محفوظ للمجموعة دي. الرسالة هتفتح في واتساب جاهزة، بس الأحسن تحفظ اللينك من «تعديل» المجموعة.'}</div>
+  <label>نوع الرسالة</label><select id="wgk" onchange="wgFieldsRender('${gid}')"><option value="ex" ${kind==='ex'?'selected':''}>إعلان امتحان</option><option value="res" ${kind==='res'?'selected':''}>نتيجة امتحان</option><option value="gen" ${kind==='gen'?'selected':''}>رسالة عامة</option></select>
+  <div id="wgf"></div>
+  <label>الرسالة</label><textarea id="wgt" style="min-height:130px"></textarea>
+  <button class="pri" onclick="waGroupSend('${gid}')">انسخ وافتح واتساب</button>
+  ${link?'':`<button class="sec" style="width:100%" onclick="closeM();groupForm('${gid}')">احفظ لينك الجروب</button>`}
+  <button class="sec" style="width:100%" onclick="closeM()">رجوع</button>`);
+  wgFieldsRender(gid);
+}
+function waGroupSend(gid){
+  const g=G(gid),text=(($('#wgt')&&$('#wgt').value)||'').trim();if(!text)return toast('اكتب الرسالة الأول');
+  const link=waGroupLink(g);
+  copyText(text);
+  window.open(link||('https://wa.me/?text='+encodeURIComponent(text)),'_blank','noopener');
+  closeM();
+  toast(link?'الرسالة اتنسخت. الصقها في الجروب':'مفيش لينك جروب. احفظه من تعديل المجموعة');
+}
 
 /* ===== v7.5: جدول الأسبوع + تأجيل حصة ===== */
 function weekDates(base){
