@@ -394,7 +394,7 @@ function viewR(){
     r2+=`<tr><td>${esc(g.name)}</td><td>${n(yp)}</td></tr>`;r3+=`<tr><td>${esc(g.name)}</td><td>${n(allG(g))}</td></tr>`});
   const cat=`<h4>كل طالب في الشهر</h4>`+S.groups.map(g=>{const st=inG(g).filter(s=>s.start<=S.month);if(!st.length)return'';
     return `<div class="card" style="padding:4px 14px"><b>${esc(g.name)}</b>`+st.map(s=>{const r=due(s,S.month)-paid(s,S.month);return `<div class="sl"><span>${esc(s.name)}</span><span>${n(paid(s,S.month))} <span class="${r>0?'neg':'pos'}">${r>0?'(باقي '+n(r)+')':''}</span></span></div>`}).join('')+`</div>`}).join('');
-  return mbar()+(S.groups.length?`<h4>إجمالي المجموعات، ${mlabel(S.month)}</h4><div class="card scroll" style="padding:6px 10px"><table><tr><th>المجموعة</th><th>الطلاب</th><th>المطلوب</th><th>المحصّل</th><th>المتبقي</th></tr>${r1}<tr class="tot"><td>الإجمالي</td><td>${T.cnt}</td><td>${n(T.due)}</td><td>${n(T.paid)}</td><td>${n(Math.max(0,T.due-T.paid))}</td></tr></table></div>
+  return mbar()+weekRepBtn()+(S.groups.length?`<h4>إجمالي المجموعات، ${mlabel(S.month)}</h4><div class="card scroll" style="padding:6px 10px"><table><tr><th>المجموعة</th><th>الطلاب</th><th>المطلوب</th><th>المحصّل</th><th>المتبقي</th></tr>${r1}<tr class="tot"><td>الإجمالي</td><td>${T.cnt}</td><td>${n(T.due)}</td><td>${n(T.paid)}</td><td>${n(Math.max(0,T.due-T.paid))}</td></tr></table></div>
   <h4>المحصّل في سنة ${y}</h4><div class="card scroll" style="padding:6px 10px"><table><tr><th>المجموعة</th><th>المحصّل</th></tr>${r2}<tr class="tot"><td>الإجمالي</td><td>${n(ys)}</td></tr></table></div><h4>إجمالي الدخل من أول التسجيل</h4><div class="card scroll" style="padding:6px 10px"><table><tr><th>المجموعة</th><th>إجمالي الدخل</th></tr>${r3}<tr class="tot"><td>دخل كل المجموعات</td><td>${n(allIncome())}</td></tr></table></div>${cat}`:`<div class="empty">مفيش بيانات لسه.</div>`)+
   `<h4>مستوى الطلاب في المجموعات</h4>${S.groups.length?lvTable():''}<h4>انتظام الحضور في المجموعات</h4>${S.groups.length?attTable():''}`;
 }
@@ -563,7 +563,7 @@ function viewS(){
   <section class="card" style="padding:4px 14px 14px">${bkHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${cloudSec()}</section>
   <section class="card" style="padding:14px">${subCard()}</section>
-  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.١١</div>`;
+  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.١٢</div>`;
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.dp=e;if(S.tab==='s')render()});
 function installApp(){if(window.dp){window.dp.prompt();window.dp=null}}
@@ -1351,7 +1351,7 @@ function subSteps(){
 function subPlans(){
   return `<div class="plan best"><b>⭐ أساسي</b><div class="pr">٩٩ جنيه / شهر</div><div class="ft">لحد ٥٠ طالب · حضور وغياب ودرجات وفلوس وواجبات · إرسال نتيجة الامتحان للجروب · شغل كامل أوفلاين وقفل برقم سري</div></div>
   <div class="plan"><b>✦ برو</b><div class="pr">١٩٩ جنيه / شهر</div><div class="ft">طلاب غير محدودين · كل مميزات أساسي + التقارير والنسخ الاحتياطي السحابي · دعم بأولوية</div></div>
-  <div class="mut" style="margin:8px 0 0">سنوي بخصم شهرين: أساسي ٩٩٠ جنيه، برو ١٩٩٠ جنيه.</div>`;
+  <div class="plan" style="border:2px solid #1F9D63"><b>📅 سنوي — وفّر شهرين</b><div class="pr">أساسي ٩٩٠ جنيه / سنة · برو ١٩٩٠ جنيه / سنة</div><div class="ft">نفس المميزات بسعر ١٠ شهور بدل ١٢ — وده اللي بننصح بيه لو المدرس مستمر.</div></div>`;
 }
 function renderSub(){
   const S2=document.getElementById('sub');if(!S2)return;
@@ -1376,9 +1376,14 @@ function licForm(){
   openM(`<h3>كود التفعيل</h3><div class="mut">الصق الكود اللي وصلك بعد الاشتراك.</div><input id="licc" dir="ltr" autocapitalize="characters" placeholder="مثال: TLB7K2M9QX4P"><div id="licm" class="neg" style="min-height:18px"></div><button class="pri" style="width:100%" onclick="activateCode()">تفعيل</button><button class="sec" style="width:100%" onclick="closeM()">رجوع</button>`);
 }
 function trialNote(){
-  if(licOk())return '';
+  if(licOk()){
+    const d=daysTo(M.lic&&M.lic.until);
+    if(d!==null&&d<=7)return `<section class="bknote" style="cursor:pointer" onclick="showSub()">${d<=0?'اشتراكك انتهى النهاردة':'اشتراكك ينتهي بعد '+ard(d)+' يوم'} — <u>جدّد سنوي ووفّر شهرين</u></section>`;
+    return '';
+  }
   const d=trialLeft();
   if(d<=0)return `<section class="bknote" style="cursor:pointer" onclick="showSub()">التجربة المجانية خلصت. <u>اشترك عشان تفتح التطبيق</u></section>`;
+  if(d<=3)return `<section class="bknote" style="cursor:pointer" onclick="showSub()">باقي ${ard(d)} ${d===1?'يوم':'أيام'} على نهاية التجربة — <u>اشترك سنوي ووفّر شهرين</u></section>`;
   return `<section class="bknote" style="cursor:default;display:flex;gap:8px;align-items:center;justify-content:space-between"><span>باقي <b>${ard(d)}</b> يوم في التجربة المجانية.</span><button class="sec" style="margin:0;padding:6px 10px" onclick="showSub()">اشترك</button></section>`;
 }
 
@@ -1439,6 +1444,47 @@ function cancelSess(gid,ds){
   save();closeM();render();toast('الحصة اتلغت (إجازة للمجموعة)');
 }
 
+/* ===== v7.12: تقرير الأسبوع لولي الأمر + تذكير التجديد ===== */
+function daysTo(ds){if(!ds)return null;const a=new Date(ymd(new Date())+'T00:00:00'),b=new Date(String(ds)+'T00:00:00');if(isNaN(b))return null;return Math.round((b-a)/86400000)}
+function lastDays(n0){const out=[],t=new Date();for(let i=n0-1;i>=0;i--){const d=new Date(t);d.setDate(d.getDate()-i);out.push(ymd(d))}return out}
+function wkStats(s){
+  const days=lastDays(7),from=days[0],to=days[6];let p=0,a=0,e=0;
+  days.forEach(d=>{const v=(S.att[d]||{})[s.id];if(!v||offOf(s.gid,d))return;if(v==='p')p++;else if(v==='a')a++;else e++});
+  const ex=exs(s).filter(x=>x.d>=from&&x.d<=to);
+  const hw=S.hw.filter(h=>h.gid===s.gid&&h.d>=from&&h.d<=to);
+  const hd=hw.filter(h=>(h.sub||{})[s.id]).length;
+  return {from,to,p,a,e,ex,hw:hw.length,hd,rm:remain(s,S.month)};
+}
+function wkMsg(s){
+  const w=wkStats(s),g=(G(s.gid)||{}).name||'';
+  let m='السلام عليكم ورحمة الله،\nتقرير الأسبوع عن الطالب '+s.name+(g?' ('+g+')':'')+'\nمن '+fmtD(w.from)+' إلى '+fmtD(w.to)+'\n\n';
+  if(w.p+w.a+w.e)m+='- الحضور: '+(w.p?'حضر '+w.p+' يوم':'مفيش حضور')+(w.a?'، غاب '+w.a:'')+(w.e?'، بعذر '+w.e:'')+'\n';
+  else m+='- الحضور: مفيش حضور مسجل الأسبوع ده\n';
+  if(w.ex.length)m+='- الدرجات: '+w.ex.map(x=>fmtD(x.d)+' '+x.s+'/'+x.m+' ('+pc(x)+'%)').join('، ')+'\n';
+  if(w.hw)m+='- الواجبات: سلّم '+w.hd+' من '+w.hw+'\n';
+  if(w.rm>0)m+='- متبقي عليه من شهر '+mlabel(S.month)+': '+n(w.rm)+' جنيه\n';
+  if(!w.ex.length&&!w.hw)m+='- مفيش امتحانات أو واجبات الأسبوع ده.\n';
+  return m+'شكرًا لحضرتك.';
+}
+let WR={gid:null,i:0};
+function weekRepBtn(){return `<button class="pri" style="width:100%;margin:0 0 12px" onclick="weekRep(null)">تقرير الأسبوع لأولياء الأمور (واتساب)</button>`}
+function weekRepNext(){WR.i++;weekRep()}
+function weekRep(gid){
+  if(gid){WR={gid,i:0}}
+  if(!WR.gid)WR.gid=S.groups.length?S.groups[0].id:'';
+  const list=inG(G(WR.gid)).filter(s=>!s.paused);
+  if(!list.length){openM('<h3>تقرير الأسبوع</h3><div class="mut">مفيش طلاب في المجموعة دي.</div><button class="pri" onclick="closeM()">قفل</button>');return}
+  if(WR.i>=list.length){openM('<h3>خلصت</h3><div class="mut">عدّيت على '+ard(list.length)+' طالب في المجموعة دي.</div><button class="pri" onclick="closeM()">تم</button>');return}
+  const s=list[WR.i],m=wkMsg(s),ph=waNum(s.gphone||s.phone||'');
+  const gopts=S.groups.map(x=>`<option value="${x.id}" ${x.id===WR.gid?'selected':''}>${esc(x.name)}</option>`).join('');
+  openM(`<h3>تقرير الأسبوع — ${ard(WR.i+1)} من ${ard(list.length)}</h3>
+  <label>المجموعة</label><select onchange="weekRep(this.value)">${gopts}</select>
+  <div class="card" style="margin-top:10px;padding:12px;text-align:right"><b>${esc(s.name)}</b><div class="mut" style="white-space:pre-wrap;font-size:13px;margin-top:6px;max-height:220px;overflow:auto">${esc(m)}</div></div>
+  ${ph&&ph!=='bad'?`<a class="pri" style="display:block;text-align:center;text-decoration:none;padding:14px;border-radius:14px;background:#1F9D63;color:#fff;font-weight:800" href="https://wa.me/${ph}?text=${encodeURIComponent(m)}" target="_blank" rel="noopener" onclick="setTimeout(weekRepNext,800)">ابعت على واتساب</a>`:`<div class="mut" style="margin:10px 0">مفيش رقم لولي الأمر لـ${esc(s.name)} — تقدر تنسخ الرسالة من غير رقم.</div>`}
+  <button class="sec" style="width:100%" onclick="weekRepNext()">تخطي للطالب اللي بعده</button>
+  <button class="sec" style="width:100%" onclick="closeM()">قفل</button>`);
+}
+
 /* ===== v7.4: استيراد + إيقاف + نقل ===== */
 function togglePause(id){
   const s=S.students.find(x=>x.id===id);if(!s)return;
@@ -1447,20 +1493,32 @@ function togglePause(id){
   save();closeM();render();
 }
 function parseStudents(txt){
-  const out=[];
+  const clean=x=>String(x||'').replace(/[\u200b-\u200f\u202a-\u202e\ufeff\u00a0]/g,' ').replace(/^[~]+/,'').trim();
+  const phoneOf=x=>{const raw=clean(x).replace(/[^\d+]/g,'');const d=raw.replace(/\D/g,'');if(d.length<8)return '';return raw.startsWith('+')?('+'+d):d};
+  const rows=[];let last=null;
   String(txt||'').split(/\r?\n/).forEach(line=>{
-    const raw=line.replace(/\u00a0/g,' ').trim();if(!raw)return;
+    const raw=clean(line);if(!raw)return;
+    if(/^[+\d][\d\s\-()]{6,}$/.test(raw)){
+      const ph=phoneOf(raw);
+      if(ph&&last){if(!last.phone)last.phone=ph;else if(!last.gphone)last.gphone=ph}
+      return;
+    }
     let cols=raw.includes('\t')?raw.split('\t'):raw.includes(';')?raw.split(';'):raw.includes('،')?raw.split('،'):raw.split(',');
-    cols=cols.map(x=>String(x).trim());
+    cols=cols.map(clean);
+    if(cols.length===1){
+      const m2=raw.match(/^(.*?)\s*[~–-]\s*([+\d][\d\s\-()]{6,})$/);
+      if(m2)cols=[m2[1],m2[2]];
+    }
     const name=(cols[0]||'').trim();if(!name)return;
     if(/^(الاسم|اسم الطالب|اسم|name|student)$/i.test(name))return;
-    out.push({name,phone:(cols[1]||'').replace(/\s/g,''),gphone:(cols[2]||'').replace(/\s/g,''),fee:Math.max(0,Math.round(Number(cols[3])||0))});
+    const row={name,phone:phoneOf(cols[1]||''),gphone:phoneOf(cols[2]||''),fee:Math.max(0,Math.round(Number(cols[3])||0))};
+    rows.push(row);last=row;
   });
-  return out;
+  return rows;
 }
 function importForm(){
   const gopts=S.groups.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
-  openM(`<h3>استيراد طلاب</h3><div class="mut">كل طالب في سطر: الاسم، رقم الطالب، رقم ولي الأمر (الأرقام اختيارية). تقدر تعلّم الخلايا في إكسل وتنسخها وتلصقها هنا على طول.</div>
+  openM(`<h3>استيراد طلاب</h3><div class="mut">كل طالب في سطر: الاسم، رقم الطالب، رقم ولي الأمر (الأرقام اختيارية).<br>ينفع تلصق خلايا من إكسل، أو أسماء من واتساب (الاسم في سطر والرقم في السطر اللي بعده)، أو اسم ورقم في سطر واحد.</div>
   <label>المجموعة</label><select id="ig" onchange="prevImport()">${gopts}</select>
   <label>الطلاب</label><textarea id="itxt" style="min-height:130px;direction:rtl;font-size:15px" oninput="prevImport()" placeholder="أحمد محمد، 01011111111، 01222222222
 سارة علي
