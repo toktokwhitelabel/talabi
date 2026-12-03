@@ -100,6 +100,13 @@ tr.tot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:0}
 body.locked #app,body.locked .tabs,body.locked #modal{display:none!important}
 #lock{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#0A1F52,#133A86);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
 #lock.on{display:flex}
+#sub{position:fixed;inset:0;z-index:120;background:var(--bg);color:var(--ink);display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:26px 16px 40px;text-align:center}
+#sub.on{display:block}
+#sub .plan{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;text-align:right}
+#sub .plan b{font-size:17px}
+#sub .plan .pr{color:#0A1F52;font-weight:800;font-size:19px;margin-top:6px}
+#sub .plan .ft{color:var(--mut);font-size:13px;margin-top:4px;line-height:1.7}
+#sub .plan.best{border-color:#F2B01E;box-shadow:0 0 0 2px rgba(242,176,30,.25)}
 #lock .dots{display:flex;gap:16px;direction:ltr;height:20px}
 #lock .dots i{width:16px;height:16px;border-radius:50%;border:2px solid #F5C242}
 #lock .dots i.on{background:#F5C242}
@@ -168,6 +175,7 @@ body.locked #app,body.locked .tabs,body.locked #modal{display:none!important}
   <button data-t="s" onclick="setTab('s')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-dasharray="3.1 3.1"/><circle cx="12" cy="12" r="5.6"/><circle cx="12" cy="12" r="2.3" fill="#fff"/></svg>الإعدادات</button>
 </nav>
 <div id="lock"></div>
+<div id="sub"></div>
 <div id="modal" onclick="if(event.target===this&&!window.stickyM)closeM()"><div id="sheet"></div></div>
 <script>
 const KEY='center-ledger-v1';
@@ -516,7 +524,7 @@ function viewHome(){
   return `<header class="hdr big"><img class="logo" src="${LOGO}" alt=""><div class="ht"><b>طلابي</b><span>إدارة شاملة للطلاب</span></div><button class="menu" onclick="setTab('s')" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
   <section class="welcome"><div><b>أهلاً بك<br>في تطبيق طلابي</b><span>نحو مستقبل أفضل لأبنائنا</span></div><img src="${BOOKS}" alt=""></section>
   ${todayCard()}<section class="ctr"><div>${IC.people('#2AA05A')}<b>${S.students.length}</b><span>إجمالي الطلاب</span></div><div>${IC.cal('#2F6FD6')}<b>${p==null?'—':p+'%'}</b><span>نسبة الانتظام</span></div><div>${IC.trophy('#E8A317')}<b>${top}</b><span>متفوق</span></div></section>
-  ${bkNote()}${cloudNote()}${followCard()}
+  ${bkNote()}${cloudNote()}${trialNote()}${followCard()}
   <div class="stitle">أقسام التطبيق</div><div class="grid">${grid}</div>
   <div class="stitle">أحدث الأنشطة</div><section class="card" style="padding:2px 14px">${acts||'<div class="act mut" style="border:0">لسه مفيش نشاط. ابدأ بإضافة مجموعة وطلاب.</div>'}</section>`;
 }
@@ -548,7 +556,8 @@ function viewS(){
   <section class="card" style="padding:14px">${lockHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${bkHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${cloudSec()}</section>
-  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.٨</div>`;
+  <section class="card" style="padding:14px">${subCard()}</section>
+  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.١٠</div>`;
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.dp=e;if(S.tab==='s')render()});
 function installApp(){if(window.dp){window.dp.prompt();window.dp=null}}
@@ -1206,6 +1215,158 @@ function waGroupSend(gid){
   toast(link?'الرسالة اتنسخت. الصقها في الجروب':'مفيش لينك جروب. احفظه من تعديل المجموعة');
 }
 
+/* ===== v7.10: تجربة + اشتراك متحقق منه على السيرفر (Firestore rules) ===== */
+const TRIAL_DAYS=14,SUB_WA='201287218082',SUB_PHONE='01287218082';
+const RECHECK_DAYS=14;
+function devId(){
+  if(M.dev)return M.dev;
+  let raw='';
+  try{raw=[navigator.userAgent,screen.width+'x'+screen.height,screen.colorDepth,Intl.DateTimeFormat().resolvedOptions().timeZone,(navigator.language||''),(navigator.hardwareConcurrency||0),(navigator.platform||'')].join('|')}catch(e){raw=String(Date.now())}
+  M.dev=sha256(raw).slice(0,20);saveM();return M.dev;
+}
+const fsDoc=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/';
+async function fsGetDoc(path){
+  const r=await fetch(fsDoc()+path+'?key='+FB.apiKey);
+  if(r.status===404)return null;
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+  return j;
+}
+async function fsCreateDoc(coll,id,fields){
+  const r=await fetch(fsDoc()+coll+'?documentId='+encodeURIComponent(id)+'&key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+  return j;
+}
+const sVal=(f,k)=>{const v=f&&f[k];return v?(v.stringValue!==undefined?v.stringValue:v.booleanValue!==undefined?v.booleanValue:v.timestampValue):undefined};
+function trialStartISO(){
+  if(M.trial&&M.trial.start)return M.trial.start;
+  if(M.trialStart)return new Date(M.trialStart).toISOString();
+  return '';
+}
+function trialLeft(){
+  const st=trialStartISO();if(!st)return TRIAL_DAYS;
+  const end=new Date(st).getTime()+TRIAL_DAYS*864e5;
+  return Math.max(0,Math.ceil((end-Date.now())/864e5));
+}
+function licOk(){
+  const l=M.lic;if(!l||!l.code||!l.until)return false;
+  if(l.until<ymd(new Date()))return false;
+  if(l.dev&&l.dev!==devId())return false;
+  if(navigator.onLine===false)return (Date.now()-(l.checkedAt||0))<RECHECK_DAYS*864e5;
+  return true;
+}
+function gateLocked(){return !licOk()&&trialLeft()<=0}
+async function licSyncTrial(){
+  const id=devId();
+  try{
+    let d=await fsGetDoc('devices/'+id);
+    if(!d){
+      const now=new Date().toISOString();
+      d=await fsCreateDoc('devices',id,{deviceId:{stringValue:id},trialStart:{timestampValue:now}});
+    }
+    const st=sVal(d.fields,'trialStart');
+    if(st){M.trial={start:st,checkedAt:Date.now()};saveM()}
+    return true;
+  }catch(e){
+    if(!M.trial||!M.trial.start){M.trial={start:new Date().toISOString(),checkedAt:0};saveM()}
+    return false;
+  }
+}
+async function licSyncLic(){
+  const c=M.lic&&M.lic.code;if(!c)return true;
+  try{
+    const d=await fsGetDoc('lic_codes/'+c);
+    if(!d){M.lic=null;saveM();return true}
+    const f=d.fields||{},used=sVal(f,'used'),dev=sVal(f,'deviceId'),until=sVal(f,'until'),plan=sVal(f,'plan');
+    if(!used||dev!==devId()||!until||until<ymd(new Date())){M.lic=null;saveM();return true}
+    M.lic={code:c,plan:plan||M.lic.plan,until,dev,checkedAt:Date.now()};saveM();
+    return true;
+  }catch(e){return false}
+}
+let licSyncing=false;
+async function licSync(){
+  if(licSyncing)return;licSyncing=true;
+  try{if(fbOn()){await licSyncTrial();await licSyncLic()}}finally{licSyncing=false}
+}
+function licBoot(){
+  render();
+  if(M.pin)showLock('pin');
+  licSync().then(()=>{
+    if(gateLocked())showSub();
+    else if(S.tab==='s')render();
+  });
+}
+const PLAN_NAME=p=>p==='P'?'برو':'أساسي';
+const ard=x=>String(x).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+function licMsg(t){const m=document.getElementById('licm');if(m)m.textContent=t}
+async function licClaim(raw){
+  const code=String(raw||'').toUpperCase().replace(/[\s-]/g,'');
+  if(!/^[A-Z0-9]{8,20}$/.test(code))throw new Error('BAD_CODE');
+  const id=devId(),now=new Date().toISOString();
+  const r=await fetch(fsDoc()+'lic_codes/'+code+'?key='+FB.apiKey+'&updateMask.fieldPaths=used&updateMask.fieldPaths=deviceId&updateMask.fieldPaths=claimedAt',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{used:{booleanValue:true},deviceId:{stringValue:id},claimedAt:{timestampValue:now}}})});
+  if(!r.ok)throw new Error(r.status===403?'TAKEN':('HTTP '+r.status));
+  const d=await fsGetDoc('lic_codes/'+code);
+  if(!d)throw new Error('MISSING');
+  const f=d.fields||{},used=sVal(f,'used'),dev=sVal(f,'deviceId'),until=sVal(f,'until'),plan=sVal(f,'plan');
+  if(!used||dev!==id||!until)throw new Error('TAKEN');
+  if(until<ymd(new Date()))throw new Error('EXPIRED');
+  M.lic={code,plan:plan||'B',until,dev:id,checkedAt:Date.now()};saveM();
+  return {plan:M.lic.plan,until};
+}
+async function activateCode(){
+  const el=document.getElementById('licc'),v=el?el.value:'';
+  if(!v.trim())return licMsg('اكتب كود التفعيل.');
+  licMsg('بنتأكد من الكود...');
+  try{
+    const r=await licClaim(v);
+    const sb=document.getElementById('sub');if(sb)sb.classList.remove('on');
+    document.body.classList.remove('locked');
+    toast('تم التفعيل: '+PLAN_NAME(r.plan)+' لحد '+fmtD(r.until));
+    closeM();
+    if(M.pin)showLock('pin');else render();
+  }catch(e){
+    const m=String(e&&e.message||'');
+    if(m==='BAD_CODE')return licMsg('الكود مش صح. راجعه تاني.');
+    if(m==='TAKEN')return licMsg('الكود ده مستخدم قبل كده على جهاز تاني. كلمنا على واتساب.');
+    if(m==='EXPIRED')return licMsg('الكود ده تاريخه خلص. كلمنا على واتساب للتجديد.');
+    if(m==='MISSING')return licMsg('الكود مش موجود على السيرفر. راجعه أو كلمنا.');
+    return licMsg('مفيش نت أو السيرفر مش متاح. جرّب لما النت يرجع.');
+  }
+}
+function subPlans(){
+  return `<div class="plan best"><b>⭐ أساسي</b><div class="pr">٩٩ جنيه / شهر</div><div class="ft">لحد ٥٠ طالب · حضور وغياب ودرجات وفلوس وواجبات · إرسال نتيجة الامتحان للجروب · شغل كامل أوفلاين وقفل برقم سري</div></div>
+  <div class="plan"><b>✦ برو</b><div class="pr">١٩٩ جنيه / شهر</div><div class="ft">طلاب غير محدودين · كل مميزات أساسي + التقارير والنسخ الاحتياطي السحابي · دعم بأولوية</div></div>
+  <div class="mut" style="margin:8px 0 0">سنوي بخصم شهرين: أساسي ٩٩٠ جنيه، برو ١٩٩٠ جنيه.</div>`;
+}
+function renderSub(){
+  const S2=document.getElementById('sub');if(!S2)return;
+  S2.innerHTML=`<img src="${LOGO}" alt="" style="width:76px;height:76px;border-radius:20px;box-shadow:0 0 0 3px rgba(242,176,30,.9)">
+  <div style="font-size:26px;font-weight:800;margin-top:8px">طلابي</div>
+  <div style="font-size:20px;font-weight:800;margin:14px 0 6px">فترة التجربة المجانية خلصت</div>
+  <div class="mut" style="line-height:1.8">شكرًا إنك جربت طلابي ١٤ يوم. بياناتك كلها زي ما هي، وهترجع تفتح بمجرد ما تفعّل الاشتراك.</div>
+  ${subPlans()}
+  <a class="pri" style="display:block;text-decoration:none;margin-top:14px;padding:14px;border-radius:14px;background:#1F9D63;color:#fff;font-weight:800" href="https://wa.me/${SUB_WA}?text=${encodeURIComponent('عايز أشترك في تطبيق طلابي')}" target="_blank" rel="noopener">للاشتراك على واتساب ${SUB_PHONE}</a>
+  <div class="mut" style="margin-top:8px;font-size:13px;line-height:1.8">ادفع وابعت صورة إثبات الدفع على الرقم ده، وهيوصلك كود التفعيل.</div>
+  <div class="card" style="margin-top:16px;padding:14px;text-align:right"><b>عندك كود تفعيل؟</b><input id="licc" dir="ltr" autocapitalize="characters" placeholder="مثال: TLB7K2M9QX4P" style="margin-top:8px"><button class="pri" style="width:100%" onclick="activateCode()">تفعيل</button><div id="licm" class="neg" style="min-height:18px;margin-top:6px"></div><div class="mut" style="font-size:12px">التفعيل محتاج نت مرة واحدة، وبعدها التطبيق شغال أوفلاين عادي.</div></div>
+  <button class="sec" style="width:100%;margin-top:10px" onclick="exportBk()">نزّل نسخة احتياطية من بياناتي</button>`;
+}
+function showSub(){renderSub();const s2=document.getElementById('sub');if(s2)s2.classList.add('on');document.body.classList.add('locked');closeM()}
+function subCard(){
+  if(licOk()){const l=M.lic;return `<b>الاشتراك: ${PLAN_NAME(l.plan)}</b><p class="mut" style="margin:6px 0 0">مفعّل لحد ${fmtD(l.until)}.</p><button class="sec" style="width:100%" onclick="licForm()">تغيير كود التفعيل</button>`}
+  const d=trialLeft();
+  return `<b>التجربة المجانية</b><p class="mut" style="margin:6px 0 0">${d>0?'باقي '+ard(d)+' يوم في التجربة المجانية.':'التجربة خلصت.'}</p><button class="pri" style="width:100%" onclick="showSub()">${d>0?'خطط الاشتراك':'فعّل الاشتراك'}</button>`;
+}
+function licForm(){
+  openM(`<h3>كود التفعيل</h3><div class="mut">الصق الكود اللي وصلك بعد الاشتراك.</div><input id="licc" dir="ltr" autocapitalize="characters" placeholder="مثال: TLB7K2M9QX4P"><div id="licm" class="neg" style="min-height:18px"></div><button class="pri" style="width:100%" onclick="activateCode()">تفعيل</button><button class="sec" style="width:100%" onclick="closeM()">رجوع</button>`);
+}
+function trialNote(){
+  if(licOk())return '';
+  const d=trialLeft();
+  if(d>3)return '';
+  return `<section class="bknote" style="cursor:default;display:flex;gap:8px;align-items:center;justify-content:space-between"><span>${d>0?'باقي '+ard(d)+' يوم في التجربة المجانية.':'التجربة خلصت.'}</span><button class="sec" style="margin:0;padding:6px 10px" onclick="showSub()">الاشتراك</button></section>`;
+}
+
 /* ===== v7.5: جدول الأسبوع + تأجيل حصة ===== */
 function weekDates(base){
   const d=new Date(base||new Date()),back=(d.getDay()+1)%7,s=new Date(d);
@@ -1317,7 +1478,7 @@ function importGo(){
   save();closeM();render();toast('تم استيراد '+added+' طالب');
 }
 
-loadM();loadC();load();if(M.pin)showLock('pin');render();if(fbOn()&&C.idToken)cloudSync(true);
+loadM();loadC();load();licBoot();if(fbOn()&&C.idToken)cloudSync(true);
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js',{scope:'./'});</script>
 </body>
