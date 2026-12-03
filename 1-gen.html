@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0A1F52"><meta name="robots" content="noindex,nofollow">
+<title>لوحة إدارة طلابي</title>
+<style>
+:root{--navy:#0A1F52;--navy2:#14367F;--gold:#F2B01E;--ink:#14213D;--mut:#6B7690;--line:#E3EAF5;--bg:#F1F5FB}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:0;text-align:right;min-height:100vh}
+input,select{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;font-size:16px;font-family:inherit;background:#fff;color:var(--ink);outline:0}
+input:focus,select:focus{border-color:var(--navy2);box-shadow:0 0 0 3px rgba(20,54,127,.12)}
+button{font-family:inherit;border:0;cursor:pointer}
+label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:14px 2px 6px}
+.hero{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;padding:22px 18px 56px;border-radius:0 0 28px 28px;position:relative}
+.hero .row{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(242,176,30,.8)}
+.logo svg{width:24px;height:24px}
+.hero h1{margin:0;font-size:19px;font-weight:800}.hero p{margin:2px 0 0;font-size:12.5px;opacity:.75}
+#st{display:inline-block;margin-top:14px;font-size:12px;font-weight:700;border-radius:20px;padding:5px 12px;background:rgba(255,255,255,.14);color:#fff}
+#st.good{background:rgba(46,204,113,.22);color:#C9F5DC}#st.bad{background:rgba(255,107,95,.25);color:#FFD6D1}
+.wrap{max-width:520px;margin:-34px auto 0;padding:0 14px 110px;position:relative}
+.card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 8px 28px rgba(10,31,82,.10);margin-bottom:14px}
+.card h2{margin:0 0 4px;font-size:16px}
+.mut{color:var(--mut);font-size:13px;line-height:1.8}
+.pri{width:100%;margin-top:16px;padding:15px;border-radius:15px;background:linear-gradient(135deg,#F7BE3A,#F2A91E);color:#14213D;font-weight:800;font-size:16px;box-shadow:0 6px 16px rgba(242,176,30,.35)}
+.pri:disabled{opacity:.55}
+.sec{width:100%;margin-top:10px;padding:13px;border-radius:14px;background:#EAF0FA;color:var(--navy);font-weight:700;font-size:15px}
+.ghost{flex:1;padding:9px 6px;border-radius:11px;background:#EEF3FB;color:var(--navy);font-weight:700;font-size:12.5px;margin:0}
+#msg{display:none;margin:0 0 12px;padding:11px 14px;border-radius:14px;background:#fff;font-size:14px;text-align:center;line-height:1.7;box-shadow:0 4px 14px rgba(10,31,82,.08)}
+.ok{color:#1B7F52}.err{color:#B93A30}
+.tab{display:none}.tab.on{display:block;animation:up .25s ease}
+@keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:#fff;border-radius:20px;padding:14px 12px;box-shadow:0 6px 20px rgba(10,31,82,.08);position:relative;overflow:hidden}
+.tile::before{content:"";position:absolute;top:0;right:0;left:0;height:4px}
+.tile b{display:block;font-size:30px;line-height:1.1;font-weight:800;color:var(--navy)}.tile span{display:block;margin-top:4px;font-size:12.5px;font-weight:700;color:var(--mut)}
+.t-g::before{background:#1F9D63}.t-o::before{background:#F2A91E}.t-r::before{background:#D9534F}.t-b::before{background:#2F6FD6}.t-p::before{background:#7B4FD6}.tile.wide{grid-column:1/-1}
+.sub{display:flex;gap:12px;background:#fff;border-radius:18px;padding:12px;margin-top:10px;box-shadow:0 4px 16px rgba(10,31,82,.07)}
+.card .sub{box-shadow:none;border:1px solid var(--line)}
+.av{flex:none;width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center}
+.sb{flex:1;min-width:0}.sn{display:flex;justify-content:space-between;align-items:center;gap:6px}.sn b{font-size:15px}
+.sm{font-size:12.5px;color:var(--mut);margin-top:3px}.sc{font-size:11.5px;color:#9AA5BC;margin-top:2px;text-align:right;letter-spacing:.5px}
+.sub .r{display:flex;gap:6px;margin-top:9px}
+.chip{display:inline-block;border-radius:20px;padding:3px 10px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.c-ok{background:#E3F6EC;color:#16784B}.c-soon{background:#FFF0D1;color:#8A5E00}.c-end{background:#FCE8E6;color:#B3322A}.c-gray{background:#E9EEF7;color:#5A6784}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.pp{background:#F6F8FD;border:2px solid transparent;border-radius:16px;padding:12px 8px;text-align:center;color:var(--ink);line-height:1.5}
+.pp b{display:block;font-size:14.5px}.pp span{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}.pp i{display:inline-block;font-style:normal;font-size:10.5px;font-weight:800;background:#1F9D63;color:#fff;border-radius:10px;padding:1px 7px;margin-top:5px}
+.pp.on{border-color:var(--navy2);background:#fff;box-shadow:0 6px 16px rgba(20,54,127,.15)}
+#out{margin-top:14px;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:18px;padding:20px 12px;font-size:25px;font-weight:800;letter-spacing:3px;direction:ltr;text-align:center;word-break:break-all;display:none}
+.msgbox{white-space:pre-wrap;background:#F6F8FD;border:1px dashed #C9D6EC;border-radius:14px;padding:12px;font-size:13.5px;line-height:1.9;margin-top:10px}
+.mut2{color:var(--mut);font-size:12px;margin-top:8px;line-height:1.7}
+a.lk{display:flex;align-items:center;gap:12px;text-decoration:none;background:#fff;border-radius:18px;padding:14px;margin-bottom:10px;color:var(--ink);box-shadow:0 4px 16px rgba(10,31,82,.07)}
+a.lk .ic{flex:none;width:42px;height:42px;border-radius:13px;background:#EAF0FA;display:flex;align-items:center;justify-content:center;font-size:20px}
+a.lk b{display:block;font-size:14.5px}a.lk small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.warn{background:#FFF6E3;color:#8A5E00;border-radius:14px;padding:12px;font-size:12.5px;line-height:1.9;margin-top:6px}
+.nav{position:fixed;bottom:0;right:0;left:0;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);display:none;justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 22px rgba(10,31,82,.10);z-index:5}
+.nav button{flex:1;background:none;color:#8794AD;font-size:11.5px;font-weight:700;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:12px}
+.nav button svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:var(--navy)}.nav button.on svg{stroke:var(--navy2)}
+.ptitle{font-size:22px;font-weight:800;margin:16px 0 0;color:#fff}
+.sec2{font-weight:800;font-size:14px;margin:6px 4px}
+</style></head><body>
+<div class="hero"><div class="row"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#F2B01E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></svg></div><div><h1>لوحة إدارة طلابي</h1><p>خاصة بصاحب التطبيق فقط</p></div></div><div class="ptitle" id="ptitle" style="display:none">الملخص</div><span id="st">بيتأكد من الاتصال بالسيرفر…</span></div>
+<div class="wrap">
+<div id="login" class="card"><h2>تسجيل الدخول</h2><p class="mut">من غير الدخول مفيش أي بيانات بتظهر، والسيرفر نفسه بيرفض أي حد غيرك.</p>
+<div id="authbox">
+<label style="margin-top:6px">إيميل الإدارة</label><input id="em" type="email" dir="ltr" placeholder="admin@talabi.app" autocomplete="username">
+<label>كلمة السر</label><input id="pw" type="password" dir="ltr" placeholder="••••••••" autocomplete="current-password">
+<button class="pri" id="authbtn" onclick="signIn()">دخول</button>
+<div id="authmsg" class="mut" style="text-align:center;margin-top:10px">سجّل دخول بحساب الإدارة.</div></div></div>
+<div id="panel" style="display:none">
+<div id="msg"></div>
+<div class="tab on" id="t-home">
+<div id="tiles"></div>
+<div class="sec2">الأقرب انتهاءً</div><div id="soon"></div>
+<button class="sec" onclick="loadAll()">تحديث من السيرفر</button>
+</div>
+<div class="tab" id="t-gen"><div class="card">
+<label style="margin-top:0">الخطة</label>
+<select id="plan" style="display:none"><option value="B">B</option><option value="P">P</option><option value="B12">B12</option><option value="P12">P12</option></select>
+<div class="plans">
+<button class="pp" data-v="B" onclick="pickPlan('B')"><b>أساسي</b><span>٩٩ جنيه / شهر</span></button>
+<button class="pp" data-v="P" onclick="pickPlan('P')"><b>برو</b><span>١٩٩ جنيه / شهر</span></button>
+<button class="pp" data-v="B12" onclick="pickPlan('B12')"><b>أساسي سنوي</b><span>٩٩٠ جنيه / سنة</span><i>وفّر شهرين</i></button>
+<button class="pp" data-v="P12" onclick="pickPlan('P12')"><b>برو سنوي</b><span>١٩٩٠ جنيه / سنة</span><i>وفّر شهرين</i></button></div>
+<label>الكود شغال لحد تاريخ</label><input id="until" type="date">
+<label>اسم العميل (اختياري)</label><input id="nm" type="text" placeholder="مثال: سنتر النور">
+<label>رقم واتساب العميل (اختياري)</label><input id="wa" type="tel" inputmode="tel" placeholder="01012345678" dir="ltr">
+<button class="pri" id="go" onclick="make()">ولّد الكود على السيرفر</button>
+<div id="out"></div>
+<button id="copy" class="sec" style="display:none" onclick="copyCode()">انسخ الكود</button>
+<button id="send" class="sec" style="display:none" onclick="sendWa()">ابعت الكود على واتساب</button></div>
+<div class="card"><h2>رسالة الدفع الجاهزة</h2>
+<label>طريقة الدفع (اختياري، بتتحفظ على جهازك)</label>
+<input id="paym" type="text" placeholder="مثال: رقم المحفظة أو الحساب اللي بتستلم عليه" oninput="localStorage.setItem('genpay',this.value);showPay()">
+<div id="paytxt" class="msgbox"></div>
+<button class="sec" onclick="copyPay()">انسخ رسالة الدفع</button>
+<button class="sec" onclick="sendPay()">ابعتها على واتساب</button>
+<div class="mut2">بتتبني من الخطة المختارة، وبتروح لرقم العميل لو كتبته.</div></div></div>
+<div class="tab" id="t-subs"><div class="mut2" style="margin:0 4px 4px">كل الأكواد على السيرفر، الأقرب انتهاءً فوق.</div><div id="subs"></div><button class="sec" onclick="loadAll()">تحديث من السيرفر</button></div>
+<div class="tab" id="t-links">
+<a class="lk" href="https://toktokwhitelabel.github.io/talabi/" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#14367F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><span><b>التطبيق</b><small>الرابط اللي بتبعته للعملاء</small></span></a>
+<a class="lk" href="https://wa.me/201287218082" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#14367F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><span><b>واتساب الاشتراكات 01287218082</b><small>الرقم اللي العملاء بيبعتوله إثبات الدفع</small></span></a>
+<a class="lk" href="https://console.firebase.google.com/project/talabi-app-49ab7/firestore" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#14367F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span><span><b>قاعدة البيانات (Firestore)</b><small>الأكواد والأجهزة</small></span></a>
+<a class="lk" href="https://console.firebase.google.com/project/talabi-app-49ab7/authentication/users" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#14367F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span><b>حسابات الدخول (Authentication)</b><small>حساب الإدارة</small></span></a>
+<a class="lk" href="https://github.com/toktokwhitelabel/talabi" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#14367F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span><b>ملفات الموقع على GitHub</b><small>رفع نسخ جديدة</small></span></a>
+<div class="warn">لو الصفحة فتحت جوه تيليجرام أو واتساب، افتحها من كروم (⋮ ← فتح في كروم).</div></div>
+</div></div>
+<nav class="nav" id="nav"><button id="b-home" class="on" onclick="tab('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>الملخص</button><button id="b-gen" class="" onclick="tab('gen')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>كود جديد</button><button id="b-subs" class="" onclick="tab('subs')"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>الاشتراكات</button><button id="b-links" class="" onclick="tab('links')"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>روابط</button></nav>
+<script>
+
+const P='talabi-app-49ab7',K='AIzaSyAG5M-m8NXnYgUBKrkUs0848QzK0iFqTqQ';
+const B='https://firestore.googleapis.com/v1/projects/'+P+'/databases/(default)/documents/';
+let lastCode='';
+function pad(n){return String(n).padStart(2,'0')}
+function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function rnd(n){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';const b=new Uint8Array(n);crypto.getRandomValues(b);for(let i=0;i<n;i++)s+=a[b[i]%a.length];return s}
+function msg(t,c){const m=document.getElementById('msg');m.textContent=t;m.className=c||'';m.style.display=t?'block':'none'}
+function st(t,cls){const s=document.getElementById('st');s.textContent=t;s.className=cls||''}
+async function ping(){
+  if(!navigator.onLine){st('مفيش نت على الموبايل — وصّل النت وافتح الصفحة تاني','bad');return}
+  st('بيتأكد من الاتصال بالسيرفر…');
+  try{
+    const r=await fetch(B+'devices/ping?key='+K,{cache:'no-store'});
+    if(r.status===404||r.status===200||r.status===403){st('متصل بالسيرفر ✓','good')}
+    else{st('السيرفر رد بكود '+r.status,'bad')}
+  }catch(e){st('مش قادر يوصل للسيرفر — اتأكد من النت أو افتح الملف من كروم','bad')}
+}
+let AUTH={token:'',exp:0,refresh:''};
+function authMsg(t,c){const m=document.getElementById('authmsg');m.textContent=t;m.className=(c||'mut');m.style.fontSize='13px';m.style.textAlign='center';m.style.marginTop='8px'}
+function authReady(){return AUTH.token&&Date.now()<AUTH.exp}
+async function signIn(){
+  const em=document.getElementById('em').value.trim(),pw=document.getElementById('pw').value,b=document.getElementById('authbtn');
+  if(!em||!pw)return authMsg('اكتب الإيميل وكلمة السر','err');
+  b.disabled=true;authMsg('بنسجل الدخول…');
+  try{
+    const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+K,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,password:pw,returnSecureToken:true})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+    AUTH={token:j.idToken,exp:Date.now()+(Number(j.expiresIn||3600)-60)*1000,refresh:j.refreshToken};
+    localStorage.setItem('genemail',em);
+    authMsg('تم الدخول ✓ '+em,'ok');
+    document.getElementById('authbox').style.display='none';document.getElementById('login').style.display='none';document.getElementById('panel').style.display='block';document.getElementById('nav').style.display='flex';document.getElementById('ptitle').style.display='block';loadAll();
+  }catch(e){
+    const t=(e&&e.message)||'';
+    authMsg(/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/i.test(t)?'الإيميل أو كلمة السر غلط':'فشل الدخول: '+t,'err');
+  }
+  b.disabled=false;
+}
+async function tokenNow(){
+  if(authReady())return AUTH.token;
+  if(AUTH.refresh){
+    try{
+      const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+K,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(AUTH.refresh)});
+      const j=await r.json();
+      if(r.ok&&j.id_token){AUTH.token=j.id_token;AUTH.refresh=j.refresh_token||AUTH.refresh;AUTH.exp=Date.now()+(Number(j.expires_in||3600)-60)*1000;return AUTH.token}
+    }catch(e){}
+  }
+  throw new Error('AUTH');
+}
+async function make(){
+  const planSel=document.getElementById('plan').value,plan=planSel.charAt(0),until=document.getElementById('until').value,b=document.getElementById('go');
+  if(!authReady()&&!AUTH.refresh){authMsg('سجّل دخول الأول عشان تولّد أكواد','err');document.getElementById('authbox').style.display='block';return}
+  if(!until){msg('اختار التاريخ اللي الكود شغال لحدّه','err');return}
+  b.disabled=true;document.getElementById('out').style.display='none';document.getElementById('copy').style.display='none';document.getElementById('send').style.display='none';
+  msg('بنسجّل الكود على السيرفر…');
+  const code='TLB'+rnd(10);
+  try{
+    const tok=await tokenNow();
+    const r=await fetch(B+'lic_codes?documentId='+code+'&key='+K,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({fields:{used:{booleanValue:false},plan:{stringValue:plan},until:{stringValue:until},createdAt:{timestampValue:new Date().toISOString()}}})});
+    if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();if(j&&j.error&&j.error.message)m=j.error.message}catch(e){}
+      if(r.status===403)throw new Error('السيرفر رفض (403) — سجّل دخول بحساب الإدارة الصح');
+      throw new Error(m)}
+    lastCode=code;
+    const o=document.getElementById('out');o.textContent=code;o.style.display='block';
+    document.getElementById('copy').style.display='block';document.getElementById('send').style.display='block';
+    msg('اتسجل على السيرفر. ابعته للعميل على واتساب.','ok');
+    st('متصل بالسيرفر ✓','good');
+    0;saveNote(code,{name:(document.getElementById('nm').value||'').trim(),phone:(document.getElementById('wa').value||'').replace(/[^0-9]/g,''),annual:planSel.length>1});
+  }catch(e){
+    const t=(e&&e.message)||'';
+    msg(/Failed to fetch|NetworkError|Load failed/i.test(t)?'فشل الاتصال بالسيرفر — اتأكد من النت، ولو الملف مفتوح جوه تيليجرام افتحه في كروم':'فشل: '+t,'err');
+    st('مفيش اتصال بالسيرفر','bad');
+  }
+  b.disabled=false;
+}
+function copyCode(){
+  if(!lastCode)return;
+  const done=()=>msg('اتنسخ ✓','ok');
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(lastCode).then(done).catch(fallback)}
+  else fallback();
+  function fallback(){const t=document.createElement('textarea');t.value=lastCode;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done()}catch(e){msg('علّم على الكود وانسخه يدوي','err')}document.body.removeChild(t)}
+}
+
+const PRICES={B:[99,990],P:[199,1990]},APPURL='https://toktokwhitelabel.github.io/talabi/',SUBNUM='01287218082';
+function tab(n){msg('');['home','gen','subs','links'].forEach(x=>{document.getElementById('t-'+x).classList.toggle('on',x===n);document.getElementById('b-'+x).classList.toggle('on',x===n)});const T={home:'الملخص',gen:'كود جديد',subs:'الاشتراكات',links:'روابط'};document.getElementById('ptitle').textContent=T[n];window.scrollTo(0,0)}
+function pickPlan(v){document.getElementById('plan').value=v;document.querySelectorAll('.pp').forEach(b=>b.classList.toggle('on',b.dataset.v===v));setUntil()}
+function payText(){const v=document.getElementById('plan').value,p=v.charAt(0),a=v.length>1,pm=(document.getElementById('paym').value||'').trim();
+  return 'اشتراك تطبيق طلابي\nالخطة: '+(p==='P'?'برو':'أساسي')+(a?' (سنوي)':' (شهري)')+'\nالسعر: '+PRICES[p][a?1:0]+' جنيه '+(a?'في السنة':'في الشهر')+(pm?'\nطريقة الدفع: '+pm:'')+'\nبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهتستلم كود التفعيل.\nرابط التطبيق: '+APPURL}
+function showPay(){document.getElementById('paytxt').textContent=payText()}
+function copyText(t,ok){const done=()=>msg(ok,'ok');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(fb)}else fb();
+  function fb(){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){msg('علّم على النص وانسخه يدوي','err')}document.body.removeChild(a)}}
+function copyPay(){showPay();copyText(payText(),'اتنسخت رسالة الدفع ✓')}
+function waTo(raw,t){raw=(raw||'').replace(/[^0-9]/g,'');if(raw.charAt(0)==='0')raw='2'+raw;window.open((raw?'https://wa.me/'+raw:'https://wa.me/')+'?text='+encodeURIComponent(t),'_blank')}
+function sendPay(){showPay();waTo(document.getElementById('wa').value,payText())}
+function sendWa(){if(!lastCode)return;waTo(document.getElementById('wa').value,'كود تفعيل تطبيق طلابي: '+lastCode+'\nالتفعيل: من داخل التطبيق ← كود التفعيل ← الصق الكود.\nرابط التطبيق: '+APPURL)}
+function copyCode(){if(lastCode)copyText(lastCode,'اتنسخ ✓')}
+function fv(f,k){const x=f&&f[k];if(!x)return undefined;return x.stringValue!==undefined?x.stringValue:x.booleanValue!==undefined?x.booleanValue:x.timestampValue!==undefined?x.timestampValue:undefined}
+async function listAll(col){const tok=await tokenNow();let out=[],pt='';for(let i=0;i<10;i++){const r=await fetch(B+col+'?pageSize=300&key='+K+(pt?'&pageToken='+encodeURIComponent(pt):''),{headers:{Authorization:'Bearer '+tok}});if(!r.ok)throw new Error(col+' HTTP '+r.status);const j=await r.json();out=out.concat(j.documents||[]);pt=j.nextPageToken;if(!pt)break}return out}
+async function saveNote(code,n){try{const tok=await tokenNow();await fetch(B+'admin_notes?documentId='+code+'&key='+K,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:{name:{stringValue:n.name||''},phone:{stringValue:n.phone||''},annual:{booleanValue:!!n.annual}}})});loadAll()}catch(e){}}
+let DATA=[];function hid(){try{return JSON.parse(localStorage.getItem('genhide')||'[]')}catch(e){return[]}}
+function hideRec(c){if(!confirm('تخفي الكود ده من القوايم؟ (مش بيتمسح من السيرفر، وتقدر ترجّعه)'))return;const h=hid();h.push(c);localStorage.setItem('genhide',JSON.stringify(h));render()}
+function showHidden(){localStorage.setItem('genhide','[]');render()}
+async function loadAll(){try{
+  const [c,n,d]=await Promise.all([listAll('lic_codes'),listAll('admin_notes'),listAll('devices')]);
+  const notes={};n.forEach(x=>{const id=x.name.split('/').pop();notes[id]={name:fv(x.fields,'name')||'',phone:fv(x.fields,'phone')||'',annual:fv(x.fields,'annual')===true}});
+  DATA=c.map(x=>{const id=x.name.split('/').pop(),f=x.fields||{},nt=notes[id]||{};return{code:id,plan:fv(f,'plan')||'B',until:fv(f,'until')||'',used:fv(f,'used')===true,claimedAt:fv(f,'claimedAt')||'',createdAt:fv(f,'createdAt')||'',name:nt.name||'',phone:nt.phone||'',annual:nt.annual||false}}).sort((a,b)=>a.until<b.until?-1:a.until>b.until?1:0);
+  DATA.devCount=d.length;render()}catch(e){msg('فشل التحميل من السيرفر: '+((e&&e.message)||''),'err')}}
+function daysLeft(u){return Math.ceil((new Date(u+'T23:59:59')-Date.now())/86400000)}
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function chip(r){const d=daysLeft(r.until);if(!r.used)return d<0?'<span class="chip c-end">كود منتهي</span>':'<span class="chip c-gray">لسه ما اتفعّلش</span>';return d<0?'<span class="chip c-end">خلص من '+(-d)+' يوم</span>':d<=7?'<span class="chip c-soon">باقي '+d+' يوم</span>':'<span class="chip c-ok">شغال · باقي '+d+' يوم</span>'}
+function planName(r){return (r.plan==='P'?'برو':'أساسي')+(r.annual?' سنوي':'')}
+function render(){
+  const H=hid(),ALL=DATA,DATAV=ALL.filter(r=>!H.includes(r.code));
+  const act=DATAV.filter(r=>r.used&&daysLeft(r.until)>=0),soon=act.filter(r=>daysLeft(r.until)<=7),exp=DATAV.filter(r=>r.used&&daysLeft(r.until)<0),un=DATAV.filter(r=>!r.used&&daysLeft(r.until)>=0);
+  document.getElementById('tiles').innerHTML=[[act.length,'اشتراك شغال','g'],[soon.length,'بينتهي خلال ٧ أيام','o'],[exp.length,'اشتراك خلص','r'],[un.length,'كود لسه ما اتفعّلش','b'],[DATA.devCount,'جهاز بدأ التجربة','p']].map((t,i)=>'<div class="tile t-'+t[2]+(i===4?' wide':'')+'"><b>'+t[0]+'</b><span>'+t[1]+'</span></div>').join('');
+  const near=DATAV.filter(r=>r.used).slice(0,5);
+  document.getElementById('soon').innerHTML=near.length?near.map(rowHtml).join(''):'<div class="mut2">مفيش اشتراكات مفعّلة لسه.</div>';
+  document.getElementById('subs').innerHTML=(DATAV.length?DATAV.map(rowHtml).join(''):'<div class="mut2">مفيش أكواد لسه.</div>')+(H.length?'<div class="mut2">'+H.length+' كود مخفي · <a href="#" onclick="showHidden();return false">رجّعهم</a></div>':'')}
+function rowHtml(r){const c=esc(r.code),ini=esc((r.name||'؟').trim().charAt(0)||'؟');return '<div class="sub"><div class="av">'+ini+'</div><div class="sb"><div class="sn"><b>'+esc(r.name||'بدون اسم')+'</b>'+chip(r)+'</div><div class="sm">'+planName(r)+' · لحد <span dir="ltr">'+esc(r.until)+'</span>'+(r.phone?' · <span dir="ltr">'+esc(r.phone)+'</span>':'')+'</div><div class="sc" dir="ltr">'+c+'</div><div class="r"><button class="ghost" onclick="renewWa(\''+c+'\')">ابعت تجديد</button><button class="ghost" onclick="editNote(\''+c+'\')">اسم / رقم</button><button class="ghost" onclick="hideRec(\''+c+'\')">إخفاء</button></div></div></div>'}
+function renewWa(c){const r=DATA.find(x=>x.code===c);if(!r)return;const d=daysLeft(r.until),p=PRICES[r.plan][r.annual?1:0];
+  waTo(r.phone,'أهلاً'+(r.name?' '+r.name:'')+'، اشتراكك في طلابي ('+planName(r)+') '+(d<0?'خلص بتاريخ ':'بينتهي بتاريخ ')+r.until+'.\nللتجديد: '+p+' جنيه، وبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهتستلم كود جديد.')}
+async function editNote(c){const r=DATA.find(x=>x.code===c);if(!r)return;const nm=prompt('اسم العميل',r.name);if(nm===null)return;const ph=prompt('رقم واتساب العميل',r.phone);if(ph===null)return;
+  try{const tok=await tokenNow();const x=await fetch(B+'admin_notes/'+c+'?key='+K,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:{name:{stringValue:nm.trim()},phone:{stringValue:ph.replace(/[^0-9]/g,'')},annual:{booleanValue:!!r.annual}}})});if(!x.ok)throw new Error('HTTP '+x.status);msg('اتحفظ ✓','ok');loadAll()}catch(e){msg('فشل الحفظ: '+((e&&e.message)||''),'err')}}
+function setUntil(){const d=new Date();if(document.getElementById('plan').value.length>1)d.setFullYear(d.getFullYear()+1);else d.setDate(d.getDate()+30);document.getElementById('until').value=ymd(d);showPay()}
+(function(){document.getElementById('paym').value=localStorage.getItem('genpay')||'';pickPlan('B');document.getElementById('em').value=localStorage.getItem('genemail')||'';ping()})();
+</script></body></html>
