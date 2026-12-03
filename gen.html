@@ -22,6 +22,7 @@ button.sec{background:#E9EEF7;color:#14213D;font-weight:700;margin-top:10px}
 </style></head><body>
 <div class="card">
 <h1>مولد أكواد تفعيل طلابي</h1>
+<div style="text-align:center;margin:-6px 0 10px"><a href="https://toktokwhitelabel.github.io/talabi/" target="_blank" rel="noopener" style="color:#0A1F52;font-weight:700;font-size:14px">افتح التطبيق ↗</a></div>
 <p class="mut">بيولّد كود على سيرفر فايربيز مرة واحدة، والكود بيتقفل على أول جهاز يفعّله. الملف ده خاص، ميتنشرش وميتوزعش.</p>
 <span id="st">بيتأكد من الاتصال بالسيرفر…</span>
 <noscript><div class="warn" style="margin:10px 0"><b>الصفحة مش بتشتغل هنا.</b><br>الملف مفتوح في عارض ملفات من غير جافاسكريبت. نزّل الملف وافتحه من تطبيق «الملفات» ← «فتح باستخدام» ← كروم (Chrome).</div></noscript>
@@ -32,7 +33,7 @@ button.sec{background:#E9EEF7;color:#14213D;font-weight:700;margin-top:10px}
 <div id="authmsg" class="mut" style="text-align:center;margin-top:8px;font-size:13px">لازم تسجل دخول بحسابك عشان تقدر تولّد أكواد.</div>
 </div>
 <label>الخطة</label>
-<select id="plan"><option value="B">أساسي — ٩٩ جنيه/شهر</option><option value="P">برو — ١٩٩ جنيه/شهر</option></select>
+<select id="plan" onchange="setUntil()"><option value="B">أساسي — ٩٩ جنيه/شهر</option><option value="P">برو — ١٩٩ جنيه/شهر</option><option value="B12">أساسي سنوي — ٩٩٠ جنيه/سنة</option><option value="P12">برو سنوي — ١٩٩٠ جنيه/سنة</option></select>
 <label>الكود شغال لحد تاريخ</label>
 <input id="until" type="date">
 <button id="go" onclick="make()">ولّد الكود على السيرفر</button>
@@ -97,7 +98,7 @@ async function tokenNow(){
   throw new Error('AUTH');
 }
 async function make(){
-  const plan=document.getElementById('plan').value,until=document.getElementById('until').value,b=document.getElementById('go');
+  const planSel=document.getElementById('plan').value,plan=planSel.charAt(0),until=document.getElementById('until').value,b=document.getElementById('go');
   if(!authReady()&&!AUTH.refresh){authMsg('سجّل دخول الأول عشان تولّد أكواد','err');document.getElementById('authbox').style.display='block';return}
   if(!until){msg('اختار التاريخ اللي الكود شغال لحدّه','err');return}
   b.disabled=true;document.getElementById('out').style.display='none';document.getElementById('copy').style.display='none';document.getElementById('send').style.display='none';
@@ -114,7 +115,7 @@ async function make(){
     document.getElementById('copy').style.display='block';document.getElementById('send').style.display='block';
     msg('اتسجل على السيرفر. ابعته للعميل على واتساب.','ok');
     st('متصل بالسيرفر ✓','good');
-    const h=JSON.parse(localStorage.getItem('gen')||'[]');h.unshift(code+'  ('+(plan==='P'?'برو':'أساسي')+' حتى '+until+')');localStorage.setItem('gen',JSON.stringify(h.slice(0,20)));hist();
+    const h=JSON.parse(localStorage.getItem('gen')||'[]');h.unshift(code+'  ('+(plan==='P'?'برو':'أساسي')+(planSel.length>1?' سنوي':'')+' حتى '+until+')');localStorage.setItem('gen',JSON.stringify(h.slice(0,20)));hist();
   }catch(e){
     const t=(e&&e.message)||'';
     msg(/Failed to fetch|NetworkError|Load failed/i.test(t)?'فشل الاتصال بالسيرفر — اتأكد من النت، ولو الملف مفتوح جوه تيليجرام افتحه في كروم':'فشل: '+t,'err');
@@ -132,10 +133,11 @@ function copyCode(){
 function sendWa(){
   if(!lastCode)return;
   const raw=(document.getElementById('wa').value||'').replace(/[^0-9]/g,'');
-  const text='كود تفعيل تطبيق طلابي: '+lastCode+'\nالتفعيل: من داخل التطبيق ← كود التفعيل ← الصق الكود.';
+  const text='كود تفعيل تطبيق طلابي: '+lastCode+'\nالتفعيل: من داخل التطبيق ← كود التفعيل ← الصق الكود.\nرابط التطبيق: https://toktokwhitelabel.github.io/talabi/';
   const u=raw?'https://wa.me/'+raw+'?text='+encodeURIComponent(text):'https://wa.me/?text='+encodeURIComponent(text);
   window.open(u,'_blank');
 }
 function hist(){const h=JSON.parse(localStorage.getItem('gen')||'[]');document.getElementById('hist').innerHTML=h.length?'آخر الأكواد:<br>'+h.join('<br>'):''}
-(function(){const d=new Date();d.setDate(d.getDate()+30);document.getElementById('until').value=ymd(d);document.getElementById('em').value=localStorage.getItem('genemail')||'';hist();ping()})();
+function setUntil(){const d=new Date();if(document.getElementById('plan').value.length>1)d.setFullYear(d.getFullYear()+1);else d.setDate(d.getDate()+30);document.getElementById('until').value=ymd(d)}
+(function(){setUntil();document.getElementById('em').value=localStorage.getItem('genemail')||'';hist();ping()})();
 </script></body></html>
