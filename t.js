@@ -1,5 +1,7 @@
 (function(){
   function $(i){return document.getElementById(i)}
+
+document.getElementById('wa').textContent='\u062a\u0648\u0627\u0635\u0644 \u0645\u0639\u064a \u0639\u0644\u0649 \u0648\u0627\u062a\u0633\u0627\u0628';document.querySelector('.ft').textContent='\u0635\u0641\u062d\u0629 \u0645\u062f\u0631\u0633 \u0639\u0644\u0649 \u062a\u0637\u0628\u064a\u0642 \u0637\u0644\u0627\u0628\u064a';document.getElementById('empty').textContent='\u0627\u0644\u0631\u0627\u0628\u0637 \u062f\u0647 \u0645\u0634 \u0643\u0627\u0645\u0644. \u0627\u0637\u0644\u0628 \u0645\u0646 \u0627\u0644\u0645\u062f\u0631\u0633 \u064a\u0628\u0639\u062a\u0647\u0648\u0644\u0643 \u062a\u0627\u0646\u064a.';
   var o={};try{var h=location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/');while(h.length%4)h+='=';o=JSON.parse(decodeURIComponent(escape(atob(h))))}catch(e){}
   if(!o.n){$('card').style.display='none';$('empty').style.display='block';return}
   document.title=o.n+' - \u0637\u0644\u0627\u0628\u064a';
