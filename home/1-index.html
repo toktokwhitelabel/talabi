@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طلابي | برنامج المدرس لإدارة المجموعات والحضور والمصاريف</title>
+<meta name="description" content="طلابي تطبيق مصري للمدرسين: حضور وغياب، مصاريف، درجات، تقارير لأولياء الأمور وواتساب. 14 يوم تجربة مجانية.">
+<meta property="og:title" content="طلابي | برنامج المدرس">
+<meta property="og:description" content="نظّم مجموعاتك وحضور وفلوس طلابك من موبايلك. 14 يوم مجاناً.">
+<meta name="theme-color" content="#0B2259">
+<link rel="icon" href="../favicon-32.png">
+<style>
+:root{--navy:#0B2259;--blue:#1d4ed8;--gold:#f5b301;--bg:#f6f8fc;--ink:#14213d;--mut:#5b6785}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+.wrap{max-width:1040px;margin:auto;padding:0 20px}
+nav{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+.brand img{width:34px;height:34px;border-radius:9px}
+.btn{display:inline-block;padding:12px 26px;border-radius:12px;font-weight:700;text-decoration:none;font-size:16px}
+.btn.gold{background:var(--gold);color:#1a1a1a}.btn.line{border:2px solid #fff;color:#fff}
+.btn.sm{padding:8px 18px;font-size:14px}
+.hero{background:linear-gradient(160deg,var(--navy),#16399a);color:#fff;padding:64px 0 72px}
+.hero .wrap{display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center}
+.hero h1{font-size:38px;line-height:1.35;margin-bottom:14px}
+.hero p{font-size:18px;opacity:.9;margin-bottom:24px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+.note{font-size:14px;opacity:.75;margin-top:14px}
+.phone{background:#fff;color:var(--ink);border-radius:28px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.35);max-width:280px;margin:auto;border:6px solid #0a1a45}
+.phone h4{color:var(--navy);margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #eef1f7;font-size:15px}
+.ok{color:#15803d;font-weight:700}.no{color:#b91c1c;font-weight:700}
+section{padding:56px 0}
+h2{font-size:28px;color:var(--navy);text-align:center;margin-bottom:8px}
+.sub{text-align:center;color:var(--mut);margin-bottom:34px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:#fff;border-radius:16px;padding:22px;box-shadow:0 4px 16px rgba(11,34,89,.07)}
+.card .ic{width:40px;height:40px;border-radius:12px;background:var(--navy);color:var(--gold);font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;margin-bottom:6px}.card h3{margin:6px 0;color:var(--navy);font-size:18px}.card p{color:var(--mut);font-size:15px}
+.price{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;max-width:700px;margin:auto}
+.plan{background:#fff;border-radius:18px;padding:28px;text-align:center;border:2px solid #e3e8f4}
+.plan.pro{border-color:var(--gold);box-shadow:0 8px 28px rgba(245,179,1,.25)}
+.plan .p{font-size:40px;font-weight:800;color:var(--navy)}.plan small{color:var(--mut)}
+.plan ul{list-style:none;margin:14px 0;text-align:right}.plan li{padding:4px 0}.plan li:before{content:"✓ ";color:#15803d;font-weight:700}
+.video{max-width:760px;margin:auto;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 8px 28px rgba(0,0,0,.2)}
+.video iframe{width:100%;height:100%;border:0}
+.video.play{display:block;position:relative}.video.play img{width:100%;height:100%;object-fit:cover}.pb{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;background:rgba(245,179,1,.95);color:#1a1a1a;font-size:30px;display:flex;align-items:center;justify-content:center}.trust{background:#fff}
+.faq details{background:#fff;border-radius:12px;padding:14px 18px;margin-bottom:10px;box-shadow:0 2px 10px rgba(11,34,89,.06)}
+.faq summary{font-weight:700;cursor:pointer;color:var(--navy)}.faq p{margin-top:8px;color:var(--mut)}
+.final{background:var(--navy);color:#fff;text-align:center}.final h2{color:#fff}
+footer{background:#071641;color:#aab4d4;text-align:center;padding:22px;font-size:14px}
+footer a{color:#fff}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.hero h1{font-size:28px}.grid{grid-template-columns:1fr}.price{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+<div class="brand"><img src="../icon-192.png" alt="" onerror="this.style.display='none'">طلابي</div>
+<a class="btn gold sm" href="../">افتح التطبيق</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+<div>
+<h1>سيب الكشكول والورق.<br>مجموعاتك وفلوسك في موبايلك.</h1>
+<p>طلابي برنامج مصري للمدرس: حضور وغياب، مصاريف الطلبة، الدرجات، ورسائل واتساب لأولياء الأمور بضغطة واحدة. شغال من غير نت.</p>
+<div class="cta">
+<a class="btn gold" href="../">ابدأ 14 يوم مجاناً</a>
+<a class="btn line" href="https://wa.me/201287218082?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AA%D8%B1%20%D8%B9%D9%86%20%D8%B7%D9%84%D8%A7%D8%A8%D9%8A">كلّمنا واتساب</a>
+</div>
+<div class="note">من غير بطاقة بنكية. بياناتك على موبايلك ومعاها نسخة احتياطية تلقائية.</div>
+</div>
+<div class="phone" aria-hidden="true">
+<h4>حضور اليوم</h4>
+<div class="row"><span>أحمد سعيد</span><span class="ok">حاضر</span></div>
+<div class="row"><span>منة الله جمال</span><span class="ok">حاضر</span></div>
+<div class="row"><span>يوسف عادل</span><span class="no">غايب</span></div>
+<div class="row"><span>نورهان علي</span><span class="ok">حاضر</span></div>
+<div class="row"><span>المتأخر في المصاريف</span><span class="no">3 طلاب</span></div>
+</div>
+</div></header>
+
+<section><div class="wrap">
+<h2>كل اللي المدرس محتاجه</h2><p class="sub">مبني على شغل الدروس الخصوصية في مصر</p>
+<div class="grid">
+<div class="card"><div class="ic">1</div><h3>حضور وغياب</h3><p>سجّل حضور المجموعة في ثواني وشوف نسبة الحضور لكل طالب.</p></div>
+<div class="card"><div class="ic">2</div><h3>مصاريف ودفعات</h3><p>دفعات جزئية ومصاريف إضافية، وتعرف مين متأخر من نظرة واحدة.</p></div>
+<div class="card"><div class="ic">3</div><h3>درجات وامتحانات</h3><p>سجّل الدرجات وطلّع تقرير شهري شيك لكل طالب.</p></div>
+<div class="card"><div class="ic">4</div><h3>واتساب لأولياء الأمور</h3><p>رسائل جاهزة بضغطة: غياب، تأخر مصاريف، نتيجة امتحان.</p></div>
+<div class="card"><div class="ic">5</div><h3>محتاج متابعة</h3><p>كارت يظهر لك الطلاب اللي غابوا كتير أو درجاتهم نازلة.</p></div>
+<div class="card"><div class="ic">6</div><h3>شغال من غير نت</h3><p>ينزل على موبايلك زي أي تطبيق ويشتغل أوفلاين، وبياناتك ترجع لو غيّرت الموبايل.</p></div>
+</div></div></section>
+
+<section class="trust"><div class="wrap">
+<h2>شوف طلابي شغال</h2><p class="sub">فيديو شرح كامل بالعربي</p>
+<a class="video play" href="https://youtu.be/r0po_0IzyGY" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/r0po_0IzyGY/hqdefault.jpg" alt="شرح تطبيق طلابي" loading="lazy"><span class="pb">▶</span></a>
+</div></section>
+
+<section><div class="wrap">
+<h2>الأسعار</h2><p class="sub">14 يوم تجربة بكل المميزات، وبعدها اشتراك شهري أو سنوي</p>
+<div class="price">
+<div class="plan"><h3>أساسي</h3><div class="p">99 <small>ج / شهر</small></div><ul><li>لحد 50 طالب</li><li>حضور ومصاريف ودرجات</li><li>رسائل واتساب</li></ul><small>سنوي 990 ج (شهرين هدية)</small></div>
+<div class="plan pro"><h3>احترافي</h3><div class="p">199 <small>ج / شهر</small></div><ul><li>طلاب بلا حد</li><li>تقارير شهرية</li><li>نسخ احتياطي ودعم أولوية</li></ul><small>سنوي 1,990 ج (شهرين هدية)</small></div>
+</div>
+<p class="sub" style="margin-top:20px">الدفع بفودافون كاش، وبنفعّل لك الكود على واتساب.</p>
+</div></section>
+
+<section class="faq"><div class="wrap" style="max-width:760px">
+<h2>أسئلة شائعة</h2><p class="sub">&nbsp;</p>
+<details><summary>هل بياناتي في أمان؟</summary><p>بيانات كل مدرس على جهازه، ومعاها نسخة احتياطية مرتبطة بحسابك (إيميل وباسورد) على Google Firebase.</p></details>
+<details><summary>لو غيّرت الموبايل؟</summary><p>سجّل دخول بنفس الحساب وبياناتك ترجع.</p></details>
+<details><summary>إيه اللي بيحصل بعد 14 يوم؟</summary><p>التطبيق بيطلب كود التفعيل. ابعت لنا على واتساب وهنفعّله لك بعد الاشتراك.</p></details>
+<details><summary>محتاج أنزل حاجة من المتجر؟</summary><p>لا. افتح الرابط وأضِف التطبيق للشاشة الرئيسية.</p></details>
+</div></section>
+
+<section class="final"><div class="wrap">
+<h2>جرّب طلابي النهاردة</h2><p class="sub" style="color:#c9d3f0">14 يوم مجاناً من غير بطاقة</p>
+<a class="btn gold" href="../">افتح التطبيق</a>
+</div></section>
+
+<footer>© شركة الوعد (وعد تك) | تواصل: <a href="https://wa.me/201287218082">واتساب 01287218082</a></footer>
+</body></html>
