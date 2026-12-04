@@ -192,18 +192,18 @@ function copyCode(){
   function fallback(){const t=document.createElement('textarea');t.value=lastCode;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done()}catch(e){msg('علّم على الكود وانسخه يدوي','err')}document.body.removeChild(t)}
 }
 
-const PRICES={B:[99,990],P:[199,1990]},APPURL='https://toktokwhitelabel.github.io/talabi/',SUBNUM='01287218082';
+const PRICES={B:[99,990],P:[199,1990]},APPURL='https://toktokwhitelabel.github.io/talabi/',SITE='https://talabi.waadtech.com',SUBNUM='01287218082';
 function tab(n){msg('');['home','gen','subs','links'].forEach(x=>{document.getElementById('t-'+x).classList.toggle('on',x===n);document.getElementById('b-'+x).classList.toggle('on',x===n)});const T={home:'الملخص',gen:'كود جديد',subs:'الاشتراكات',links:'روابط'};document.getElementById('ptitle').textContent=T[n];window.scrollTo(0,0)}
 function pickPlan(v){document.getElementById('plan').value=v;document.querySelectorAll('.pp').forEach(b=>b.classList.toggle('on',b.dataset.v===v));setUntil()}
 function payText(){const v=document.getElementById('plan').value,p=v.charAt(0),a=v.length>1,pm=(document.getElementById('paym').value||'').trim();
-  return 'اشتراك تطبيق طلابي\nالخطة: '+(p==='P'?'برو':'أساسي')+(a?' (سنوي)':' (شهري)')+'\nالسعر: '+PRICES[p][a?1:0]+' جنيه '+(a?'في السنة':'في الشهر')+(pm?'\nطريقة الدفع: '+pm:'')+'\nبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهتستلم كود التفعيل.\nرابط التطبيق: '+APPURL}
+  return 'اشتراك تطبيق طلابي\nالخطة: '+(p==='P'?'برو':'أساسي')+(a?' (سنوي)':' (شهري)')+'\nالسعر: '+PRICES[p][a?1:0]+' جنيه '+(a?'في السنة':'في الشهر')+(pm?'\nطريقة الدفع: '+pm:'')+'\nبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهتستلم كود التفعيل.\nرابط التطبيق: '+APPURL+'\nتحميل نسخة أندرويد (APK): '+SITE}
 function showPay(){document.getElementById('paytxt').textContent=payText()}
 function copyText(t,ok){const done=()=>msg(ok,'ok');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(fb)}else fb();
   function fb(){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){msg('علّم على النص وانسخه يدوي','err')}document.body.removeChild(a)}}
 function copyPay(){showPay();copyText(payText(),'اتنسخت رسالة الدفع ✓')}
 function waTo(raw,t){raw=(raw||'').replace(/[^0-9]/g,'');if(raw.charAt(0)==='0')raw='2'+raw;window.open((raw?'https://wa.me/'+raw:'https://wa.me/')+'?text='+encodeURIComponent(t),'_blank')}
 function sendPay(){showPay();waTo(document.getElementById('wa').value,payText())}
-function sendWa(){if(!lastCode)return;waTo(document.getElementById('wa').value,'كود تفعيل تطبيق طلابي: '+lastCode+'\nالتفعيل: من داخل التطبيق ← كود التفعيل ← الصق الكود.\nرابط التطبيق: '+APPURL)}
+function sendWa(){if(!lastCode)return;waTo(document.getElementById('wa').value,'كود تفعيل تطبيق طلابي: '+lastCode+'\nللتفعيل: افتح طلابي ← الإعدادات ← الاشتراك ← «تغيير كود التفعيل» والصق الكود (أو من شاشة الاشتراك لو التجربة خلصت). محتاج نت مرة واحدة بس.\nرابط التطبيق: '+APPURL+'\nتحميل نسخة أندرويد (APK): '+SITE)}
 function copyCode(){if(lastCode)copyText(lastCode,'اتنسخ ✓')}
 function fv(f,k){const x=f&&f[k];if(!x)return undefined;return x.stringValue!==undefined?x.stringValue:x.booleanValue!==undefined?x.booleanValue:x.timestampValue!==undefined?x.timestampValue:undefined}
 async function listAll(col){const tok=await tokenNow();let out=[],pt='';for(let i=0;i<10;i++){const r=await fetch(B+col+'?pageSize=300&key='+K+(pt?'&pageToken='+encodeURIComponent(pt):''),{headers:{Authorization:'Bearer '+tok}});if(!r.ok)throw new Error(col+' HTTP '+r.status);const j=await r.json();out=out.concat(j.documents||[]);pt=j.nextPageToken;if(!pt)break}return out}
