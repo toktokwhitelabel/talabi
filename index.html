@@ -575,7 +575,7 @@ function bkHTML(){const st=bkStale(),a=bkAge();return `<h4>نسخة احتياط
   <div class="two"><button class="sec" onclick="copyBk()">نسخ النص</button><button class="sec" onclick="restoreBk(this)">استرجاع</button></div><div id="bkm" class="mut"></div></details>`}
 function viewS(){
   const ins=window.dp?`<button class="pri" onclick="installApp()">تثبيت التطبيق على الموبايل</button>`:'';
-  return `<section class="card" style="padding:14px"><b>تثبيت التطبيق على الموبايل</b><p class="mut" style="margin:6px 0 0">أندرويد (Chrome): اضغط القائمة ⋮ ثم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».<br>آيفون (Safari): اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>${ins}</section>
+  return `<section class="card" style="padding:14px"><b>تثبيت التطبيق على الموبايل</b><p class="mut" style="margin:6px 0 0">أندرويد: نزّل ملف التثبيت (APK) من talabi.waadtech.com، أو من Chrome اضغط القائمة ⋮ ثم «تثبيت التطبيق».<br>آيفون (Safari): اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>${ins}</section>
   <section class="card" style="padding:14px">${remindHTML()}</section>
   <section class="card" style="padding:14px">${lockHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${bkHTML()}</section>
