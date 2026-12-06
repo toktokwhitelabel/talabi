@@ -29,7 +29,7 @@ function v8proCard(){
   +'<div style="font-size:30px;line-height:1">🔗</div>'
   +'<b style="display:block;font-size:17px;margin-top:6px">بوابة ولي الأمر في خطة برو</b>'
   +'<p class="mut" style="margin:6px 0 12px">ولي الأمر يفتح لينك من موبايله ويشوف الحضور والدرجات والمدفوعات والمتبقي — قراءة بس، ومش بيشوف أي طالب تاني.</p>'
-  +'<button class="pri" style="width:100%" onclick="showSub()">شوف خطة برو</button></section>';
+  +'<button class="pri" style="width:100%" data-act="showSub" data-args="[]">شوف خطة برو</button></section>';
 }
 
 /* ---------- كود البوابة ---------- */
@@ -160,24 +160,24 @@ function viewP(){
    +'<div class="mut" style="margin:2px 0 8px;font-size:13px">اسمك ورقم واتسابك بيظهروا لولي الأمر جوه صفحة البوابة.</div>'
    +'<label>اسم المدرس</label><input id="v8tn" value="'+esc(V8S.tname||'')+'" placeholder="مثال: أ. محمد أحمد">'
    +'<label>رقم واتساب للتواصل</label><input id="v8tp" type="tel" inputmode="tel" value="'+esc((V8S.paynums&&V8S.paynums.phone)||'')+'" placeholder="01xxxxxxxxx">'
-   +'<button class="pri" onclick="v8saveProfile()">حفظ</button></section>';
+   +'<button class="pri" data-act="v8saveProfile" data-args="[]">حفظ</button></section>';
   if(!fbOn()||!C.uid){
     h+='<section class="card" style="padding:14px;background:var(--warnbg);border:0"><b>البوابة محتاجة حساب</b>'
      +'<div class="mut" style="margin:4px 0 10px;font-size:13px">سجّل دخول بحسابك (إيميل وكلمة سر) عشان البوابة تقدر تحدّث بيانات ولي الأمر.</div>'
-     +'<button class="sec" style="width:100%" onclick="setTab(\'s\')">افتح الإعدادات</button></section>';
+     +'<button class="sec" style="width:100%" data-act="setTab" data-args="[&quot;s&quot;]">افتح الإعدادات</button></section>';
   }
   h+='<div class="stitle">بوابات الطلاب</div>';
   if(!st.length){
-    h+='<div class="empty"><p>ضيف طلاب الأول عشان تعمل لكل واحد بوابة.</p><button class="pri" onclick="setTab(\'m\')">إضافة طالب</button></div>';
+    h+='<div class="empty"><p>ضيف طلاب الأول عشان تعمل لكل واحد بوابة.</p><button class="pri" data-act="setTab" data-args="[&quot;m&quot;]">إضافة طالب</button></div>';
   }else{
     h+='<section class="card" style="padding:2px 14px">';
     st.forEach(function(s){
       var p=v8p(s.id);
       var chip=p?(p.on?'<span class="chip c-ok">مفتوحة</span>':'<span class="chip c-part">موقوفة</span>'):'<span class="chip c-no">لسه</span>';
-      h+='<button class="row" onclick="v8PortalModal(\''+s.id+'\')"><span class="nm">'+esc(s.name)
+      h+='<button class="row" data-act="v8PortalModal" data-args="'+AJ([s.id])+'"><span class="nm">'+esc(s.name)
        +'<div class="mut" style="font-size:12px">'+esc((function(){try{return (G(s.gid)||{}).name||''}catch(e){return ''}})())+'</div></span>'+chip+'</button>';
     });
-    h+='</section><button class="sec" style="width:100%;margin-top:10px" onclick="v8syncAll(false)">تحديث كل البوابات دلوقتي</button>';
+    h+='</section><button class="sec" style="width:100%;margin-top:10px" data-act="v8syncAll" data-args="[false]">تحديث كل البوابات دلوقتي</button>';
   }
   return h;
 }
@@ -204,11 +204,11 @@ function v8PortalModal(sid){
    +'<div class="mut">'+esc(s.name)+' — '+esc((function(){try{return (G(s.gid)||{}).name||''}catch(e){return ''}})())+'</div>'
    +'<p class="mut" style="margin-top:8px;font-size:13px">ولي الأمر يفتح اللينك من موبايله ويشوف الحضور والدرجات والمدفوعات والمتبقي. قراءة بس، ومش بيشوف أي طالب تاني.</p>'
    +'<label>كود البوابة</label><div class="reccode" style="font-size:20px">'+esc(p.c.toUpperCase())+'</div>'
-   +'<div class="two"><button class="sec" style="margin:0" onclick="v8copyLink(\''+sid+'\')">نسخ اللينك</button>'
-   +'<button class="sec" style="margin:0" onclick="v8wa(\''+sid+'\')">إرسال واتساب</button></div>'
-   +'<button class="pri" onclick="v8pubNow(\''+sid+'\')">تحديث بيانات البوابة دلوقتي</button>'
+   +'<div class="two"><button class="sec" style="margin:0" data-act="v8copyLink" data-args="'+AJ([sid])+'">نسخ اللينك</button>'
+   +'<button class="sec" style="margin:0" data-act="v8wa" data-args="'+AJ([sid])+'">إرسال واتساب</button></div>'
+   +'<button class="pri" data-act="v8pubNow" data-args="'+AJ([sid])+'">تحديث بيانات البوابة دلوقتي</button>'
    +'<div class="mut" id="v8pm" style="min-height:18px;font-size:13px">'+esc(st)+'</div>'
-   +'<button class="sec" style="width:100%" onclick="v8PortalToggle(\''+sid+'\')">'+(p.on?'إيقاف البوابة':'تشغيل البوابة')+'</button>');
+   +'<button class="sec" style="width:100%" data-act="v8PortalToggle" data-args="'+AJ([sid])+'">'+(p.on?'إيقاف البوابة':'تشغيل البوابة')+'</button>');
 }
 function v8pubNow(sid){
   var m=$('#v8pm');
@@ -283,7 +283,7 @@ window.payModal=function(id){
   try{
     if(!v8pro())return;
     var sh=document.getElementById('sheet');
-    if(sh)sh.insertAdjacentHTML('beforeend','<button class="sec" style="width:100%" onclick="v8PortalModal(\''+id+'\')">بوابة ولي الأمر (لينك لولي الأمر)</button>');
+    if(sh)sh.insertAdjacentHTML('beforeend','<button class="sec" style="width:100%" data-act="v8PortalModal" data-args="'+AJ([id])+'">بوابة ولي الأمر (لينك لولي الأمر)</button>');
   }catch(e){}
 };
 
@@ -350,9 +350,9 @@ function exForm(id){
    +'<label>المجموعة</label><select id="exg">'+gopts+'</select>'
    +'<div class="mut" style="font-size:13px;margin:8px 0">الأسئلة اختيار من متعدد. علّم على الإجابة الصح لكل سؤال — التصحيح بيحصل لوحده.</div>'
    +'<div id="exqs"></div>'
-   +'<button class="sec" style="width:100%" onclick="exAddQ()">+ إضافة سؤال</button>'
-   +'<button class="pri" onclick="exSave(\''+(id||'')+'\')">حفظ الامتحان</button>'
-   +(id?'<button class="sec" style="width:100%" onclick="exPublish(\''+id+'\')">'+(e.open?'تحديث الامتحان عند الطلاب':'نشر لكل طلاب المجموعة')+'</button>':''));
+   +'<button class="sec" style="width:100%" data-act="exAddQ" data-args="[]">+ إضافة سؤال</button>'
+   +'<button class="pri" data-act="exSave" data-args="'+AJ([(id||'')])+'">حفظ الامتحان</button>'
+   +(id?'<button class="sec" style="width:100%" data-act="exPublish" data-args="'+AJ([id])+'">'+(e.open?'تحديث الامتحان عند الطلاب':'نشر لكل طلاب المجموعة')+'</button>':''));
   window.__exDraft=JSON.parse(JSON.stringify(e.qs||[]));
   exDrawQ();
 }
@@ -360,10 +360,10 @@ function exDrawQ(){
   var d=window.__exDraft||[],h='';
   d.forEach(function(q,i){
     h+='<div class="card" style="padding:10px 12px;margin-bottom:8px">'
-     +'<div class="sl" style="border:0;padding:0"><b>سؤال '+(i+1)+'</b><button onclick="exDelQ('+i+')" style="background:none;border:0;color:var(--bad)">حذف</button></div>'
+     +'<div class="sl" style="border:0;padding:0"><b>سؤال '+(i+1)+'</b><button data-act="exDelQ" data-args="'+AJ([i])+'" style="background:none;border:0;color:var(--bad)">حذف</button></div>'
      +'<input id="exq_'+i+'" value="'+esc(q.q)+'" placeholder="نص السؤال" style="margin:6px 0">';
     for(var k=0;k<4;k++){
-      h+='<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0"><input type="radio" name="exc_'+i+'" '+(q.c===k?'checked':'')+' onchange="__exDraft['+i+'].c='+k+'" style="width:auto;margin:0"><input id="exo_'+i+'_'+k+'" value="'+esc((q.o&&q.o[k])||'')+'" placeholder="اختيار '+(k+1)+'"></label>';
+      h+='<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0"><input type="radio" name="exc_'+i+'" '+(q.c===k?'checked':'')+' data-act="exSetC" data-args="'+AJ([i,k])+'" data-on="change" style="width:auto;margin:0"><input id="exo_'+i+'_'+k+'" value="'+esc((q.o&&q.o[k])||'')+'" placeholder="اختيار '+(k+1)+'"></label>';
     }
     h+='</div>';
   });
@@ -457,17 +457,17 @@ function exResults(eid){
   var links=sts.map(function(s){
     var p=v8p(s.id);
     if(!p||!p.on)return '';
-    return '<button class="row" onclick="exCopyLink(\''+s.id+'\',\''+eid+'\')"><span class="nm">'+esc(s.name)+'</span><span class="chip">نسخ اللينك</span></button>';
+    return '<button class="row" data-act="exCopyLink" data-args="'+AJ([s.id,eid])+'"><span class="nm">'+esc(s.name)+'</span><span class="chip">نسخ اللينك</span></button>';
   }).join('');
   openM('<h3>'+esc(e.title)+'</h3>'
    +'<div class="mut">'+esc((function(){try{return (G(e.gid)||{}).name||''}catch(x){return ''}})())+' · '+nq+' سؤال · '+(e.open?'منشور':'مسودة')+'</div>'
    +'<div class="stitle">التسليمات ('+subs.length+')</div>'
    +'<section class="card" style="padding:2px 14px">'+(rows||'<div class="row mut" style="border:0">لسه مفيش تسليم</div>')+'</section>'
-   +'<button class="pri" style="width:100%" onclick="exGrade(\''+eid+'\',true)">تحديث وتصحيح التسليمات</button>'
+   +'<button class="pri" style="width:100%" data-act="exGrade" data-args="'+AJ([eid,true])+'">تحديث وتصحيح التسليمات</button>'
    +'<div class="stitle">لينك الامتحان لكل طالب</div>'
    +'<section class="card" style="padding:2px 14px">'+(links||'<div class="row mut" style="border:0">افتح بوابة لكل طالب الأول من تبويب بوابة ولي الأمر</div>')+'</section>'
-   +'<div class="two"><button class="sec" style="margin:0" onclick="exForm(\''+eid+'\')">تعديل</button>'
-   +'<button class="sec" style="margin:0" onclick="exToggleOpen(\''+eid+'\')">'+(e.open?'إغلاق الامتحان':'نشر')+'</button></div>');
+   +'<div class="two"><button class="sec" style="margin:0" data-act="exForm" data-args="'+AJ([eid])+'">تعديل</button>'
+   +'<button class="sec" style="margin:0" data-act="exToggleOpen" data-args="'+AJ([eid])+'">'+(e.open?'إغلاق الامتحان':'نشر')+'</button></div>');
 }
 /* ---------- التصحيح التلقائي ---------- */
 function exGrade(eid,manual){
@@ -536,11 +536,11 @@ function exGrade(eid,manual){
 /* ---------- تبويب الامتحانات ---------- */
 function viewE(){
   if(!v8pro())return v8proCard();
-  var h='<div class="two" style="margin:6px 0 10px"><button class="pri" style="margin:0" onclick="exForm()" '+(S.groups.length?'':'disabled style="opacity:.5"')+'>امتحان جديد</button><button class="sec" style="margin:0" onclick="exGrade(null,true)">تحديث التسليمات</button></div>';
+  var h='<div class="two" style="margin:6px 0 10px"><button class="pri" style="margin:0" data-act="exForm" data-args="[]" '+(S.groups.length?'':'disabled style="opacity:.5"')+'>امتحان جديد</button><button class="sec" style="margin:0" data-act="exGrade" data-args="[null, true]">تحديث التسليمات</button></div>';
   if(!C.uid){
     h+='<section class="card" style="padding:14px;background:var(--warnbg);border:0"><b>الامتحانات محتاجة حساب</b>'
      +'<div class="mut" style="margin:4px 0 10px;font-size:13px">سجّل دخول بحسابك عشان الطالب يقدر يفتح الامتحان من اللينك.</div>'
-     +'<button class="sec" style="width:100%" onclick="setTab(\'s\')">افتح الإعدادات</button></section>';
+     +'<button class="sec" style="width:100%" data-act="setTab" data-args="[&quot;s&quot;]">افتح الإعدادات</button></section>';
   }
   var list=exAll().slice().sort(function(a,b){return (b.at||0)-(a.at||0)});
   if(!list.length)return h+'<div class="empty"><p>مفيش امتحانات لسه.<br>اعمل امتحان اختيار من متعدد، والتصحيح والنسبة بيتحسبوا لوحدهم.</p></div>';
@@ -548,7 +548,7 @@ function viewE(){
   list.forEach(function(e){
     var g=null;try{g=G(e.gid)}catch(err){}
     var s=exStats(e.id);
-    h+='<button class="row" onclick="exResults(\''+e.id+'\')"><span class="nm">'+esc(e.title)
+    h+='<button class="row" data-act="exResults" data-args="'+AJ([e.id])+'"><span class="nm">'+esc(e.title)
      +'<div class="mut" style="font-size:12px">'+esc((g&&g.name)||'')+' · '+(e.qs||[]).length+' سؤال · '+s.n+' تسليم</div></span>'
      +'<span class="chip '+(e.open?'c-ok':'c-part')+'">'+(e.open?'منشور':'مسودة')+'</span></button>';
   });
@@ -719,18 +719,18 @@ function v8staffCard(){
     return '<section class="card" style="padding:14px;margin-top:8px">'
       +'<b style="display:block;font-size:16px">انت داخل كمساعد</b>'
       +'<p class="mut" style="margin:6px 0 10px">مساعد عند: '+(ST.name?esc(ST.name):'مدرس')+' — صلاحياتك: '+esc(stPermTxt(ST.perms))+'</p>'
-      +'<button class="sec" style="width:100%" onclick="v8staffLeaveAsk()">خروج من وضع المساعد</button></section>';
+      +'<button class="sec" style="width:100%" data-act="v8staffLeaveAsk" data-args="[]">خروج من وضع المساعد</button></section>';
   }
   return '<section class="card" style="padding:14px;margin-top:8px">'
     +'<b style="display:block;font-size:16px">👥 المساعدين</b>'
     +'<p class="mut" style="margin:6px 0 10px">ضيف مساعد بحساب محدود: يشوف بياناتك انت بس، وتحدد هو يعمل إيه.</p>'
-    +'<button class="pri" style="width:100%" onclick="v8staffOpen()">إدارة المساعدين</button>'
-    +'<button class="sec" style="width:100%;margin-top:6px" onclick="v8staffJoinAsk()">عندي كود دعوة (أنا مساعد)</button></section>';
+    +'<button class="pri" style="width:100%" data-act="v8staffOpen" data-args="[]">إدارة المساعدين</button>'
+    +'<button class="sec" style="width:100%;margin-top:6px" data-act="v8staffJoinAsk" data-args="[]">عندي كود دعوة (أنا مساعد)</button></section>';
 }
 function v8staffLeaveAsk(){
   openM('<h3>خروج من وضع المساعد؟</h3><p class="mut">هترجع لحسابك انت، وبيانات المدرس هتتشال من الجهاز.</p>'
-    +'<button class="pri" style="width:100%" onclick="stLeave()">أيوه اخرج</button>'
-    +'<button class="sec" style="width:100%;margin-top:6px" onclick="closeM()">إلغاء</button>');
+    +'<button class="pri" style="width:100%" data-act="stLeave" data-args="[]">أيوه اخرج</button>'
+    +'<button class="sec" style="width:100%;margin-top:6px" data-act="closeM" data-args="[]">إلغاء</button>');
 }
 function v8staffOpen(){
   openM('<h3>المساعدين</h3><p class="mut">بنجيب القائمة...</p>');
@@ -743,13 +743,13 @@ function v8staffOpen(){
         +'<b>'+esc(a.name||'بدون اسم')+'</b>'
         +'<div class="mut" style="font-size:13px;margin-top:4px">'+esc(stPermTxt(a.perms))+(a.active?' · شغال':' · موقوف')+'</div>'
         +'<div style="display:flex;gap:6px;margin-top:8px">'
-        +'<button class="sec" style="flex:1" onclick="v8stTog('+i+')">'+(a.active?'إيقاف':'تشغيل')+'</button>'
-        +'<button class="sec" style="flex:1" onclick="v8stDel('+i+')">مسح</button></div></div>';
+        +'<button class="sec" style="flex:1" data-act="v8stTog" data-args="'+AJ([i])+'">'+(a.active?'إيقاف':'تشغيل')+'</button>'
+        +'<button class="sec" style="flex:1" data-act="v8stDel" data-args="'+AJ([i])+'">مسح</button></div></div>';
     });
-    h+='<button class="pri" style="width:100%;margin-top:12px" onclick="v8staffAdd()">مساعد جديد</button>';
-    h+='<button class="sec" style="width:100%;margin-top:6px" onclick="closeM()">إغلاق</button>';
+    h+='<button class="pri" style="width:100%;margin-top:12px" data-act="v8staffAdd" data-args="[]">مساعد جديد</button>';
+    h+='<button class="sec" style="width:100%;margin-top:6px" data-act="closeM" data-args="[]">إغلاق</button>';
     openM(h);
-  }).catch(function(e){openM('<h3>المساعدين</h3><p class="mut">'+esc(e.message)+'</p><button class="sec" style="width:100%" onclick="closeM()">إغلاق</button>')});
+  }).catch(function(e){openM('<h3>المساعدين</h3><p class="mut">'+esc(e.message)+'</p><button class="sec" style="width:100%" data-act="closeM" data-args="[]">إغلاق</button>')});
 }
 function v8staffAdd(){
   var h='<h3>مساعد جديد</h3><label class="mut">اسم المساعد</label>'
@@ -758,8 +758,8 @@ function v8staffAdd(){
   PERMK.forEach(function(p,i){
     h+='<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" id="stP'+i+'"'+(i===0?' checked':'')+'> <span>'+p[1]+'</span></label>';
   });
-  h+='</div><button class="pri" style="width:100%;margin-top:10px" onclick="v8staffMake()">اعمل كود الدعوة</button>'
-    +'<button class="sec" style="width:100%;margin-top:6px" onclick="v8staffOpen()">رجوع</button>';
+  h+='</div><button class="pri" style="width:100%;margin-top:10px" data-act="v8staffMake" data-args="[]">اعمل كود الدعوة</button>'
+    +'<button class="sec" style="width:100%;margin-top:6px" data-act="v8staffOpen" data-args="[]">رجوع</button>';
   openM(h);
 }
 async function v8staffMake(){
@@ -778,9 +778,9 @@ function v8staffCode(code,name,perms){
   openM('<h3>كود الدعوة</h3>'
     +'<p class="mut">ابعت الكود لـ '+esc(name)+' ('+esc(stPermTxt(perms))+')</p>'
     +'<div style="font-size:26px;font-weight:700;letter-spacing:3px;text-align:center;padding:12px;background:#F1F5FB;border-radius:12px" dir="ltr">'+esc(code)+'</div>'
-    +'<button class="pri" style="width:100%;margin-top:10px" onclick="v8staffCopy(\''+code+'\')">نسخ الكود</button>'
-    +'<button class="sec" style="width:100%;margin-top:6px" onclick="v8staffWa(\''+code+'\')">إرسال واتساب</button>'
-    +'<button class="sec" style="width:100%;margin-top:6px" onclick="v8staffOpen()">رجوع للقائمة</button>');
+    +'<button class="pri" style="width:100%;margin-top:10px" data-act="v8staffCopy" data-args="'+AJ([code])+'">نسخ الكود</button>'
+    +'<button class="sec" style="width:100%;margin-top:6px" data-act="v8staffWa" data-args="'+AJ([code])+'">إرسال واتساب</button>'
+    +'<button class="sec" style="width:100%;margin-top:6px" data-act="v8staffOpen" data-args="[]">رجوع للقائمة</button>');
   window.__stMsg=msg;
 }
 function v8staffCopy(code){
@@ -794,8 +794,8 @@ function v8staffWa(code){
 function v8staffJoinAsk(){
   openM('<h3>عندي كود دعوة</h3><p class="mut">اكتب الكود اللي المدرس بعتهولك</p>'
     +'<input id="stJ" placeholder="كود الدعوة" dir="ltr" maxlength="12" style="width:100%;text-align:center;letter-spacing:2px">'
-    +'<button class="pri" style="width:100%;margin-top:10px" onclick="v8staffJoin()">دخول</button>'
-    +'<button class="sec" style="width:100%;margin-top:6px" onclick="closeM()">إلغاء</button>');
+    +'<button class="pri" style="width:100%;margin-top:10px" data-act="v8staffJoin" data-args="[]">دخول</button>'
+    +'<button class="sec" style="width:100%;margin-top:6px" data-act="closeM" data-args="[]">إلغاء</button>');
 }
 async function v8staffJoin(){
   var b=document.querySelector('#sheet .pri');if(b)b.disabled=true;
