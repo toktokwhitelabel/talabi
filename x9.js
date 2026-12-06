@@ -167,8 +167,8 @@ function x9Modal(){
    +'<label>الشهر</label><select id="x9m">'+mo+'</select>'
    +'<label>سجل الدفعات</label><select id="x9p"><option value="m">الشهر ده بس</option><option value="a">كل الشهور</option></select>'
    +'<label>الصيغة</label><select id="x9f"><option value="x">Excel (‎.xlsx)</option><option value="c">CSV</option></select>'
-   +'<button class="pri" onclick="x9Go(\'all\')">تصدير الحضور والمدفوعات</button>'
-   +'<div class="two"><button class="sec" style="margin:0" onclick="x9Go(\'att\')">الحضور بس</button><button class="sec" style="margin:0" onclick="x9Go(\'pay\')">المدفوعات بس</button></div>'
+   +'<button class="pri" data-act="x9Go" data-args="[&quot;all&quot;]">تصدير الحضور والمدفوعات</button>'
+   +'<div class="two"><button class="sec" style="margin:0" data-act="x9Go" data-args="[&quot;att&quot;]">الحضور بس</button><button class="sec" style="margin:0" data-act="x9Go" data-args="[&quot;pay&quot;]">المدفوعات بس</button></div>'
    +'<div class="mut" id="x9msg" style="margin-top:8px;font-size:13px"></div>');
 }
 function x9Data(kind,gid,m,all){
@@ -223,9 +223,9 @@ function x9Receipt(pid){
   var r=rcData(pid);if(!r){toast('الدفعة مش موجودة');return}
   var tn=teacherName();
   openM('<h3>إيصال دفع</h3><div id="x9prev">'+rcHtml(r,tn)+'</div>'
-   +'<label style="margin-top:10px">اسم المدرس على الإيصال</label><input id="x9tn" value="'+E(tn)+'" placeholder="مثال: أ. محمد أحمد" oninput="x9Tn(\''+pid+'\')">'
-   +'<button class="pri" onclick="x9Print(\''+pid+'\')">طباعة / حفظ PDF</button>'
-   +'<button class="sec" style="width:100%" onclick="x9Wa(\''+pid+'\')">إرسال الإيصال واتساب لولي الأمر</button>');
+   +'<label style="margin-top:10px">اسم المدرس على الإيصال</label><input id="x9tn" value="'+E(tn)+'" placeholder="مثال: أ. محمد أحمد" data-act="x9Tn" data-args="'+AJ([pid])+'" data-on="input">'
+   +'<button class="pri" data-act="x9Print" data-args="'+AJ([pid])+'">طباعة / حفظ PDF</button>'
+   +'<button class="sec" style="width:100%" data-act="x9Wa" data-args="'+AJ([pid])+'">إرسال الإيصال واتساب لولي الأمر</button>');
 }
 function x9Tn(pid){
   var v=(g$('x9tn').value||'').slice(0,80),x=xget();x.tn=v;xput(x);
@@ -262,12 +262,12 @@ function lockedCard(){
   return '<h4>النسخ الاحتياطي السحابي</h4><p class="mut">النسخ الاحتياطي السحابي في خطة برو. بياناتك شغالة عادي على موبايلك في الخطة الأساسية، وتقدر تنزّل نسخة على موبايلك في أي وقت.</p>'
    +(signed?'<p class="mut">المزامنة مع السحابة وقفت. بياناتك اللي اتحفظت قبل كده في السحابة متأمنة، وبترجع لما تترقّى لبرو.</p>':'')
    +'<a class="pri" style="display:block;text-align:center;text-decoration:none;padding:12px;border-radius:12px;font-weight:800;margin-top:6px" href="'+upLink()+'" target="_blank" rel="noopener">ترقية لخطة برو على واتساب</a>'
-   +'<button class="sec" style="width:100%" onclick="exportBk()">تنزيل نسخة على الموبايل</button>';
+   +'<button class="sec" style="width:100%" data-act="exportBk" data-args="[]">تنزيل نسخة على الموبايل</button>';
 }
 function graceCard(){
   var dt=new Date(graceEnd());
   return '<div style="background:var(--warnbg);color:var(--warn);border-radius:12px;padding:12px;margin-bottom:10px;line-height:1.8"><b>النسخ السحابي هيقف بعد '+ard9(daysLeft())+' يوم</b><br>النسخ الاحتياطي السحابي بقى في خطة برو. اتأكد إن بياناتك محفوظة عندك: نزّل نسخة على الموبايل دلوقتي، أو رقّي لبرو عشان المزامنة تفضل شغالة. بياناتك على الموبايل مش هتتأثر.'
-   +'<button class="sec" style="width:100%;margin-top:8px" onclick="exportBk()">تنزيل نسخة على الموبايل</button>'
+   +'<button class="sec" style="width:100%;margin-top:8px" data-act="exportBk" data-args="[]">تنزيل نسخة على الموبايل</button>'
    +'<a style="display:block;text-align:center;text-decoration:none;margin-top:8px;padding:10px;border-radius:12px;background:#fff;color:var(--ink);font-weight:700" href="'+upLink()+'" target="_blank" rel="noopener">ترقية لخطة برو</a></div>';
 }
 var _cs=window.cloudSec;
@@ -287,7 +287,7 @@ window.cloudNote=function(){
     if(!fbOn())return '';
     if(isPlanBasic()){
       var signed=!!(C.idToken||C.email);
-      if(signed&&cloudAllowed())return '<section class="bknote" onclick="setTab(\'s\')">النسخ السحابي هيقف بعد '+ard9(daysLeft())+' يوم (بقى في خطة برو). <u>خد نسخة دلوقتي</u></section>';
+      if(signed&&cloudAllowed())return '<section class="bknote" data-act="setTab" data-args="[&quot;s&quot;]">النسخ السحابي هيقف بعد '+ard9(daysLeft())+' يوم (بقى في خطة برو). <u>خد نسخة دلوقتي</u></section>';
       return '';
     }
   }catch(e){}
@@ -338,7 +338,7 @@ window.render=function(){
     var t=S.tab;
     if(t==='c'||t==='h'||t==='r'||t==='s'){
       var h=document.querySelector('#app>header');
-      var html='<button class="sec" style="width:100%;margin:0 0 10px" onclick="x9Modal()">📊 تصدير Excel (الحضور والمدفوعات)</button>';
+      var html='<button class="sec" style="width:100%;margin:0 0 10px" data-act="x9Modal" data-args="[]">📊 تصدير Excel (الحضور والمدفوعات)</button>';
       if(h)h.insertAdjacentHTML('afterend',html);
     }
   }catch(e){}
