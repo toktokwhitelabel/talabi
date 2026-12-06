@@ -127,7 +127,7 @@ function aRenderLogin() {
     h = aHead('حساب جديد') +
       '<input id="an" placeholder="الاسم" ' + AUTH_INP_R + '>' +
       '<input id="as" placeholder="المادة (مثال: رياضيات)" ' + AUTH_INP_R + '>' +
-      '<input id="ap" inputmode="numeric" maxlength="11" placeholder="رقم الموبايل 01xxxxxxxxx" ' + AUTH_INP + '>' +
+      '<input id="ap" inputmode="numeric" maxlength="11" placeholder="01012345678" ' + AUTH_INP + '>' +
       '<input id="aw" type="password" autocomplete="new-password" placeholder="كلمة السر (٦ حروف على الأقل)" ' + AUTH_INP + '>' +
       '<input id="aw2" type="password" autocomplete="new-password" placeholder="تأكيد كلمة السر" ' + AUTH_INP + '>' +
       '<div id="am" class="lm"></div>' +
