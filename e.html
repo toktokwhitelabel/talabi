@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0E2A63">
+<title>امتحان — طلابي</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<style>
+:root{--bg:#EEF3FA;--card:#fff;--ink:#14213D;--mut:#6B7690;--line:#E1E7F1;--acc:#F2B01E;--ok:#1B7F52;--bad:#B93A30;--warnbg:#FFF0CC;--warn:#8A5E00}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Cairo,"Segoe UI",Tahoma,sans-serif;font-size:16px;line-height:1.6;padding:0 14px 40px;max-width:520px;margin:0 auto}
+.hd{background:linear-gradient(160deg,#0E2A63,#16399a);color:#fff;margin:0 -14px 14px;padding:16px 18px 18px}
+.hd .t{display:flex;justify-content:space-between;align-items:center;font-size:13px;opacity:.9}
+.hd b{display:block;font-size:20px;font-weight:800;margin-top:6px}
+.hd .s{font-size:13px;opacity:.85}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.q b{display:block;font-size:16px;margin-bottom:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;cursor:pointer;font-size:15px}
+.opt.on{border-color:#0E7F52;background:#EAF7F0}
+.opt input{width:auto;margin:3px 0 0}
+.pri{width:100%;background:var(--acc);color:#2e2100;border:0;border-radius:14px;padding:14px;font-weight:800;font-size:16px;font-family:inherit;margin-top:6px}
+.sec{width:100%;background:#F6F8FC;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:13px;font-weight:700;font-family:inherit;margin-top:8px}
+.row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;text-align:start;font-family:inherit;font-size:15px;color:inherit}
+.row:first-of-type{border-top:0}
+.chip{font-size:12.5px;font-weight:800;padding:2px 10px;border-radius:20px;background:var(--warnbg);color:var(--warn)}
+.empty{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 16px;text-align:center}
+.empty b{display:block;font-size:17px;margin-bottom:6px}
+.mut{color:var(--mut);font-size:13px}
+.ft{text-align:center;color:var(--mut);font-size:12px;margin-top:18px}
+.ok{background:#DFF3E8;color:var(--ok);border-radius:16px;padding:18px;text-align:center;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app"><div class="empty"><b>جاري التحميل…</b><div class="mut">بنقرا بياناتك</div></div></div>
+<div class="ft">طلابي — امتحان أونلاين<br>التصحيح بيتم عند المدرس</div>
+<script>
+const KEY='AIzaSyAG5M-m8NXnYgUBKrkUs0848QzK0iFqTqQ', PRJ='talabi-app-49ab7';
+const base='https://firestore.googleapis.com/v1/projects/'+PRJ+'/databases/(default)/documents/';
+const $=s=>document.querySelector(s);
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const qs=new URLSearchParams(location.search);
+const code=(qs.get('c')||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+const want=(qs.get('x')||'').trim();
+function val(f,k){const v=f&&f[k];if(!v)return '';if(v.stringValue!==undefined)return v.stringValue;if(v.integerValue!==undefined)return +v.integerValue;return ''}
+function arr(f,k){const v=f&&f[k],o=[];if(v&&v.arrayValue&&v.arrayValue.values)v.arrayValue.values.forEach(x=>o.push(x.stringValue!==undefined?x.stringValue:''));return o}
+function errBox(t,m,retry){$('#app').innerHTML=`<div class="empty"><b>${esc(t)}</b><div class="mut">${esc(m)}</div>${retry?'<button class="sec" onclick="load()">جرّب تاني</button>':''}</div>`}
+let PORTAL=null, OWNER='', NAME='', EXAMS=[];
+async function load(){
+  if(!code){errBox('اللينك ناقص','افتح اللينك اللي المدرس بعتهولك كامل.',0);return}
+  try{
+    const r=await fetch(base+'portal/'+encodeURIComponent(code)+'?key='+KEY);
+    if(r.status===404){errBox('مفيش بيانات بالكود ده','اتأكد إن اللينك زي ما المدرس بعته بالظبط.',0);return}
+    if(!r.ok){errBox('مش قادر أجيب البيانات','جرّب تاني بعد شوية.',1);return}
+    const j=await r.json();PORTAL=j.fields||{};
+    OWNER=val(PORTAL,'owner');NAME=val(PORTAL,'n');
+    EXAMS=arr(PORTAL,'ex').map(x=>String(x).split('|')).filter(p=>p[0]);
+    if(want){
+      if(!EXAMS.some(p=>p[0]===want)){errBox('الامتحان مش متاح','يمكن المدرس قفله أو مش منشور ليك. اتأكد مع المدرس.',1);return}
+      startExam(want);return;
+    }
+    renderHome();
+  }catch(e){errBox('مفيش نت','اتأكد من الاتصال وجرّب تاني.',1)}
+}
+function renderHome(){
+  let h=`<div class="hd"><div class="t"><span>طلابي</span><span>امتحانات أونلاين</span></div><b>${esc(NAME)}</b><div class="s">${esc(val(PORTAL,'g')||'')}</div></div>`;
+  if(!EXAMS.length){h+=`<div class="empty"><b>مفيش امتحانات متاحة</b><div class="mut">لو المدرس فتح امتحان، هتلاقيه هنا. جرّب تحدّث الصفحة.</div><button class="sec" onclick="load()">تحديث</button></div>`;$('#app').innerHTML=h;return}
+  h+=`<div class="card"><b>الامتحانات المتاحة</b><div class="mut" style="margin:2px 0 6px">اختار الامتحان وابدأ. كل امتحان بيتسلّم مرة واحدة.</div>`;
+  EXAMS.forEach(p=>{h+=`<button class="row" onclick="startExam('${esc(p[0])}')"><span>${esc(p[1]||'امتحان')}<div class="mut" style="font-size:12px">${esc(p[2]||'')} سؤال</div></span><span class="chip">ابدأ</span></button>`});
+  h+='</div>';
+  $('#app').innerHTML=h;
+}
+let CUR=null, ANS=[];
+async function startExam(eid){
+  try{
+    const r=await fetch(base+'exam/'+encodeURIComponent(eid)+'?key='+KEY);
+    if(r.status===404){alert('الامتحان مش موجود');return}
+    if(!r.ok){alert('مش قادر أفتح الامتحان');return}
+    const j=await r.json(),f=j.fields||{};
+    let qlist=[];try{(f.q.arrayValue.values||[]).forEach(v=>{try{qlist.push(JSON.parse(v.stringValue))}catch(e){}})}catch(e){}
+    if(!qlist.length){alert('الامتحان فاضي');return}
+    CUR={id:eid,title:val(f,'t'),qs:qlist};ANS=qlist.map(()=>-1);
+    drawExam();
+  }catch(e){alert('مفيش نت')}
+}
+function drawExam(){
+  const list=CUR.qs;
+  let h=`<div class="hd"><div class="t"><span>${esc(NAME)}</span><span>${list.length} سؤال</span></div><b>${esc(CUR.title||'امتحان')}</b><div class="s">اختار إجابة واحدة لكل سؤال</div></div>`;
+  list.forEach((q,i)=>{
+    h+=`<div class="q"><b>${i+1}. ${esc(q.q)}</b>`;
+    (q.o||[]).forEach((o,k)=>{
+      if(!String(o||'').trim())return;
+      h+=`<label class="opt${ANS[i]===k?' on':''}" onclick="pick(${i},${k})"><input type="radio" name="q${i}" ${ANS[i]===k?'checked':''}> <span>${esc(o)}</span></label>`;
+    });
+    h+='</div>';
+  });
+  h+=`<button class="pri" onclick="submitExam()">تسليم الامتحان</button><div class="mut" id="em" style="text-align:center;margin-top:8px"></div>`;
+  $('#app').innerHTML=h;window.scrollTo(0,0);
+}
+function pick(i,k){ANS[i]=k;drawExam()}
+async function submitExam(){
+  const miss=ANS.filter(a=>a<0).length;
+  if(miss){const m=document.getElementById('em');if(m)m.textContent='لسه فاضل '+miss+' سؤال';return}
+  const m=document.getElementById('em');if(m)m.textContent='بنسلّم…';
+  const id=CUR.id+'_'+code;
+  const body={fields:{code:{stringValue:code},ex:{stringValue:CUR.id},n:{stringValue:String(NAME||'').slice(0,80)},owner:{stringValue:String(OWNER||'')},ans:{arrayValue:{values:ANS.map(a=>({integerValue:String(a)}))}},at:{timestampValue:new Date().toISOString()}}};
+  try{
+    const r=await fetch(base+'exam_sub?key='+KEY+'&documentId='+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(r.ok){done('تم تسليم الامتحان','الدرجة هتتحسب عند المدرس وتظهر في بوابة ولي الأمر.');return}
+    const tx=await r.text();
+    if(r.status===409||/ALREADY_EXISTS|already exists/i.test(tx)){done('سبق إنك سلّمت الامتحان ده','كل امتحان بيتسلّم مرة واحدة. الدرجة بتظهر عند المدرس وولي الأمر.');return}
+    done('مش قادر أسلّم دلوقتي','جرّب تاني بعد شوية، أو كلّم المدرس.');
+  }catch(e){done('مفيش نت','جرّب لما النت يرجع.')}
+}
+function done(t,s){$('#app').innerHTML=`<div class="hd"><div class="t"><span>طلابي</span><span>امتحان</span></div><b>${esc(t)}</b></div><div class="ok">${esc(s)}</div><button class="sec" onclick="location.href='p.html?c='+encodeURIComponent(code)">رجوع لصفحة المتابعة</button>`;window.scrollTo(0,0)}
+load();
+</script>
+</body>
+</html>
