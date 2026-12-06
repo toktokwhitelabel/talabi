@@ -474,8 +474,10 @@ function exGrade(eid,manual){
   if(!C.uid||!C.idToken)return Promise.resolve({err:'noauth'});
   if(!v8pro())return Promise.resolve({err:'nopro'});
   var url='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents';
+  var TOK='';
   var body={structuredQuery:{from:[{collectionId:'exam_sub'}],where:{fieldFilter:{field:{fieldPath:'owner'},op:'EQUAL',value:{stringValue:C.uid}}},limit:200}};
   return fbToken().then(function(t){
+    TOK=t;
     return fetch(url+':runQuery?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
   }).then(function(r){return r.json()}).then(function(rows){
     var docs=(rows||[]).filter(function(x){return x.document}).map(function(x){return x.document});
@@ -497,7 +499,7 @@ function exGrade(eid,manual){
       var patch={fields:{st:{stringValue:'done'},sc:{integerValue:String(sc)},gm:{integerValue:String((exm.qs||[]).length)},gdAt:{timestampValue:new Date().toISOString()}}};
       chain=chain.then(function(){
         var pu='https://firestore.googleapis.com/v1/'+d.name+'?key='+FB.apiKey;
-        var hd={'Content-Type':'application/json',Authorization:'Bearer '+t};
+        var hd={'Content-Type':'application/json',Authorization:'Bearer '+TOK};
         return fetch(pu+'&updateMask.fieldPaths=st&updateMask.fieldPaths=sc&updateMask.fieldPaths=gm&updateMask.fieldPaths=gdAt',{method:'PATCH',headers:hd,body:JSON.stringify(patch)}).then(function(rr){
           if(rr.ok){did++;return}
           lastStatus=rr.status;
