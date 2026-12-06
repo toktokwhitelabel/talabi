@@ -1,7 +1,7 @@
 // كل اسم في data-act أو جوه data-seq لازم يكون دالة موجودة، وإلا الزرار بيبقى ميت.
 import { readFileSync, existsSync } from 'node:fs';
 
-const pages = ['index.html', 'app.js', 'boot.js', 'v8.js', 'x9.js', 'welcome.js', 'p.html', 'e.html'];
+const pages = ['index.html', 'app.js', 'auth.js', 'boot.js', 'v8.js', 'x9.js', 'welcome.js', 'p.html', 'e.html'];
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
 const sources = pages.filter((f) => existsSync(f)).map((f) => read(f));
 const all = sources.join('\n');
