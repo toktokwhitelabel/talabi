@@ -78,6 +78,11 @@ function render(f){
   h+=`<div class="card"><h3>الحضور</h3>`+(pct==null
     ?`<div class="mut">لسه مفيش حضور مسجل.</div>`
     :`<div class="bar"><i style="width:${Math.max(0,Math.min(100,pct))}%"></i></div><div class="sub"><span>نسبة الحضور ${pct}%</span><span>حضر ${ap} · غاب ${aa} · بعذر ${ae}</span></div>`)+`</div>`;
+  const exl=arr(f,'ex');
+  if(exl.length){
+    h+=`<div class="card"><h3>الامتحانات المتاحة</h3>`+exl.map(x=>{const q=String(x).split('|');
+      return `<a class="row" style="text-decoration:none;color:inherit" href="e.html?c=${encodeURIComponent(code)}&x=${encodeURIComponent(q[0])}"><span class="d">${esc(q[1]||'امتحان')}<div class="mut" style="font-size:12px">${esc(q[2]||'')} سؤال</div></span><span class="chip c-ok">ابدأ</span></a>`}).join('')+`</div>`;
+  }
   h+=`<div class="card"><h3>الدرجات</h3>`+(grades.length?grades.map(x=>{const q=String(x).split('|');const sc=+q[1]||0,mx=+q[2]||0,pc=mx?Math.round(sc/mx*100):0;
     const cl=pc>=85?'c-ok':pc>=50?'c-part':'c-no';
     return `<div class="row"><span class="d">${esc(dlab(q[0]))}</span><span dir="ltr">${sc} / ${mx}</span><span class="chip ${cl}">${pc}%</span></div>`}).join(''):`<div class="mut">لسه مفيش درجات.</div>`)+`</div>`;
