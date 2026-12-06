@@ -429,6 +429,10 @@ function exUnpublish(id){
   e.open=0;e.at=Date.now();v8save();
   v8syncAll(true).then(function(){render();toast('الامتحان اتقفل')});
 }
+function exToggleOpen(id){
+  var e=exById(id); if(!e)return;
+  if(e.open)exUnpublish(id); else exPublish(id);
+}
 function exCopyLink(sid,eid){
   var l=exLinkFor(sid,eid);
   try{copyText(l);toast('تم نسخ اللينك')}catch(err){toast(l)}
@@ -463,13 +467,13 @@ function exResults(eid){
    +'<div class="stitle">لينك الامتحان لكل طالب</div>'
    +'<section class="card" style="padding:2px 14px">'+(links||'<div class="row mut" style="border:0">افتح بوابة لكل طالب الأول من تبويب بوابة ولي الأمر</div>')+'</section>'
    +'<div class="two"><button class="sec" style="margin:0" onclick="exForm(\''+eid+'\')">تعديل</button>'
-   +'<button class="sec" style="margin:0" onclick="exUnpublish(\''+eid+'\')">'+(e.open?'إغلاق الامتحان':'نشر')+'</button></div>');
+   +'<button class="sec" style="margin:0" onclick="exToggleOpen(\''+eid+'\')">'+(e.open?'إغلاق الامتحان':'نشر')+'</button></div>');
 }
 /* ---------- التصحيح التلقائي ---------- */
 function exGrade(eid,manual){
   if(!C.uid||!C.idToken)return Promise.resolve({err:'noauth'});
   if(!v8pro())return Promise.resolve({err:'nopro'});
-  var url='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/exam_sub';
+  var url='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents';
   var body={structuredQuery:{from:[{collectionId:'exam_sub'}],where:{fieldFilter:{field:{fieldPath:'owner'},op:'EQUAL',value:{stringValue:C.uid}}},limit:200}};
   return fbToken().then(function(t){
     return fetch(url+':runQuery?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
@@ -551,7 +555,7 @@ window.render=function(){
 };
 window.viewE=viewE;window.exForm=exForm;window.exSave=exSave;window.exAddQ=exAddQ;window.exDelQ=exDelQ;
 window.exPublish=exPublish;window.exResults=exResults;window.exGrade=exGrade;window.exCopyLink=exCopyLink;
-window.exUnpublish=exUnpublish;
+window.exUnpublish=exUnpublish;window.exToggleOpen=exToggleOpen;
 setTimeout(function(){try{if(v8pro()&&C.uid)exGrade(null,false)}catch(e){}},9000);
 
 /* ---------- تشغيل ---------- */
