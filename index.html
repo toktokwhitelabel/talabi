@@ -2,7 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://talabi-app-49ab7.firebaseapp.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <script defer src="welcome.js"></script>
+  <script src="version.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>طلابي</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B2259"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="طلابي"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -206,7 +208,25 @@ const KEY='center-ledger-v1';
 const ML=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const STAGES=['الصف الأول الابتدائي','الصف الثاني الابتدائي','الصف الثالث الابتدائي','الصف الرابع الابتدائي','الصف الخامس الابتدائي','الصف السادس الابتدائي','الصف الأول الإعدادي','الصف الثاني الإعدادي','الصف الثالث الإعدادي','الصف الأول الثانوي','الصف الثاني الثانوي','الصف الثالث الثانوي'];
 const $=s=>document.querySelector(s);
-const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=t=>String(t==null?'':t).replace(/[&<>"'\\]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','\\':'&#92;'}[c]));
+/* ===== أمان: كل onclick/oninput/onchange المبني على بيانات بقى data-* + مستمع واحد ===== */
+const AJ=x=>esc(JSON.stringify(x));
+const ACTN=(el,nm,args)=>{const f=window[nm];if(typeof f!=='function'){console.warn('action?',nm);return}
+  try{f.apply(el,(args||[]).map(v=>v==='@@el'?el:v))}catch(e){console.error('action failed:',nm,e)}};
+['click','change','input'].forEach(t=>document.addEventListener(t,ev=>{
+  const el=ev.target&&ev.target.closest?ev.target.closest('[data-act],[data-seq]'):null;if(!el)return;
+  if((el.dataset.on||'click')!==t)return;
+  if(t==='click'&&el.disabled)return;
+  if(el.dataset.seq){let q=[];try{q=JSON.parse(el.dataset.seq)||[]}catch(_){q=[]}
+    (Array.isArray(q)?q:[]).forEach(p=>ACTN(el,p[0],p[1]));return}
+  let a=[];try{a=JSON.parse(el.dataset.args||'[]')}catch(_){a=[]}
+  ACTN(el,el.dataset.act,Array.isArray(a)?a:[])
+},false));
+function monthPay(m,id){S.month=m;payModal(id)}
+function setAmt(v){const el=$('#amt');if(el)el.value=v}
+function setAttTab(g,d){S.ag=g;S.ad=d;setTab('h')}
+function setWo(k){S.wo=k;render()}
+
 const n=x=>Number(x||0).toLocaleString('en-US');
 const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
 const ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
@@ -265,11 +285,11 @@ function viewC(){
   let h=mbar()+`<section class="hero"><div class="lbl">إجمالي المحصّل من ${T.cnt} طالب</div><div class="big">${n(T.paid)} <small>جنيه</small></div><div class="bar"><i style="width:${pct}%"></i></div><div class="sub"><span>المطلوب ${n(T.due)}</span><span>المتبقي ${n(Math.max(0,T.due-T.paid))}</span></div><div class="sub" style="margin-top:6px"><span>إجمالي الدخل من أول التسجيل</span><span>${n(allIncome())}</span></div></section>`;
   S.groups.forEach(g=>{
     const t=gt(g,S.month),st=inG(g).filter(s=>s.start<=S.month).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
-    h+=`<section class="card"><button class="gh" onclick="tg('${g.id}')"><div><b>${esc(g.name)}</b><span class="mut">${esc(g.stage)}، ${t.cnt} طالب</span><span class="mut">إجمالي دخل المجموعة ${n(allG(g))}</span></div><div class="gnum"><b>${n(t.paid)}</b><span class="mut">من ${n(t.due)}</span></div></button>`;
+    h+=`<section class="card"><button class="gh" data-act="tg" data-args="${AJ([g.id])}"><div><b>${esc(g.name)}</b><span class="mut">${esc(g.stage)}، ${t.cnt} طالب</span><span class="mut">إجمالي دخل المجموعة ${n(allG(g))}</span></div><div class="gnum"><b>${n(t.paid)}</b><span class="mut">من ${n(t.due)}</span></div></button>`;
     if(!S.closed[g.id]){
       if(!st.length)h+=`<div class="row mut">مفيش طلاب في المجموعة دي لسه</div>`;
       st.forEach(s=>{const d=due(s,S.month),p=paid(s,S.month),c=s.paused?['c-part','موقوف']:p>=d&&d>0?['c-ok','مدفوع']:p>0?['c-part','جزئي']:['c-no','لم يدفع'];
-        h+=`<button class="row" onclick="payModal('${s.id}')"><span class="nm">${esc(s.name)}</span><span class="chip ${c[0]}">${c[1]}</span><span class="amt">${n(p)} / ${n(d)}</span></button>`});
+        h+=`<button class="row" data-act="payModal" data-args="${AJ([s.id])}"><span class="nm">${esc(s.name)}</span><span class="chip ${c[0]}">${c[1]}</span><span class="amt">${n(p)} / ${n(d)}</span></button>`});
     }
     h+=`</section>`});
   return h;
@@ -282,24 +302,24 @@ function payModal(id){
   const legacy=!pays.length?Number((S.pay[id]||{})[m]||0):0;
   let rows='',td=0,tp=0;
   for(let i=1;i<=12;i++){const k=y+'-'+String(i).padStart(2,'0'),dd=due(s,k),pp=paid(s,k);if(!dd&&!pp)continue;td+=dd;tp+=pp;const r=dd-pp;
-    rows+=`<tr onclick="S.month='${k}';payModal('${id}')" style="cursor:pointer;${k===m?'background:var(--bg)':''}"><td>${ML[i-1]}</td><td>${n(dd)}</td><td>${n(pp)}</td><td class="${r>0?'neg':'pos'}">${n(Math.abs(r))}${r<0?' زيادة':''}</td></tr>`}
-  const chRows=chs.map(c=>`<div class="sl"><span>${esc(c.t)}<div class="mut" style="font-size:12px">${fmtD(String(c.d))}</div></span><span>${n(c.a)} جنيه</span><button onclick="delChg('${c.id}')">حذف</button></div>`).join('');
-  const payRows=pays.map(x=>`<div class="sl"><span>${fmtD(x.d)}${x.t?'، '+esc(x.t):''}</span><span>${n(x.a)} جنيه</span><button onclick="delPay('${x.id}')">حذف</button></div>`).join('')
+    rows+=`<tr data-seq="${AJ([["monthPay",[k,id]]])}" style="cursor:pointer;${k===m?'background:var(--bg)':''}"><td>${ML[i-1]}</td><td>${n(dd)}</td><td>${n(pp)}</td><td class="${r>0?'neg':'pos'}">${n(Math.abs(r))}${r<0?' زيادة':''}</td></tr>`}
+  const chRows=chs.map(c=>`<div class="sl"><span>${esc(c.t)}<div class="mut" style="font-size:12px">${fmtD(String(c.d))}</div></span><span>${n(c.a)} جنيه</span><button data-act="delChg" data-args="${AJ([c.id])}">حذف</button></div>`).join('');
+  const payRows=pays.map(x=>`<div class="sl"><span>${fmtD(x.d)}${x.t?'، '+esc(x.t):''}</span><span>${n(x.a)} جنيه</span><button data-act="delPay" data-args="${AJ([x.id])}">حذف</button></div>`).join('')
     +(legacy?`<div class="sl"><span>دفعة مسجلة قبل التحديث</span><span>${n(legacy)} جنيه</span></div>`:'');
   openM(`<h3>${esc(s.name)}</h3><div class="mut">${esc((G(s.gid)||{}).name)}، ${mlabel(m)} — المطلوب ${n(d)}، المدفوع ${n(p)}، الباقي ${n(rest)}</div>
   ${(m===s.start&&base!==fee(s))?`<div class="mut" style="margin-top:4px">اشتراك أول شهر محسوب بالتناسب من ${fmtD(String(s.startDay))}: ${n(base)} بدل ${n(fee(s))}.</div>`:''}
   ${chs.length?`<h4>مصاريف إضافية</h4><div class="card" style="padding:2px 12px;margin-bottom:6px">${chRows}</div>`:''}
   <h4>تسجيل دفعة</h4>
   <label>مبلغ الدفعة</label><input id="amt" type="number" inputmode="numeric" min="0" placeholder="0">
-  <div class="two"><button class="sec" onclick="$('#amt').value=${rest}">الباقي (${n(rest)})</button><button class="sec" onclick="$('#amt').value=''">مسح</button></div>
-  <button class="pri" onclick="savePay('${id}')">تسجيل الدفعة</button>
+  <div class="two"><button class="sec" data-act="setAmt" data-args="${AJ([rest])}">الباقي (${n(rest)})</button><button class="sec" onclick="$('#amt').value=''">مسح</button></div>
+  <button class="pri" data-act="savePay" data-args="${AJ([id])}">تسجيل الدفعة</button>
   ${payRows?`<h4>الدفعات المسجلة في ${mlabel(m)}</h4><div class="card" style="padding:2px 12px;margin-bottom:6px">${payRows}</div>`:''}
   <h4>مصاريف مذكرات أو رحلات</h4>
   <label>البيان</label><input id="ct" placeholder="مثال: مذكرة الرياضيات">
   <label>المبلغ (جنيه)</label><input id="ca" type="number" inputmode="numeric" min="0" placeholder="0">
-  <div class="two"><button class="sec" style="margin:0" onclick="addChg('${id}',0)">للطالب</button><button class="sec" style="margin:0" onclick="addChg('${id}',1)">لكل المجموعة</button></div>
-  <button class="sec" style="width:100%" onclick="monModal('${id}')">كارت ولي الأمر الشهري (صورة أو PDF)</button>
-  <button class="sec" style="width:100%" onclick="evalModal('${id}')">تقييم الطالب ونتائج الامتحانات</button>
+  <div class="two"><button class="sec" style="margin:0" data-act="addChg" data-args="${AJ([id,0])}">للطالب</button><button class="sec" style="margin:0" data-act="addChg" data-args="${AJ([id,1])}">لكل المجموعة</button></div>
+  <button class="sec" style="width:100%" data-act="monModal" data-args="${AJ([id])}">كارت ولي الأمر الشهري (صورة أو PDF)</button>
+  <button class="sec" style="width:100%" data-act="evalModal" data-args="${AJ([id])}">تقييم الطالب ونتائج الامتحانات</button>
   <h4>كشف حساب ${y}</h4><div class="mut">اضغط على أي شهر لتسجيل أو تعديل دفعه</div><div class="scroll"><table><tr><th>الشهر</th><th>المطلوب</th><th>المدفوع</th><th>المتبقي</th></tr>${rows||'<tr><td colspan="4" class="mut">مفيش بيانات</td></tr>'}<tr class="tot"><td>الإجمالي</td><td>${n(td)}</td><td>${n(tp)}</td><td class="${td-tp>0?'neg':'pos'}">${n(Math.abs(td-tp))}</td></tr></table></div>`);
 }
 function savePay(id){
@@ -336,8 +356,8 @@ function viewM(){
   if(!S.groups.length)return h+`<div class="empty">ابدأ بمجموعة، وبعدها ضيف الطلاب فيها.</div>`;
   S.groups.forEach(g=>{
     const st=inG(g).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
-    h+=`<section class="card g-manage"><div class="top"><div><b>${esc(g.name)}</b><div class="mut">${esc(g.stage)}، ${n(g.fee)} جنيه في الشهر ${waGroupLink(g)?'<span class="chip c-ok" style="font-size:11px">جروب واتساب</span>':'<span class="chip c-part" style="font-size:11px">مفيش جروب</span>'}</div>${g.sched?`<div class="mut" style="font-size:12px">الحصص: ${schedTxt(g)}</div>`:''}${g.fee?'':`<div class="neg" style="font-size:12px">مفيش مصروفات محددة للمجموعة، اضغط تعديل واكتب المبلغ.</div>`}</div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sec" style="margin:0;padding:8px 10px" onclick="waGroupModal('${g.id}')">ابعت للمجموعة</button><button class="sec" style="margin:0" onclick="groupForm('${g.id}')">تعديل</button></div></div>`;
-    st.forEach(s=>h+=`<div class="sl"><span>${esc(s.name)}${s.paused?' <span class="chip c-part" style="font-size:11px">موقوف</span>':''}${s.fee?` <span class="mut">(${n(s.fee)})</span>`:''}</span>${waSmart(s)}<button onclick="studentForm('${s.id}')">تعديل</button></div>`);
+    h+=`<section class="card g-manage"><div class="top"><div><b>${esc(g.name)}</b><div class="mut">${esc(g.stage)}، ${n(g.fee)} جنيه في الشهر ${waGroupLink(g)?'<span class="chip c-ok" style="font-size:11px">جروب واتساب</span>':'<span class="chip c-part" style="font-size:11px">مفيش جروب</span>'}</div>${g.sched?`<div class="mut" style="font-size:12px">الحصص: ${schedTxt(g)}</div>`:''}${g.fee?'':`<div class="neg" style="font-size:12px">مفيش مصروفات محددة للمجموعة، اضغط تعديل واكتب المبلغ.</div>`}</div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sec" style="margin:0;padding:8px 10px" data-act="waGroupModal" data-args="${AJ([g.id])}">ابعت للمجموعة</button><button class="sec" style="margin:0" data-act="groupForm" data-args="${AJ([g.id])}">تعديل</button></div></div>`;
+    st.forEach(s=>h+=`<div class="sl"><span>${esc(s.name)}${s.paused?' <span class="chip c-part" style="font-size:11px">موقوف</span>':''}${s.fee?` <span class="mut">(${n(s.fee)})</span>`:''}</span>${waSmart(s)}<button data-act="studentForm" data-args="${AJ([s.id])}">تعديل</button></div>`);
     if(!st.length)h+=`<div class="sl mut">مفيش طلاب</div>`;
     h+=`</section>`});
   return h;
@@ -353,8 +373,8 @@ function groupForm(id){
   <label>أيام الحصص وموعدها (للتذكير)</label><div class="days">${DORD.map(d=>`<label class="dchip"><input type="checkbox" class="gd" value="${d}" ${(g.sched&&g.sched.days||[]).includes(d)?'checked':''}><span>${DN[d]}</span></label>`).join('')}</div>
   <label>موعد الحصة</label><input id="gt" type="time" value="${(g.sched&&g.sched.time)||'16:00'}">
   <label>لينك جروب الواتساب</label><input id="gw" dir="ltr" placeholder="https://chat.whatsapp.com/..." value="${esc(g.wa||'')}"><div class="mut" style="font-size:12px;margin-top:2px">الصق لينك دعوة الجروب مرة واحدة. من واتساب: افتح الجروب ← معلومات المجموعة ← «دعوة عبر لينك» ← نسخ.</div><div id="gwerr" class="neg" style="min-height:18px"></div>
-  <button class="pri" onclick="saveGroup('${id||''}')">حفظ</button>
-  ${id?`<button class="dng" onclick="del(this,'g','${id}')">حذف المجموعة</button>`:''}`);
+  <button class="pri" data-act="saveGroup" data-args="${AJ([id||''])}">حفظ</button>
+  ${id?`<button class="dng" data-act="del" data-args="${AJ(['@@el','g',id])}">حذف المجموعة</button>`:''}`);
 }
 function saveGroup(id){
   const name=$('#gn').value.trim(),err=$('#gerr');if(err)err.textContent='';
@@ -381,10 +401,10 @@ function studentForm(id){
   <label>مصروفات خاصة بالطالب (اتركها فاضية لو زي المجموعة)</label><input id="sf" type="number" inputmode="numeric" value="${esc(s.fee)}">
   <label>بداية الحساب من شهر</label><div class="two"><select id="sm">${ML.map((x,i)=>`<option value="${i+1}" ${+s.start.slice(5)===i+1?'selected':''}>${x}</option>`).join('')}</select><input id="sy" type="number" inputmode="numeric" value="${s.start.slice(0,4)}"></div>
   <label>بدأ من يوم (اتركه أول الشهر لو دخل من البداية)</label><input id="sd" type="date" value="${esc(s.startDay||(s.start+'-01'))}"><div class="mut" style="font-size:12px;margin-top:2px">لو دخل في نص الشهر، اشتراك أول شهر بيتحسب بالتناسب على عدد الحصص.</div>
-  ${id?`<button class="sec" style="width:100%" onclick="togglePause('${id}')">${s.paused?'رجّع الطالب للدراسة':'إيقاف الطالب مؤقتًا'}</button>`:''}
-  ${id?`<button class="sec" style="width:100%" onclick="pkgForm('${id}')">باقة الحصص${curPkg(s)?' (الحالية: '+curPkg(s).n+' حصة)':''}</button>`:`<label>باقة حصص (اختياري، اتركها فاضية للنظام الشهري)</label><div class="two"><input id="pkn" type="number" inputmode="numeric" min="1" placeholder="عدد الحصص"><input id="pkp" type="number" inputmode="numeric" min="0" placeholder="السعر"></div>`}
-  <button class="pri" onclick="saveStudent('${id||''}')">حفظ</button>
-  ${id?`<button class="dng" onclick="del(this,'s','${id}')">حذف الطالب وكل مدفوعاته</button>`:''}`);
+  ${id?`<button class="sec" style="width:100%" data-act="togglePause" data-args="${AJ([id])}">${s.paused?'رجّع الطالب للدراسة':'إيقاف الطالب مؤقتًا'}</button>`:''}
+  ${id?`<button class="sec" style="width:100%" data-act="pkgForm" data-args="${AJ([id])}">باقة الحصص${curPkg(s)?' (الحالية: '+curPkg(s).n+' حصة)':''}</button>`:`<label>باقة حصص (اختياري، اتركها فاضية للنظام الشهري)</label><div class="two"><input id="pkn" type="number" inputmode="numeric" min="1" placeholder="عدد الحصص"><input id="pkp" type="number" inputmode="numeric" min="0" placeholder="السعر"></div>`}
+  <button class="pri" data-act="saveStudent" data-args="${AJ([id||''])}">حفظ</button>
+  ${id?`<button class="dng" data-act="del" data-args="${AJ(['@@el','s',id])}">حذف الطالب وكل مدفوعاته</button>`:''}`);
 }
 function saveStudent(id){
   const name=$('#sn').value.trim();if(!name){$('#sn').focus();return}
@@ -441,9 +461,9 @@ function viewX(){
   const gopts=S.groups.map(x=>`<option value="${x.id}" ${x.id===g.id?'selected':''}>${esc(x.name)}</option>`).join('');
   const rows=st.map(s=>{const e=exs(s).find(z=>z.d===S.xd);return `<div class="sl"><span>${esc(s.name)}</span><input id="sc_${s.id}" type="number" inputmode="decimal" min="0" style="width:90px" value="${e?e.s:''}" placeholder="الدرجة"></div>`}).join('');
   const rank=st.filter(s=>avg(s)!=null).sort((a,b)=>avg(b)-avg(a));
-  const rr=rank.map((s,i)=>{const a=avg(s),l=lvl(a);return `<button class="row" onclick="evalModal('${s.id}')"><b style="width:26px">${i+1}</b><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">${stars(s.rating)}</div></span><span class="chip ${l[1]}">${l[0]}</span><span class="amt">${a}%</span></button>`}).join('');
+  const rr=rank.map((s,i)=>{const a=avg(s),l=lvl(a);return `<button class="row" data-act="evalModal" data-args="${AJ([s.id])}"><b style="width:26px">${i+1}</b><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">${stars(s.rating)}</div></span><span class="chip ${l[1]}">${l[0]}</span><span class="amt">${a}%</span></button>`}).join('');
   const all=S.students.filter(s=>avg(s)!=null).sort((a,b)=>avg(b)-avg(a)).slice(0,5);
-  const top=all.length?`<h4>أوائل كل المجموعات</h4><section class="card">${all.map((s,i)=>`<button class="row" onclick="evalModal('${s.id}')"><b style="width:26px">${i+1}</b><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">${esc((G(s.gid)||{}).name)}</div></span><span class="amt">${avg(s)}%</span></button>`).join('')}</section>`:'';
+  const top=all.length?`<h4>أوائل كل المجموعات</h4><section class="card">${all.map((s,i)=>`<button class="row" data-act="evalModal" data-args="${AJ([s.id])}"><b style="width:26px">${i+1}</b><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">${esc((G(s.gid)||{}).name)}</div></span><span class="amt">${avg(s)}%</span></button>`).join('')}</section>`:'';
   return `
   <section class="card" style="padding:12px 14px">
    <label style="margin-top:0">المجموعة</label><select onchange="S.xg=this.value;render()">${gopts}</select>
@@ -462,17 +482,17 @@ function saveWeek(){
 }
 function evalModal(id){
   const s=S.students.find(x=>x.id===id),a=avg(s),l=lvl(a),all=exs(s),e=all.slice().reverse();
-  const st=[1,2,3,4,5].map(i=>`<button class="${(s.rating||0)>=i?'on':''}" onclick="setRating('${id}',${i})">★</button>`).join('');
+  const st=[1,2,3,4,5].map(i=>`<button class="${(s.rating||0)>=i?'on':''}" data-act="setRating" data-args="${AJ([id,i])}">★</button>`).join('');
   const sp=all.slice(-8).map(z=>`<i style="height:${Math.max(4,pc(z))}%" title="${pc(z)}%"></i>`).join('');
-  const hist=e.map(z=>`<div class="sl"><span>${fmtD(z.d)}</span><span>${z.s} / ${z.m} (${pc(z)}%) <button onclick="del(this,'e','${id}|${z.d}')">حذف</button></span></div>`).join('');
+  const hist=e.map(z=>`<div class="sl"><span>${fmtD(z.d)}</span><span>${z.s} / ${z.m} (${pc(z)}%) <button data-act="del" data-args="${AJ(['@@el','e',id+'|'+z.d])}">حذف</button></span></div>`).join('');
   openM(`<h3>${esc(s.name)}</h3><div class="mut">${esc((G(s.gid)||{}).name)}${s.paused?' — موقوف مؤقتًا':''}</div>
   <section class="hero" style="margin-top:12px"><div class="lbl">متوسط الامتحانات الأسبوعية</div><div class="big">${a==null?'—':a+'%'}</div><div class="sub"><span>المستوى: ${l[0]}</span><span>${all.length} امتحان</span></div></section>
   ${sp?`<div class="spark">${sp}</div><div class="mut">آخر ${Math.min(8,all.length)} امتحانات</div>`:''}<div style="margin-top:6px">${trend(s)}</div>${attBox(s)}
   <label>تقييم المدرس للطالب</label><div class="stars">${st}</div>
   <label>ملاحظات عن الطالب</label><textarea id="en" style="direction:rtl;font-size:16px">${esc(s.note||'')}</textarea>
-  <button class="pri" onclick="saveNote('${id}')">حفظ التقييم</button>
+  <button class="pri" data-act="saveNote" data-args="${AJ([id])}">حفظ التقييم</button>
   <h4>نتائج الامتحانات</h4>${hist||'<div class="mut">لسه مفيش نتائج. سجّلها من تبويب التفوق.</div>'}
-  <button class="sec" style="width:100%" onclick="payModal('${id}')">حساب المصروفات</button>`);
+  <button class="sec" style="width:100%" data-act="payModal" data-args="${AJ([id])}">حساب المصروفات</button>`);
 }
 function setRating(id,v){const s=S.students.find(x=>x.id===id);s.rating=s.rating===v?0:v;save();evalModal(id);render()}
 function saveNote(id){const s=S.students.find(x=>x.id===id);s.note=$('#en').value.trim();save();closeM();render();toast('تم حفظ التقييم')}
@@ -497,15 +517,15 @@ function viewH(){
   const g=G(S.ag),st=inG(g).sort((a,b)=>a.name.localeCompare(b.name,'ar')),off=offOf(g.id,S.ad),day=S.att[S.ad]||{};
   const gopts=S.groups.map(x=>`<option value="${x.id}" ${x.id===g.id?'selected':''}>${esc(x.name)}</option>`).join('');
   let body='';
-  if(off)body=`<div class="card" style="padding:14px;margin-top:12px;background:var(--warnbg);color:var(--warn);border:0"><b>اليوم ده إجازة</b>${off.r?`: ${esc(off.r)}`:''}<div style="font-size:13px">${off.g?'للمجموعة دي فقط':'لكل المجموعات'}</div><button class="sec" onclick="delOff(${S.off.indexOf(off)})">إلغاء الإجازة</button></div>`;
+  if(off)body=`<div class="card" style="padding:14px;margin-top:12px;background:var(--warnbg);color:var(--warn);border:0"><b>اليوم ده إجازة</b>${off.r?`: ${esc(off.r)}`:''}<div style="font-size:13px">${off.g?'للمجموعة دي فقط':'لكل المجموعات'}</div><button class="sec" data-act="delOff" data-args="${AJ([S.off.indexOf(off)])}">إلغاء الإجازة</button></div>`;
   else{
     const sa=st.filter(s=>!s.paused),c={p:0,a:0,e:0};sa.forEach(s=>{if(day[s.id])c[day[s.id]]++});
-    body=`<div class="mut" style="margin:12px 0 4px">حاضر ${c.p}، غائب ${c.a}، بعذر ${c.e}، لم يُسجَّل ${sa.length-c.p-c.a-c.e}</div>`+(sa.length?sa.map(s=>{const v=day[s.id];return `<div class="sl" style="gap:6px"><span style="flex:1;min-width:0">${esc(s.name)}</span><span class="seg">${[['p','حاضر'],['a','غائب'],['e','بعذر']].map(([k,t])=>`<button class="${v===k?'on '+k:''}" onclick="setAtt('${s.id}','${k}')">${t}</button>`).join('')}</span></div>`}).join('')+`<button class="sec" style="width:100%" onclick="allPresent()">الباقي حاضر</button>`:'<div class="mut">مفيش طلاب في المجموعة دي</div>')+(st.length-sa.length?`<div class="mut" style="font-size:12px;margin-top:6px">${st.length-sa.length} طالب موقوف مش داخل في التسجيل.</div>`:'');
+    body=`<div class="mut" style="margin:12px 0 4px">حاضر ${c.p}، غائب ${c.a}، بعذر ${c.e}، لم يُسجَّل ${sa.length-c.p-c.a-c.e}</div>`+(sa.length?sa.map(s=>{const v=day[s.id];return `<div class="sl" style="gap:6px"><span style="flex:1;min-width:0">${esc(s.name)}</span><span class="seg">${[['p','حاضر'],['a','غائب'],['e','بعذر']].map(([k,t])=>`<button class="${v===k?'on '+k:''}" data-act="setAtt" data-args="${AJ([s.id,k])}">${t}</button>`).join('')}</span></div>`}).join('')+`<button class="sec" style="width:100%" onclick="allPresent()">الباقي حاضر</button>`:'<div class="mut">مفيش طلاب في المجموعة دي</div>')+(st.length-sa.length?`<div class="mut" style="font-size:12px;margin-top:6px">${st.length-sa.length} طالب موقوف مش داخل في التسجيل.</div>`:'');
   }
   const offForm=off?'':`<h4>تسجيل إجازة</h4><section class="card" style="padding:12px 14px"><label style="margin-top:0">سبب الإجازة (اختياري)</label><input id="or" placeholder="مثال: عيد، إجازة رسمية، ظرف طارئ"><label>تنطبق على</label><select id="os"><option value="g">المجموعة دي بس</option><option value="">كل المجموعات</option></select><button class="pri" onclick="addOff()">تسجيل اليوم ده إجازة</button></section>`;
   const rank=st.filter(s=>attStats(s).pct!=null).sort((a,b)=>attStats(b).pct-attStats(a).pct);
-  const rr=rank.map(s=>{const t=attStats(s),l=attLvl(t.pct);return `<button class="row" onclick="evalModal('${s.id}')"><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">غياب ${t.a}، بعذر ${t.e}</div></span><span class="chip ${l[1]}">${l[0]}</span><span class="amt">${t.pct}%</span></button>`}).join('');
-  const offs=S.off.map((o,i)=>({o,i})).sort((a,b)=>a.o.d<b.o.d?1:-1).map(({o,i})=>`<div class="sl"><span>${fmtD(o.d)}${o.r?`، ${esc(o.r)}`:''}<div class="mut" style="font-size:12px">${o.g?esc((G(o.g)||{}).name||''):'كل المجموعات'}</div></span><button onclick="delOff(${i})">حذف</button></div>`).join('');
+  const rr=rank.map(s=>{const t=attStats(s),l=attLvl(t.pct);return `<button class="row" data-act="evalModal" data-args="${AJ([s.id])}"><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">غياب ${t.a}، بعذر ${t.e}</div></span><span class="chip ${l[1]}">${l[0]}</span><span class="amt">${t.pct}%</span></button>`}).join('');
+  const offs=S.off.map((o,i)=>({o,i})).sort((a,b)=>a.o.d<b.o.d?1:-1).map(({o,i})=>`<div class="sl"><span>${fmtD(o.d)}${o.r?`، ${esc(o.r)}`:''}<div class="mut" style="font-size:12px">${o.g?esc((G(o.g)||{}).name||''):'كل المجموعات'}</div></span><button data-act="delOff" data-args="${AJ([i])}">حذف</button></div>`).join('');
   return `<section class="card" style="padding:12px 14px"><label style="margin-top:0">المجموعة</label><select onchange="S.ag=this.value;render()">${gopts}</select><label>اليوم</label><input type="date" value="${S.ad}" onchange="S.ad=this.value||S.ad;render()">${body}</section><h4>انتظام طلاب المجموعة</h4><div class="mut" style="margin-bottom:6px">نسبة الحضور = أيام الحضور ÷ (الحضور + الغياب). الغياب بعذر وأيام الإجازة مش بتتحسب.</div><section class="card">${rr||'<div class="row mut" style="border:0">لسه مفيش حضور مسجل للمجموعة دي</div>'}</section><button class="sec" style="width:100%;margin-top:14px" onclick="setTab('o')">إدارة الإجازات الرسمية</button>`;
 }
 function setAtt(id,v){const m=S.att[S.ad]=S.att[S.ad]||{};if(m[id]===v)delete m[id];else m[id]=v;attLog();save();render();if(v==='p'&&m[id]==='p'){const q=S.students.find(x=>x.id===id),b=q&&pkgBal(q);if(b&&b.left<=0)toast('باقة '+q.name+' خلصت')}}
@@ -543,7 +563,7 @@ function alerts(){
 const gnm=s=>esc((G(s.gid)||{}).name||'');
 function viewHome(){
   const cm=ym(new Date()),T=total(cm),p=overall(),top=S.students.filter(s=>(avg(s)||0)>=85).length,pct=T.due?Math.min(100,Math.round(T.paid/T.due*100)):0;
-  const grid=SEC.map(([k,t,i,c,bg])=>`<button style="background:${bg}" onclick="setTab('${k}')">${IC[i](c)}<span>${t}</span></button>`).join('');
+  const grid=SEC.map(([k,t,i,c,bg])=>`<button style="background:${bg}" data-act="setTab" data-args="${AJ([k])}">${IC[i](c)}<span>${t}</span></button>`).join('');
   const acts=S.log.slice(0,5).map(x=>{const a=AI[x.k]||AI.stu;return `<div class="act"><i class="ai" style="background:${a[0]}">${a[1]}</i><span>${esc(x.t)}</span><small>${ago(x.w)}</small></div>`}).join('');
   return `<header class="hdr big"><img class="logo" src="${LOGO}" alt=""><div class="ht"><b>طلابي</b><span>إدارة شاملة للطلاب</span></div><button class="menu" onclick="setTab('s')" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
   <section class="welcome"><div><b>أهلاً بك<br>في تطبيق طلابي</b><span>نحو مستقبل أفضل لأبنائنا</span></div><img src="${BOOKS}" alt=""></section>
@@ -555,15 +575,15 @@ function viewHome(){
 function viewN(){
   const{A,P,W,R,K,cm}=alerts();
   const sec=(t,r,e)=>`<h4 style="margin:14px 0 6px">${t}</h4><section class="card">${r||`<div class="row mut" style="border:0">${e}</div>`}</section>`;
-  return sec('غياب متكرر في '+ML[+cm.slice(5)-1],R.map(({s,c})=>`<button class="row" onclick="evalModal('${s.id}')"><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">${gnm(s)}</div></span><span class="chip c-no">غاب ${c} مرات</span></button>`).join(''),'مفيش غياب متكرر الشهر ده')
-  +sec('باقات حصص خلصت',K.map(s=>`<button class="row" onclick="evalModal('${s.id}')"><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">${gnm(s)}</div></span><span class="chip c-no">خلصت</span></button>`).join(''),'مفيش باقات خلصت')
-  +sec('تنبيهات الغياب',A.map(({s,t})=>`<button class="row" onclick="evalModal('${s.id}')"><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">${gnm(s)}</div></span><span class="chip c-no">غاب ${t.a} مرات</span><span class="amt">${t.pct}%</span></button>`).join(''),'مفيش غياب متكرر')
-  +sec('متأخرون في مصروفات '+ML[+cm.slice(5)-1],P.map(s=>`<button class="row" onclick="S.month='${cm}';payModal('${s.id}')"><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">${gnm(s)}</div></span><span class="chip c-part">باقي ${n(due(s,cm)-paid(s,cm))}</span></button>`).join(''),'كل الطلاب مسددين')
-  +sec('طلاب يحتاجون دعم دراسي',W.map(({s,a})=>`<button class="row" onclick="evalModal('${s.id}')"><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">${gnm(s)}</div></span><span class="chip c-no">ضعيف</span><span class="amt">${a}%</span></button>`).join(''),'مفيش طلاب ضعاف المستوى');
+  return sec('غياب متكرر في '+ML[+cm.slice(5)-1],R.map(({s,c})=>`<button class="row" data-act="evalModal" data-args="${AJ([s.id])}"><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">${gnm(s)}</div></span><span class="chip c-no">غاب ${c} مرات</span></button>`).join(''),'مفيش غياب متكرر الشهر ده')
+  +sec('باقات حصص خلصت',K.map(s=>`<button class="row" data-act="evalModal" data-args="${AJ([s.id])}"><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">${gnm(s)}</div></span><span class="chip c-no">خلصت</span></button>`).join(''),'مفيش باقات خلصت')
+  +sec('تنبيهات الغياب',A.map(({s,t})=>`<button class="row" data-act="evalModal" data-args="${AJ([s.id])}"><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">${gnm(s)}</div></span><span class="chip c-no">غاب ${t.a} مرات</span><span class="amt">${t.pct}%</span></button>`).join(''),'مفيش غياب متكرر')
+  +sec('متأخرون في مصروفات '+ML[+cm.slice(5)-1],P.map(s=>`<button class="row" data-seq="${AJ([["monthPay",[cm,s.id]]])}"><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">${gnm(s)}</div></span><span class="chip c-part">باقي ${n(due(s,cm)-paid(s,cm))}</span></button>`).join(''),'كل الطلاب مسددين')
+  +sec('طلاب يحتاجون دعم دراسي',W.map(({s,a})=>`<button class="row" data-act="evalModal" data-args="${AJ([s.id])}"><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">${gnm(s)}</div></span><span class="chip c-no">ضعيف</span><span class="amt">${a}%</span></button>`).join(''),'مفيش طلاب ضعاف المستوى');
 }
 function viewO(){
   const gopts='<option value="all">كل المجموعات</option>'+S.groups.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('');
-  const offs=S.off.map((o,i)=>({o,i})).sort((a,b)=>a.o.d<b.o.d?1:-1).map(({o,i})=>`<div class="sl"><span>${fmtD(o.d)}${o.r?`، ${esc(o.r)}`:''}<div class="mut" style="font-size:12px">${o.g?esc((G(o.g)||{}).name||''):'كل المجموعات'}</div></span><button onclick="delOff(${i})">حذف</button></div>`).join('');
+  const offs=S.off.map((o,i)=>({o,i})).sort((a,b)=>a.o.d<b.o.d?1:-1).map(({o,i})=>`<div class="sl"><span>${fmtD(o.d)}${o.r?`، ${esc(o.r)}`:''}<div class="mut" style="font-size:12px">${o.g?esc((G(o.g)||{}).name||''):'كل المجموعات'}</div></span><button data-act="delOff" data-args="${AJ([i])}">حذف</button></div>`).join('');
   return `<section class="card" style="padding:12px 14px"><label style="margin-top:0">تاريخ الإجازة</label><input id="od" type="date" value="${ymd(new Date())}"><label>سبب الإجازة (اختياري)</label><input id="or" placeholder="مثال: عيد الأضحى، إجازة رسمية"><label>تنطبق على</label><select id="os">${gopts}</select><button class="pri" onclick="addOff()">إضافة الإجازة</button></section><h4>الإجازات المسجلة</h4><section class="card" style="padding:4px 14px">${offs||'<div class="sl mut" style="border:0">مفيش إجازات مسجلة</div>'}</section><div class="mut">في أيام الإجازة مبيتسجلش حضور، ومش بتتحسب غياب على الطلاب.</div>`;
 }
 function bkHTML(){const st=bkStale(),a=bkAge();return `<h4>نسخة احتياطية</h4><p class="mut">البيانات محفوظة على الموبايل ده بس. نزّل نسخة كل فترة، ولو غيّرت الموبايل أو اتمسحت بيانات المتصفح تقدر ترجّعها.</p>
@@ -665,7 +685,7 @@ function showLock(v){lockView=v||'pin';lockBuf='';closeM();document.body.classLi
 function renderLock(){
   const L=$('#lock'),inp='style="direction:ltr;text-align:center;letter-spacing:4px;font-size:20px;max-width:300px;margin:6px 0"';
   if(lockView==='pin'){
-    const k=[1,2,3,4,5,6,7,8,9].map(d=>`<button onclick="lockKey('${d}')">${d}</button>`).join('')+`<span></span><button onclick="lockKey('0')">0</button><button onclick="lockKey('<')" aria-label="مسح">⌫</button>`;
+    const k=[1,2,3,4,5,6,7,8,9].map(d=>`<button data-act="lockKey" data-args="${AJ([d])}">${d}</button>`).join('')+`<span></span><button onclick="lockKey('0')">0</button><button onclick="lockKey('<')" aria-label="مسح">⌫</button>`;
     L.innerHTML=lockHead('ادخل الرقم السري')+`<div class="dots"><i></i><i></i><i></i><i></i></div><div id="lm" class="lm"></div><div class="keys">${k}</div><button class="forgot" id="fg" onclick="lockView='forgot';renderLock()">نسيت الرقم</button>`;
     if(lockWait()>0)startTick();
   }else if(lockView==='forgot'){
@@ -840,7 +860,7 @@ function viewW(){
   if(!S.wg||!G(S.wg))S.wg=S.groups[0].id;
   const g=G(S.wg),n0=inG(g).length,list=S.hw.filter(h=>h.gid===g.id).sort((a,b)=>a.d<b.d?1:-1);
   const gopts=S.groups.map(x=>`<option value="${x.id}" ${x.id===g.id?'selected':''}>${esc(x.name)}</option>`).join('');
-  const rows=list.map(h=>{const d=inG(g).filter(s=>(h.sub||{})[s.id]).length;const c=n0&&d>=n0?'c-ok':d?'c-part':'c-no';return `<button class="row" onclick="hwModal('${h.id}')"><span class="nm">${esc(h.title)}<div class="mut" style="font-size:12px">تاريخ التسليم ${fmtD(h.d)}</div></span><span class="chip ${c}">${d} / ${n0}</span></button>`}).join('');
+  const rows=list.map(h=>{const d=inG(g).filter(s=>(h.sub||{})[s.id]).length;const c=n0&&d>=n0?'c-ok':d?'c-part':'c-no';return `<button class="row" data-act="hwModal" data-args="${AJ([h.id])}"><span class="nm">${esc(h.title)}<div class="mut" style="font-size:12px">تاريخ التسليم ${fmtD(h.d)}</div></span><span class="chip ${c}">${d} / ${n0}</span></button>`}).join('');
   return `<section class="card" style="padding:12px 14px"><label style="margin-top:0">المجموعة</label><select onchange="S.wg=this.value;render()">${gopts}</select>
   <label>عنوان الواجب</label><input id="ht" placeholder="مثال: حل تمارين الوحدة الثالثة">
   <label>تاريخ التسليم</label><input id="hd" type="date" value="${ymd(new Date())}">
@@ -852,9 +872,9 @@ function hwModal(id){
   const h=S.hw.find(x=>x.id===id);if(!h)return;const st=inG(G(h.gid)).sort((a,b)=>a.name.localeCompare(b.name,'ar'));h.sub=h.sub||{};
   const d=st.filter(s=>h.sub[s.id]).length;
   openM(`<h3>${esc(h.title)}</h3><div class="mut">${esc((G(h.gid)||{}).name)}، تاريخ التسليم ${fmtD(h.d)}</div><div class="mut" style="margin:10px 0 4px">سلّم ${d} من ${st.length}</div>
-  ${st.map(s=>{const v=h.sub[s.id];return `<div class="sl" style="gap:6px"><span>${esc(s.name)}</span><span class="seg"><button class="${v?'on p':''}" onclick="hwSet('${id}','${s.id}',1)">سلّم</button><button class="${v?'':'on a'}" onclick="hwSet('${id}','${s.id}',0)">لم يسلّم</button></span></div>`}).join('')||'<div class="mut">مفيش طلاب في المجموعة دي</div>'}
-  <button class="sec" style="width:100%" onclick="hwAll('${id}')">الكل سلّم</button>
-  <button class="dng" onclick="hwDel(this,'${id}')">حذف الواجب</button><button class="sec" style="width:100%" onclick="closeM()">تم</button>`);
+  ${st.map(s=>{const v=h.sub[s.id];return `<div class="sl" style="gap:6px"><span>${esc(s.name)}</span><span class="seg"><button class="${v?'on p':''}" data-act="hwSet" data-args="${AJ([id,s.id,1])}">سلّم</button><button class="${v?'':'on a'}" data-act="hwSet" data-args="${AJ([id,s.id,0])}">لم يسلّم</button></span></div>`}).join('')||'<div class="mut">مفيش طلاب في المجموعة دي</div>'}
+  <button class="sec" style="width:100%" data-act="hwAll" data-args="${AJ([id])}">الكل سلّم</button>
+  <button class="dng" data-act="hwDel" data-args="${AJ(['@@el',id])}">حذف الواجب</button><button class="sec" style="width:100%" onclick="closeM()">تم</button>`);
 }
 function hwSet(id,sid,v){const h=S.hw.find(x=>x.id===id);if(v)h.sub[sid]=1;else delete h.sub[sid];save();hwModal(id);render()}
 function hwAll(id){const h=S.hw.find(x=>x.id===id);inG(G(h.gid)).forEach(s=>h.sub[s.id]=1);save();hwModal(id);render()}
@@ -905,7 +925,7 @@ async function repModal(id){
     const can=!!(navigator.canShare&&navigator.canShare({files:[new File([repBlob],repName,{type:'image/png'})]}));
     openM(`<h3>تقرير ${esc(s.name)}</h3><img id="repimg" src="${cv.toDataURL('image/png')}" alt="" style="width:100%;border-radius:12px;border:1px solid var(--line)">
     <div class="two">${can?`<button class="pri" onclick="repShare()">مشاركة</button>`:''}<button class="${can?'sec':'pri'}" onclick="repSave()">تنزيل الصورة</button></div>
-    <button class="sec" style="width:100%" onclick="payModal('${id}')">رجوع</button>`)
+    <button class="sec" style="width:100%" data-act="payModal" data-args="${AJ([id])}">رجوع</button>`)
   }catch(e){openM('<div class="empty">معرفتش أعمل التقرير.</div><button class="sec" style="width:100%" onclick="closeM()">إغلاق</button>')}
 }
 function repSave(){if(!repBlob)return;const u=URL.createObjectURL(repBlob),a=document.createElement('a');a.href=u;a.download=repName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('تم تنزيل الصورة')}
@@ -952,7 +972,7 @@ async function remindTest(){const ok=await showNote('طلابي','ده إشعا�
 setInterval(checkReminders,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminders()});window.addEventListener('focus',()=>checkReminders());
 
 /* wrap student cards: add homework box + image report button */
-const _waSection=waSection;waSection=function(s){return hwBox(s)+_waSection(s)+`<button class="sec" style="width:100%;margin-top:8px" onclick="repModal('${s.id}')">تقرير صورة (PNG)</button>`};
+const _waSection=waSection;waSection=function(s){return hwBox(s)+_waSection(s)+`<button class="sec" style="width:100%;margin-top:8px" data-act="repModal" data-args="${AJ([s.id])}">تقرير صورة (PNG)</button>`};
 
 /* ===== v5: guardian phone, packages, today screen, repeated absence ===== */
 const waRaw=s=>String(s.gphone||'').trim()?s.gphone:s.phone;
@@ -961,15 +981,15 @@ const curPkg=s=>s.pkgs&&s.pkgs.length?s.pkgs[s.pkgs.length-1]:null;
 function pkgBal(s){const p=curPkg(s);if(!p)return null;let u=0;Object.entries(S.att).forEach(([d,m])=>{if(d>=p.from&&m&&m[s.id]==='p'&&!offOf(s.gid,d))u++});return{n:p.n,price:p.price,from:p.from,used:u,left:p.n-u}}
 function pkgLine(s){const b=pkgBal(s);if(!b)return'';return '\n- رصيد الحصص: '+(b.left>0?'متبقي '+b.left+' من '+b.n+' حصة':'خلصت الباقة ('+b.n+' حصة)')}
 function pkgBox(s){const b=pkgBal(s);if(!b)return'';const c=b.left<=0?['c-no','خلصت']:b.left===1?['c-part','متبقي حصة']:['c-ok','متبقي '+b.left+' من '+b.n];
-  return `<div class="card" style="padding:10px 14px;margin:10px 0"><div class="sl" style="border:0;padding:0"><b>باقة الحصص</b><span class="chip ${c[0]}">${c[1]}</span></div><div class="mut">${b.n} حصة بـ ${n(b.price)} جنيه، بدأت ${fmtD(b.from)}. اتحضر ${b.used}.</div>${b.left<=0?'<div class="neg" style="font-size:13.5px;margin-top:4px">الباقة خلصت. جدد الباقة عشان الرصيد يرجع.</div>':''}<button class="sec" style="margin-top:8px;width:100%" onclick="pkgForm('${s.id}')">تجديد أو إلغاء الباقة</button></div>`}
+  return `<div class="card" style="padding:10px 14px;margin:10px 0"><div class="sl" style="border:0;padding:0"><b>باقة الحصص</b><span class="chip ${c[0]}">${c[1]}</span></div><div class="mut">${b.n} حصة بـ ${n(b.price)} جنيه، بدأت ${fmtD(b.from)}. اتحضر ${b.used}.</div>${b.left<=0?'<div class="neg" style="font-size:13.5px;margin-top:4px">الباقة خلصت. جدد الباقة عشان الرصيد يرجع.</div>':''}<button class="sec" style="margin-top:8px;width:100%" data-act="pkgForm" data-args="${AJ([s.id])}">تجديد أو إلغاء الباقة</button></div>`}
 function pkgForm(id){
   const s=S.students.find(x=>x.id===id),c=curPkg(s);
   openM(`<h3>باقة حصص: ${esc(s.name)}</h3><div class="mut">${c?'الباقة الحالية: '+c.n+' حصة بـ '+n(c.price)+' جنيه. تجديدها بيبدأ باقة جديدة من النهاردة.':'من غير باقة الطالب على النظام الشهري. ابدأ باقة عشان الرصيد ينقص مع كل حضور.'}</div>
   <label>عدد الحصص</label><input id="pkn" type="number" inputmode="numeric" min="1" value="${c?c.n:8}">
   <label>سعر الباقة (جنيه)</label><input id="pkp" type="number" inputmode="numeric" min="0" value="${c?c.price:''}">
   <div id="pke" class="neg" style="min-height:20px"></div>
-  <button class="pri" onclick="pkgSave('${id}')">${c?'تجديد الباقة':'ابدأ الباقة'}</button>
-  ${c?`<button class="dng" onclick="pkgOff(this,'${id}')">إلغاء الباقة والرجوع للنظام الشهري</button>`:''}<button class="sec" style="width:100%" onclick="closeM()">إغلاق</button>`);
+  <button class="pri" data-act="pkgSave" data-args="${AJ([id])}">${c?'تجديد الباقة':'ابدأ الباقة'}</button>
+  ${c?`<button class="dng" data-act="pkgOff" data-args="${AJ(['@@el',id])}">إلغاء الباقة والرجوع للنظام الشهري</button>`:''}<button class="sec" style="width:100%" onclick="closeM()">إغلاق</button>`);
 }
 function pkgSave(id){const s=S.students.find(x=>x.id===id),k=Math.floor(Number($('#pkn').value)||0),p=Math.max(0,Number($('#pkp').value)||0);if(k<1){$('#pke').textContent='اكتب عدد الحصص';return}
   s.pkgs=s.pkgs||[];s.pkgs.push({n:k,price:p,from:ymd(new Date())});log('pay','تم تسجيل باقة '+k+' حصة للطالب: '+s.name,'pkg|'+id+'|'+ymd(new Date()));save();closeM();render();toast('تم تسجيل الباقة')}
@@ -980,11 +1000,11 @@ function pkgOff(b,id){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='اضغ
 function onbState(){if(!M.onb){M.onb={hide:S.students.length>0};saveM()}const o=M.onb;const st=S.students.length>0,at=Object.keys(S.att||{}).some(d=>Object.keys(S.att[d]||{}).length>0),wa=!!o.wa;return{st,at,wa,hide:!!o.hide,n:(st?1:0)+(at?1:0)+(wa?1:0)}}
 function onbCard(){
   const o=onbState();if(o.hide||o.n>=3)return '';
-  const step=(i,done,lock,t,sub,oc)=>`<button class="ostep${done?' done':''}${lock?' lock':''}" ${lock?'disabled':`onclick="${oc}"`}><span class="on_">${done?'✓':i}</span><span class="t">${t}<small>${sub}</small></span></button>`;
+  const step=(i,done,lock,t,sub,act,args)=>`<button class="ostep${done?' done':''}${lock?' lock':''}" ${lock?'disabled':`data-act="${act}" data-args="${AJ(args||[])}"`}><span class="on_">${done?'✓':i}</span><span class="t">${t}<small>${sub}</small></span></button>`;
   return `<section class="onb"><div class="oh"><span>ابدأ في ٣ خطوات</span><button onclick="onbHide()">إخفاء</button></div><div class="op"><i style="width:${Math.round(o.n/3*100)}%"></i></div>
-  ${step(1,o.st,false,'أضف مجموعتك وطلابك',o.st?'تمام، فيه '+S.students.length+' طالب':'من قسم المجموعات والطلاب',"setTab('m')")}
-  ${step(2,o.at,!o.st,'سجّل أول حضور','افتح قسم الحضور واختار الحاضرين',"setTab('h')")}
-  ${step(3,o.wa,!o.at,'ابعت أول تذكير لولي أمر','افتح التنبيهات وابعت رسالة واتساب لولي الأمر',"onbWa()")}</section>`;
+  ${step(1,o.st,false,'أضف مجموعتك وطلابك',o.st?'تمام، فيه '+S.students.length+' طالب':'من قسم المجموعات والطلاب','setTab',['m'])}
+  ${step(2,o.at,!o.st,'سجّل أول حضور','افتح قسم الحضور واختار الحاضرين','setTab',['h'])}
+  ${step(3,o.wa,!o.at,'ابعت أول تذكير لولي أمر','افتح التنبيهات وابعت رسالة واتساب لولي الأمر','onbWa',[])}</section>`;
 }
 function onbHide(){M.onb=Object.assign(M.onb||{},{hide:true});saveM();render()}
 function onbWa(){M.onb=Object.assign(M.onb||{},{wa:true});saveM();setTab('n')}
@@ -992,13 +1012,13 @@ function onbWa(){M.onb=Object.assign(M.onb||{},{wa:true});saveM();setTab('n')}
 function todayCard(){
   const t=ymd(new Date()),lim=4;
   const ses=todaySessions(),abs=S.students.filter(s=>(S.att[t]||{})[s.id]==='a');
-  const sec=(title,items,more,tab)=>items.length?`<div class="tsec"><b>${title}</b>${items.slice(0,lim).join('')}${items.length>lim?`<button class="trow mut" onclick="setTab('${tab}')">و ${items.length-lim} كمان</button>`:''}</div>`:'';
-  const row=(oc,name,sub,chip)=>`<button class="trow" onclick="${oc}"><span class="nm">${esc(name)}${sub?`<div class="mut" style="font-size:12px">${sub}</div>`:''}</span>${chip||''}</button>`;
+  const sec=(title,items,more,tab)=>items.length?`<div class="tsec"><b>${title}</b>${items.slice(0,lim).join('')}${items.length>lim?`<button class="trow mut" data-act="setTab" data-args="${AJ([tab])}">و ${items.length-lim} كمان</button>`:''}</div>`:'';
+  const row=(act,args,name,sub,chip)=>`<button class="trow" data-act="${act}" data-args="${AJ(args)}"><span class="nm">${esc(name)}${sub?`<div class="mut" style="font-size:12px">${sub}</div>`:''}</span>${chip||''}</button>`;
   const now=new Date(),mins=now.getHours()*60+now.getMinutes();
   const soon=ses.map(x=>{const[h,m]=x.time.split(':').map(Number);return {x,left:h*60+m-mins}}).filter(o=>o.left>=-15&&o.left<=60);
-  const soonHTML=soon.length?`<div class="soonbar">${soon.map(o=>`<button onclick="S.ag='${o.x.g.id}';S.ad='${t}';setTab('h')">${o.left<=0?'حصة '+esc(o.x.g.name)+' دلوقتي':'حصة '+esc(o.x.g.name)+' بعد '+o.left+' دقيقة'}</button>`).join('')}</div>`:'';
-  let h=soonHTML+sec('حصص النهاردة',ses.map(x=>row(`S.ag='${x.g.id}';S.ad='${t}';setTab('h')`,x.g.name,inG(x.g).length+' طالب',`<span class="chip c-part">${t12(x.time)}</span>`)),0,'h')
-   +sec('الغايبين النهاردة',abs.map(s=>row(`evalModal('${s.id}')`,s.name,gnm(s),'<span class="chip c-no">غايب</span>')),0,'h');
+  const soonHTML=soon.length?`<div class="soonbar">${soon.map(o=>`<button data-seq="${AJ([["setAttTab",[o.x.g.id,t]]])}">${o.left<=0?'حصة '+esc(o.x.g.name)+' دلوقتي':'حصة '+esc(o.x.g.name)+' بعد '+o.left+' دقيقة'}</button>`).join('')}</div>`:'';
+  let h=soonHTML+sec('حصص النهاردة',ses.map(x=>row('setAttTab',[x.g.id,t],x.g.name,inG(x.g).length+' طالب',`<span class="chip c-part">${t12(x.time)}</span>`)),0,'h')
+   +sec('الغايبين النهاردة',abs.map(s=>row('evalModal',[s.id],s.name,gnm(s),'<span class="chip c-no">غايب</span>')),0,'h');
   const F0=followData(),owe=F0.owe.length;
   const tiles=`<div class="tb3"><button class="${ses.length?'':'zero'}" onclick="setTab('v')"><b>${n(ses.length)}</b><span>حصص النهاردة</span></button><button class="${owe?'hot':'zero'}" onclick="setTab('n')"><b>${n(owe)}</b><span>عليهم فلوس</span></button><button class="${abs.length?'hot':'zero'}" onclick="setTab('h')"><b>${n(abs.length)}</b><span>غايبين النهاردة</span></button></div>`;
   return `<section class="tcard"><div class="th">النهاردة، ${fmtD(t)}</div>${S.students.length?tiles:''}${h||'<div class="mut" style="padding:6px 0 4px">مفيش حاجة النهاردة.</div>'}</section>`;
@@ -1024,29 +1044,29 @@ function followData(){
 }
 function followCard(){
   const F=followData(),cm=F.cm,T=total(cm),pct=T.due?Math.min(100,Math.round(T.paid/T.due*100)):0,rem=Math.max(0,T.due-T.paid);
-  const row=(ic,bg,t,sub,cnt,on)=>`<button class="frow" ${cnt?`onclick="${on}"`:'disabled'}><i class="ai" style="background:${bg}">${ic}</i><span class="fn"><b>${t}</b><small>${sub}</small></span><span class="fchip${cnt?'':' ok'}">${cnt?n(cnt):'تمام'}</span></button>`;
+  const row=(ic,bg,t,sub,cnt,act)=>`<button class="frow" ${cnt?`data-act="${act}" data-args="${AJ([act])}"`:'disabled'}><i class="ai" style="background:${bg}">${ic}</i><span class="fn"><b>${t}</b><small>${sub}</small></span><span class="fchip${cnt?'':' ok'}">${cnt?n(cnt):'تمام'}</span></button>`;
   const oweSum=sum(F.owe,x=>x.r);
   return `<section class="fcard"><div class="fh"><b>محتاج متابعة</b><span class="mut">${mlabel(cm)}</span></div>
-  ${row(IC.cal('#2F6FD6'),'#DCE9FB','غياب متتالي','غابوا مرتين أو أكتر ورا بعض',F.abs.length,"followOpen('abs')")}
-  ${row(IC.bag('#E8820C'),'#FFE3B8','متأخرين في الدفع','باقي عليهم '+(oweSum?n(oweSum)+' جنيه':'—'),F.owe.length,"followOpen('owe')")}
-  ${row(IC.trophy('#E8A317'),'#FFE9A8','درجات نازلة','آخر امتحان أقل من اللي قبله',F.drop.length,"followOpen('drop')")}
-  ${row(IC.book('#7B4FD6'),'#E3DAFB','واجبات مش مسلّمة','عندهم واجبات فاتت',F.hw.length,"followOpen('hw')")}
+  ${row(IC.cal('#2F6FD6'),'#DCE9FB','غياب متتالي','غابوا مرتين أو أكتر ورا بعض',F.abs.length,'abs')}
+  ${row(IC.bag('#E8820C'),'#FFE3B8','متأخرين في الدفع','باقي عليهم '+(oweSum?n(oweSum)+' جنيه':'—'),F.owe.length,'owe')}
+  ${row(IC.trophy('#E8A317'),'#FFE9A8','درجات نازلة','آخر امتحان أقل من اللي قبله',F.drop.length,'drop')}
+  ${row(IC.book('#7B4FD6'),'#E3DAFB','واجبات مش مسلّمة','عندهم واجبات فاتت',F.hw.length,'hw')}
   <button class="frow fmoney" onclick="setTab('c')"><i class="ai" style="background:#E7F6EE">${IC.chk('#1B9E5A')}</i><span class="fn"><b>فلوس ${ML[+cm.slice(5)-1]}</b><small>محصّل ${n(T.paid)} من ${n(T.due)} جنيه${pct<100&&T.due?` (${pct}%)`:''}</small><div class="bar2" style="margin-top:6px"><i style="width:${pct}%"></i></div></span><span class="fchip${rem?'':' ok'}">${rem?n(rem):'مكتمل'}</span></button>
   </section>`;
 }
 const FKM={abs:'غياب متتالي',owe:'متأخرين في الدفع',drop:'درجات نازلة',hw:'واجبات مش مسلّمة'};
-function fItem(s,sub,on,wk,wl){
+function fItem(s,sub,act,args,wk,wl){
   const bad=waBadNum(s);
   const wa=bad?`<span class="wa off" style="flex:none;min-width:auto;padding:6px 9px;font-size:12px">${bad}</span>`:`<a class="wa" style="flex:none;min-width:auto;padding:6px 9px;font-size:12px" href="${waLink(s,wk)}" target="_blank" rel="noopener">${WAI}${wl}</a>`;
-  return `<div class="fitem"><button class="fname" onclick="closeM();${on}"><b>${esc(s.name)}</b><small>${gnm(s)}، ${sub}</small></button>${wa}</div>`;
+  return `<div class="fitem"><button class="fname" data-seq="${AJ([['closeM',[]],[act,args]])}"><b>${esc(s.name)}</b><small>${gnm(s)}، ${sub}</small></button>${wa}</div>`;
 }
 function followOpen(k){
   const F=followData(),cm=F.cm;
   let rows='';
-  if(k==='abs')rows=F.abs.map(x=>fItem(x.s,'غاب '+x.c+' مرات ورا بعض',`evalModal('${x.s.id}')`,'abs','غياب')).join('');
-  if(k==='owe')rows=F.owe.map(x=>fItem(x.s,'باقي '+n(x.r)+' جنيه',`S.month='${cm}';payModal('${x.s.id}')`,'owe','فلوس')).join('');
-  if(k==='drop')rows=F.drop.map(x=>fItem(x.s,'نزل '+x.d+' نقطة',`evalModal('${x.s.id}')`,'grade','درجات')).join('');
-  if(k==='hw')rows=F.hw.map(x=>fItem(x.s,x.m+' واجب مش مسلّم',`evalModal('${x.s.id}')`,'rep','تقرير')).join('');
+  if(k==='abs')rows=F.abs.map(x=>fItem(x.s,'غاب '+x.c+' مرات ورا بعض','evalModal',[x.s.id],'abs','غياب')).join('');
+  if(k==='owe')rows=F.owe.map(x=>fItem(x.s,'باقي '+n(x.r)+' جنيه','monthPay',[cm,x.s.id],'owe','فلوس')).join('');
+  if(k==='drop')rows=F.drop.map(x=>fItem(x.s,'نزل '+x.d+' نقطة','evalModal',[x.s.id],'grade','درجات')).join('');
+  if(k==='hw')rows=F.hw.map(x=>fItem(x.s,x.m+' واجب مش مسلّم','evalModal',[x.s.id],'rep','تقرير')).join('');
   const hint={abs:'الطلاب اللي غابوا مرتين أو أكتر ورا بعض.',owe:'الطلاب اللي عليهم متبقي في شهر '+ML[+cm.slice(5)-1]+'.',drop:'الطلاب اللي درجاتهم نزلت ٥ نقط أو أكتر في آخر امتحان.',hw:'الطلاب اللي عندهم واجبات فات ميعادها ومتسلّمتش.'}[k];
   openM(`<h3>${FKM[k]}</h3><div class="mut" style="margin-bottom:8px">${hint}</div>${rows||'<div class="mut">مفيش حد في القايمة دي.</div>'}<button class="sec" style="width:100%;margin-top:10px" onclick="closeM()">رجوع</button>`);
 }
@@ -1291,10 +1311,10 @@ function waGMsg(gid,kind){
 }
 function wgFields(gid,kind){
   const g=G(gid)||{};
-  if(kind==='ex')return `<label>المادة / عنوان الامتحان</label><input id="wgS" value="" placeholder="مثال: رياضيات" oninput="wgText('${gid}')"><div class="two"><div><label>التاريخ</label><input id="wgD" type="date" value="${S.xd||ymd(new Date())}" onchange="wgText('${gid}')"></div><div><label>الدرجة النهائية</label><input id="wgM" type="number" inputmode="numeric" min="1" value="${S.xm||20}" onchange="wgText('${gid}')"></div></div>`;
+  if(kind==='ex')return `<label>المادة / عنوان الامتحان</label><input id="wgS" value="" placeholder="مثال: رياضيات" data-act="wgText" data-args="${AJ([gid])}" data-on="input"><div class="two"><div><label>التاريخ</label><input id="wgD" type="date" value="${S.xd||ymd(new Date())}" data-act="wgText" data-args="${AJ([gid])}" data-on="change"></div><div><label>الدرجة النهائية</label><input id="wgM" type="number" inputmode="numeric" min="1" value="${S.xm||20}" data-act="wgText" data-args="${AJ([gid])}" data-on="change"></div></div>`;
   if(kind==='res'){const st=inG(g).slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
-    return `<label>الشكل</label><select id="wgR" onchange="wgText('${gid}')"><option value="top">أوائل المجموعة (أول ٣)</option>${st.map(s=>`<option value="${s.id}">درجات ${esc(s.name)}</option>`).join('')}</select>`}
-  return `<label>نص الرسالة</label><textarea id="wgG" oninput="wgText('${gid}')" placeholder="مثال: الحصة النهاردة الساعة ٥، وياريت كل الطلاب يجيبوا الكشكول."></textarea>`;
+    return `<label>الشكل</label><select id="wgR" data-act="wgText" data-args="${AJ([gid])}" data-on="change"><option value="top">أوائل المجموعة (أول ٣)</option>${st.map(s=>`<option value="${s.id}">درجات ${esc(s.name)}</option>`).join('')}</select>`}
+  return `<label>نص الرسالة</label><textarea id="wgG" data-act="wgText" data-args="${AJ([gid])}" data-on="input" placeholder="مثال: الحصة النهاردة الساعة ٥، وياريت كل الطلاب يجيبوا الكشكول."></textarea>`;
 }
 function wgText(gid){const k=$('#wgk'),t=$('#wgt');if(k&&t)t.value=waGMsg(gid,k.value)}
 function wgFieldsRender(gid){const k=$('#wgk'),w=$('#wgf');if(k&&w)w.innerHTML=wgFields(gid,k.value);wgText(gid)}
@@ -1302,11 +1322,11 @@ function waGroupModal(gid,kind){
   const g=G(gid);if(!g)return;kind=kind||'ex';const link=waGroupLink(g);
   openM(`<h3>ابعت لمجموعة ${esc(g.name)}</h3>
   <div class="mut">${link?'الجروب مربوط. الرسالة بتتنسخ وواتساب بيفتح على الجروب، وتلصقها وتبعت.':'لسه مفيش لينك جروب محفوظ للمجموعة دي. الرسالة هتفتح في واتساب جاهزة، بس الأحسن تحفظ اللينك من «تعديل» المجموعة.'}</div>
-  <label>نوع الرسالة</label><select id="wgk" onchange="wgFieldsRender('${gid}')"><option value="ex" ${kind==='ex'?'selected':''}>إعلان امتحان</option><option value="res" ${kind==='res'?'selected':''}>نتيجة امتحان</option><option value="gen" ${kind==='gen'?'selected':''}>رسالة عامة</option></select>
+  <label>نوع الرسالة</label><select id="wgk" data-act="wgFieldsRender" data-args="${AJ([gid])}" data-on="change"><option value="ex" ${kind==='ex'?'selected':''}>إعلان امتحان</option><option value="res" ${kind==='res'?'selected':''}>نتيجة امتحان</option><option value="gen" ${kind==='gen'?'selected':''}>رسالة عامة</option></select>
   <div id="wgf"></div>
   <label>الرسالة</label><textarea id="wgt" style="min-height:130px"></textarea>
-  <button class="pri" onclick="waGroupSend('${gid}')">انسخ وافتح واتساب</button>
-  ${link?'':`<button class="sec" style="width:100%" onclick="closeM();groupForm('${gid}')">احفظ لينك الجروب</button>`}
+  <button class="pri" data-act="waGroupSend" data-args="${AJ([gid])}">انسخ وافتح واتساب</button>
+  ${link?'':`<button class="sec" style="width:100%" data-seq="${AJ([["closeM",[]],["groupForm",[gid]]])}">احفظ لينك الجروب</button>`}
   <button class="sec" style="width:100%" onclick="closeM()">رجوع</button>`);
   wgFieldsRender(gid);
 }
@@ -1535,7 +1555,7 @@ function viewV(){
   const wo=S.wo||0,base=new Date();base.setDate(base.getDate()+wo*7);
   const wk=weekDates(base),t=ymd(new Date());
   const noSch=S.groups.filter(g=>!g.sched||!g.sched.days||!g.sched.days.length).length;
-  let h=`<div class="wkbar"><button onclick="S.wo=${wo-1};render()">الأسبوع اللي فات</button><b>${fmtD(ymd(wk[0]))}<br>${fmtD(ymd(wk[6]))}</b><button onclick="S.wo=${wo+1};render()">الأسبوع الجاي</button></div>`;
+  let h=`<div class="wkbar"><button data-seq="${AJ([["setWo",[wo-1]]])}">الأسبوع اللي فات</button><b>${fmtD(ymd(wk[0]))}<br>${fmtD(ymd(wk[6]))}</b><button data-seq="${AJ([["setWo",[wo+1]]])}">الأسبوع الجاي</button></div>`;
   if(wo!==0)h+=`<button class="sec" style="width:100%;margin-bottom:10px" onclick="S.wo=0;render()">رجّعني للأسبوع ده</button>`;
   wk.forEach(dt=>{
     const ds=ymd(dt),ss=daySessions(ds),isT=ds===t;
@@ -1543,7 +1563,7 @@ function viewV(){
     h+=`<section class="card wday${isT?' today':''}"><div class="wdh"><b>${DN[dt.getDay()]}</b><span>${fmtD(ds)}</span>${isT?'<span class="chip c-ok" style="margin-inline-start:auto">النهاردة</span>':''}</div>`;
     if(!ss.length&&!skipped.length)h+=`<div class="mut" style="padding:4px 0">مفيش حصص</div>`;
     ss.forEach(x=>{const cnt=inG(x.g).filter(s=>!s.paused).length;
-      h+=`<button class="sessrow" onclick="sessModal('${x.g.id}','${ds}','${x.time}')"><span class="tm">${t12(x.time)}</span><span class="nm">${esc(x.g.name)}<small>${cnt} طالب${x.moved?' — متأجلة من '+fmtD(x.from):''}</small></span></button>`});
+      h+=`<button class="sessrow" data-act="sessModal" data-args="${AJ([x.g.id,ds,x.time])}"><span class="tm">${t12(x.time)}</span><span class="nm">${esc(x.g.name)}<small>${cnt} طالب${x.moved?' — متأجلة من '+fmtD(x.from):''}</small></span></button>`});
     skipped.forEach(g=>{const o=offOf(g.id,ds);h+=`<div class="sessrow" style="background:var(--warnbg);color:var(--warn)"><span class="tm">${t12(g.sched.time)}</span><span class="nm">${esc(g.name)}<small>${o&&o.r?esc(o.r):'إجازة'}</small></span></div>`});
     h+=`</section>`;
   });
@@ -1554,15 +1574,15 @@ function sessModal(gid,ds,time){
   const g=G(gid);if(!g)return;
   const mv=S.moves.find(x=>x.gid===gid&&x.from===ds),off=offOf(gid,ds);
   openM(`<h3>${esc(g.name)}</h3><div class="mut">${DN[new Date(ds+'T12:00:00').getDay()]} ${fmtD(ds)}، الساعة ${t12(time)}${mv?' — متأجلة لـ '+fmtD(mv.to)+' '+t12(mv.time):''}</div>
-  ${off?`<div class="card" style="padding:10px 12px;margin-top:8px;background:var(--warnbg);color:var(--warn);border:0">اليوم ده إجازة للمجموعة${off.r?': '+esc(off.r):''} <button class="sec" onclick="delOff(${S.off.indexOf(off)});closeM()">إلغاء الإجازة</button></div>`:''}
-  <button class="pri" style="margin-top:10px" onclick="closeM();S.ag='${gid}';S.ad='${ds}';setTab('h')">سجّل الحضور</button>
+  ${off?`<div class="card" style="padding:10px 12px;margin-top:8px;background:var(--warnbg);color:var(--warn);border:0">اليوم ده إجازة للمجموعة${off.r?': '+esc(off.r):''} <button class="sec" data-seq="${AJ([["delOff",[S.off.indexOf(off)]],["closeM",[]]])}">إلغاء الإجازة</button></div>`:''}
+  <button class="pri" style="margin-top:10px" data-seq="${AJ([["closeM",[]],["setAttTab",[gid,ds]]])}">سجّل الحضور</button>
   <h4>تأجيل الحصة</h4>
   <label>لليوم</label><input id="mvd" type="date" value="${ds}">
   <label>الساعة</label><input id="mvt" type="time" value="${time}">
-  <button class="pri" onclick="moveSess('${gid}','${ds}')">تأجيل الحصة</button>
-  ${mv?`<button class="sec" style="width:100%" onclick="undoMove('${mv.id}')">إلغاء التأجيل ورجوعها لموعدها</button>`:''}
+  <button class="pri" data-act="moveSess" data-args="${AJ([gid,ds])}">تأجيل الحصة</button>
+  ${mv?`<button class="sec" style="width:100%" data-act="undoMove" data-args="${AJ([mv.id])}">إلغاء التأجيل ورجوعها لموعدها</button>`:''}
   <h4>إلغاء الحصة</h4>
-  <button class="sec" style="width:100%" onclick="cancelSess('${gid}','${ds}')">الحصة ملغية (إجازة للمجموعة)</button>
+  <button class="sec" style="width:100%" data-act="cancelSess" data-args="${AJ([gid,ds])}">الحصة ملغية (إجازة للمجموعة)</button>
   <button class="sec" style="width:100%" onclick="closeM()">رجوع</button>`);
 }
 function moveSess(gid,from){
@@ -1692,6 +1712,6 @@ loadM();loadC();load();licBoot();if(fbOn()&&C.idToken)cloudSync(true);
 </script>
 <script src="v8.js"></script>
 <script src="x9.js"></script>
-<script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js',{scope:'./'});</script>
+<script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(TALABI_VERSION),{scope:'./',updateViaCache:'none'});</script>
 </body>
 </html>
