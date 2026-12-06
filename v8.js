@@ -479,7 +479,7 @@ function exGrade(eid,manual){
     return fetch(url+':runQuery?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
   }).then(function(r){return r.json()}).then(function(rows){
     var docs=(rows||[]).filter(function(x){return x.document}).map(function(x){return x.document});
-    var did=0,seen=[];
+    var did=0,seen=[],lastStatus=0,lastMsg='';
     var chain=Promise.resolve();
     docs.forEach(function(d){
       var f=d.fields||{},exId=(f.ex&&f.ex.stringValue)||'',code=(f.code&&f.code.stringValue)||'';
@@ -496,8 +496,21 @@ function exGrade(eid,manual){
       sub.st='done';sub.sc=sc;
       var patch={fields:{st:{stringValue:'done'},sc:{integerValue:String(sc)},gm:{integerValue:String((exm.qs||[]).length)},gdAt:{timestampValue:new Date().toISOString()}}};
       chain=chain.then(function(){
-        return fetch('https://firestore.googleapis.com/v1/'+d.name+'?key='+FB.apiKey+'&updateMask.fieldPaths=st&updateMask.fieldPaths=sc&updateMask.fieldPaths=gm&updateMask.fieldPaths=gdAt',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(patch)});
-      }).then(function(){did++});
+        var pu='https://firestore.googleapis.com/v1/'+d.name+'?key='+FB.apiKey;
+        var hd={'Content-Type':'application/json',Authorization:'Bearer '+t};
+        return fetch(pu+'&updateMask.fieldPaths=st&updateMask.fieldPaths=sc&updateMask.fieldPaths=gm&updateMask.fieldPaths=gdAt',{method:'PATCH',headers:hd,body:JSON.stringify(patch)}).then(function(rr){
+          if(rr.ok){did++;return}
+          lastStatus=rr.status;
+          var full={fields:{}};
+          try{Object.keys(d.fields||{}).forEach(function(k){full.fields[k]=d.fields[k]})}catch(e){}
+          Object.keys(patch.fields).forEach(function(k){full.fields[k]=patch.fields[k]});
+          return fetch(pu,{method:'PATCH',headers:hd,body:JSON.stringify(full)}).then(function(r2){
+            if(r2.ok){did++;return}
+            lastStatus=r2.status;
+            return r2.text().then(function(tx){lastMsg=String(tx).slice(0,160)});
+          });
+        });
+      });
       try{
         var st=S.students.filter(function(x){return x.id===sid})[0];
         if(st){
@@ -513,8 +526,8 @@ function exGrade(eid,manual){
     return chain.then(function(){
       try{save()}catch(err){}
       render();
-      if(manual)toast(did?('اتصحح '+did+' تسليم'):'مفيش تسليم جديد');
-      return {graded:did,n:docs.length};
+      if(manual)toast(did?('اتصحح '+did+' تسليم'):(lastStatus?('فشل التصحيح: '+lastStatus):'مفيش تسليم جديد'));
+      return {graded:did,n:docs.length,lastStatus:lastStatus,lastMsg:lastMsg};
     });
   }).catch(function(){if(manual)toast('مش قادر أجيب التسليمات');return {err:'net'}});
 }
