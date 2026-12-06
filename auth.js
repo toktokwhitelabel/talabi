@@ -108,6 +108,10 @@ function aShowLogin(v) {
   document.body.classList.add('locked');
   var L = aq('#lock');
   if (!L) return;
+  L.style.overflowY = 'auto';
+  L.style.justifyContent = 'flex-start';
+  L.style.paddingTop = '26px';
+  L.style.paddingBottom = '26px';
   aRenderLogin();
   L.classList.add('on');
 }
@@ -467,6 +471,29 @@ function aFabPaint() {
   b.style.display = (AUTH.acc && !document.body.classList.contains('locked')) ? 'block' : 'none';
 }
 
+/* ---------- جسر مع القفل القديم ---------- */
+var AUTH_origRenderLock = (typeof renderLock === 'function') ? renderLock : null;
+var AUTH_origShowLock = (typeof showLock === 'function') ? showLock : null;
+function renderLock() {
+  if (AUTH.acc) { aShowLogin('login'); return; }
+  if (AUTH_origRenderLock) AUTH_origRenderLock.apply(this, arguments);
+  var L = aq('#lock');
+  if (L && !L.querySelector('#alink')) {
+    var b = document.createElement('button');
+    b.id = 'alink';
+    b.className = 'forgot';
+    b.setAttribute('data-act', 'aGoSignup');
+    b.setAttribute('data-args', '[]');
+    b.textContent = 'اربط حسابك (اسم، مادة، رقم موبايل)';
+    L.appendChild(b);
+  }
+}
+function showLock(v) {
+  if (AUTH.acc) { AUTH.unlocked = false; aShowLogin('login'); return; }
+  if (AUTH_origShowLock) return AUTH_origShowLock.apply(this, arguments);
+}
+function aGoSignup() { AUTH.view = 'signup'; aShowLogin('signup'); }
+
 /* ---------- boot ---------- */
 function aBoot() {
   aLoad();
@@ -474,6 +501,7 @@ function aBoot() {
   aFabPaint();
   if (AUTH.acc && !AUTH.unlocked) aShowLogin('login');
   else if (AUTH.acc) { AUTH.unlocked = true; }
+  else if (!document.body.classList.contains('locked')) aShowLogin('signup');
   /* قفل تلقائي بعد غياب ٦٠ ثانية (زي قفل التطبيق الأصلي) */
   var hid = 0;
   document.addEventListener('visibilitychange', function () {
