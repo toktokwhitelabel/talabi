@@ -8,7 +8,7 @@ const AJ=x=>esc(JSON.stringify(x));
 /* ===== v9.7: تحديد طلاب متعدد، نقل أو حذف ===== */
 let SEL={on:false,gid:'',ids:[]};
 function selStart(gid){SEL={on:true,gid:gid,ids:[]};render()}
-function selClear(){SEL={on:false,gid:'',ids:[]};render()}
+function selClear(){SEL={on:false,gid:'',ids:[]};closeM();render()}
 function selRow(id){const i=SEL.ids.indexOf(id);if(i<0)SEL.ids.push(id);else SEL.ids.splice(i,1);render()}
 function selAll(gid){const g=G(gid);if(!g)return;const st=inG(g);if(st.length&&st.every(x=>SEL.ids.includes(x.id)))SEL.ids=[];else SEL.ids=st.map(x=>x.id);render()}
 function selCounts(){
@@ -31,6 +31,7 @@ function selMove(){
    +'<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="moverefee" style="width:auto"><span>طبّق مصروف المجموعة الجديدة على الطلاب</span></label><button class="sec" style="margin-top:12px" data-act="selClear">إلغاء</button>');
 }
 function selDoMove(gid){
+  if(!SEL.ids.length){closeM();return}
   const g=G(gid);if(!g)return;
   const applyFee=!!($('#moverefee')&&$('#moverefee').checked);
   const t=ymd(new Date());
@@ -51,6 +52,7 @@ function selDel(){
    +'<button class="dng" style="margin-top:14px" data-act="selDoDel">امسح '+SEL.ids.length+' طالب نهائي</button><button class="sec" style="margin-top:8px" data-act="selClear">إلغاء</button>');
 }
 function selDoDel(){
+  if(!SEL.ids.length){closeM();return}
   const c0=SEL.ids.length;
   SEL.ids.forEach(function(id){
     S.students=S.students.filter(function(x){return x.id!==id});
