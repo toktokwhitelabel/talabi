@@ -207,6 +207,36 @@ body.locked #app,body.locked .tabs,body.locked #modal{display:none!important}
 .selall button{background:#EAF0FA;color:#0A1F52;font-weight:800;border:0;border-radius:10px;padding:7px 12px;font-size:12.5px}
 .g-manage .top>div:last-child button{padding:7px 8px!important;font-size:12px!important;white-space:nowrap}
 .selbar+.tabpad,.tabpad{height:0}
+
+/* v10 — وضع ليلي */
+html[data-theme="dark"]{--bg:#0E1420;--card:#161F2E;--ink:#E9EFF8;--mut:#94A2B8;--line:#27313F;--hero:#0B1B3A;--heroink:#fff;--ok:#46D18F;--okbg:#11301F;--bad:#FF9C8F;--badbg:#33191A;--warn:#FFD27A;--warnbg:#332810;color-scheme:dark}
+html[data-theme="dark"] .ctr>div,html[data-theme="dark"] .inc,html[data-theme="dark"] #sub .plan,html[data-theme="dark"] .tcard,html[data-theme="dark"] .fcard,html[data-theme="dark"] .onb,html[data-theme="dark"] .sessrow .tm{background:var(--card);border-color:var(--line);color:var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.35)}
+html[data-theme="dark"] .rnbar .rb button{background:var(--card);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] #modal{background:rgba(3,6,12,.72)}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#111A27;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .sl{background:var(--card)}
+html[data-theme="dark"] .welcome{background:linear-gradient(135deg,#182437,#101A2B)}
+html[data-theme="dark"] .welcome img{mix-blend-mode:normal;opacity:.95}
+html[data-theme="dark"] .steps .st{border-bottom-color:var(--line)}
+html[data-theme="dark"] .steps .n{background:var(--hero)}
+html[data-theme="dark"] .stitle{background:var(--hero)}
+html[data-theme="dark"] [style*="background:#fff"],html[data-theme="dark"] [style*="background: #fff"],html[data-theme="dark"] [style*="background:#FFF"]{background:var(--card)!important}
+html[data-theme="dark"] [style*="color:#14213D"]{color:var(--ink)!important}
+html[data-theme="dark"] .ostep{background:#1B2636;color:var(--ink)}
+html[data-theme="dark"] .ostep .on_{background:var(--hero)}
+html[data-theme="dark"] .ostep.done .on_{background:#1F9D63}
+html[data-theme="dark"] .tb3 button{background:#1B2636;border-color:var(--line)}
+html[data-theme="dark"] .tb3 b{color:var(--ink)}
+html[data-theme="dark"] .tb3 button.hot b{color:#FFA26B}
+/* v10 — تنضيف بصري خفيف */
+:root{--r:16px}
+.card{border-radius:16px;box-shadow:0 2px 8px rgba(14,42,99,.06)}
+html[data-theme="dark"] .card{box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.amt,.nm,.tb3 b,.ctr b,.tcard .th,.sl b{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.sl{padding:10px 10px}
+.sl+.sl{margin-top:6px}
+button.pri,button.sec{box-shadow:0 2px 6px rgba(14,42,99,.12)}
+html[data-theme="dark"] button.pri{box-shadow:0 2px 8px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
