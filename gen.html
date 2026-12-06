@@ -59,6 +59,26 @@ a.lk b{display:block;font-size:14.5px}a.lk small{display:block;color:var(--mut);
 .nav button.on{color:var(--navy)}.nav button.on svg{stroke:var(--navy2)}
 .ptitle{font-size:22px;font-weight:800;margin:16px 0 0;color:#fff}
 .sec2{font-weight:800;font-size:14px;margin:6px 4px}
+
+.liveb{display:inline-block;font-size:10.5px;font-weight:800;color:#127A3C;background:#E6F7EC;border-radius:999px;padding:3px 8px;margin-right:6px;vertical-align:middle}
+.ev{display:flex;gap:9px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px}
+.ev .d{flex:none;width:9px;height:9px;border-radius:50%;background:#F2B01E;margin-top:6px}
+.ev .d.new{background:#2ECC71}.ev .d.exp{background:#FF6B5F}.ev .d.open{background:#3B82F6}
+.ev .t{flex:1;font-size:13px;line-height:1.5}
+.ev .m{font-size:11px;color:var(--mut);margin-top:2px}
+.vbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:8px}
+.vres .nm{font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vres .sb{font-size:12.5px;color:var(--mut);margin-top:3px;line-height:1.6}
+.vres .ph{direction:ltr;text-align:right;font-size:14px;font-weight:800;letter-spacing:.8px;margin-top:6px;color:var(--navy)}
+.vres .r{display:flex;gap:6px;margin-top:10px}
+.vres .r button{flex:1}
+.badge{font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 8px}
+.badge.ok{background:#E6F7EC;color:#127A3C}.badge.no{background:#FDECEB;color:#B3261E}
+.rcd{direction:ltr;text-align:center;font-size:24px;font-weight:800;letter-spacing:5px;background:var(--navy);color:#fff;border-radius:14px;padding:12px;margin-top:10px}
+.ghost.danger{color:#B3261E;background:#FDECEB}
+.sub .r{flex-wrap:wrap}
+.sub .r button{flex:1 1 30%;white-space:nowrap;padding:9px 6px}
+
 </style></head><body>
 <div class="hero"><div class="row"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#F2B01E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></svg></div><div><h1>لوحة إدارة طلابي</h1><p>خاصة بصاحب التطبيق فقط</p></div></div><div class="ptitle" id="ptitle" style="display:none">الملخص</div><span id="st">بيتأكد من الاتصال بالسيرفر…</span></div>
 <div class="wrap">
@@ -72,6 +92,14 @@ a.lk b{display:block;font-size:14.5px}a.lk small{display:block;color:var(--mut);
 <div id="msg"></div>
 <div class="tab on" id="t-home">
 <div id="tiles"></div>
+<div class="sec2">المدرسين <span id="liveb" class="liveb">● بيتحدّث لوحده</span></div>
+<div id="ttiles" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"></div>
+<div class="sec2">آخر الأحداث</div><div id="feed"></div>
+<div class="sec2">تأكيد رقم مدرس</div>
+<div class="vbox"><div class="mut" style="font-size:12.5px">اكتب رقم الموبايل اللي المدرس سجّل بيه.</div>
+<input id="vph" type="tel" inputmode="numeric" dir="ltr" style="text-align:right;letter-spacing:1px;margin-top:8px" placeholder="01xxxxxxxxx">
+<button class="pri" style="margin-top:10px" data-act="vfind">دوّر على الرقم</button></div>
+<div id="vres"></div>
 <div class="sec2">الأقرب انتهاءً</div><div id="soon"></div>
 <button class="sec" onclick="loadAll()">تحديث من السيرفر</button>
 </div>
@@ -215,7 +243,7 @@ async function loadAll(){try{
   const [c,n,d]=await Promise.all([listAll('lic_codes'),listAll('admin_notes'),listAll('devices')]);
   const notes={};n.forEach(x=>{const id=x.name.split('/').pop();notes[id]={name:fv(x.fields,'name')||'',phone:fv(x.fields,'phone')||'',annual:fv(x.fields,'annual')===true}});
   DATA=c.map(x=>{const id=x.name.split('/').pop(),f=x.fields||{},nt=notes[id]||{};return{code:id,plan:fv(f,'plan')||'B',until:fv(f,'until')||'',used:fv(f,'used')===true,claimedAt:fv(f,'claimedAt')||'',createdAt:fv(f,'createdAt')||'',name:nt.name||'',phone:nt.phone||'',annual:nt.annual||false}}).sort((a,b)=>a.until<b.until?-1:a.until>b.until?1:0);
-  DATA.devCount=d.length;render()}catch(e){msg('فشل التحميل من السيرفر: '+((e&&e.message)||''),'err')}}
+  DATA.devCount=d.length;render();loadUsers()}catch(e){msg('فشل التحميل من السيرفر: '+((e&&e.message)||''),'err')}}
 function daysLeft(u){return Math.ceil((new Date(u+'T23:59:59')-Date.now())/86400000)}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function chip(r){const d=daysLeft(r.until);if(!r.used)return d<0?'<span class="chip c-end">كود منتهي</span>':'<span class="chip c-gray">لسه ما اتفعّلش</span>';return d<0?'<span class="chip c-end">خلص من '+(-d)+' يوم</span>':d<=7?'<span class="chip c-soon">باقي '+d+' يوم</span>':'<span class="chip c-ok">شغال · باقي '+d+' يوم</span>'}
@@ -227,11 +255,104 @@ function render(){
   const near=DATAV.filter(r=>r.used).slice(0,5);
   document.getElementById('soon').innerHTML=near.length?near.map(rowHtml).join(''):'<div class="mut2">مفيش اشتراكات مفعّلة لسه.</div>';
   document.getElementById('subs').innerHTML=(DATAV.length?DATAV.map(rowHtml).join(''):'<div class="mut2">مفيش أكواد لسه.</div>')+(H.length?'<div class="mut2">'+H.length+' كود مخفي · <a href="#" onclick="showHidden();return false">رجّعهم</a></div>':'')}
-function rowHtml(r){const c=esc(r.code),ini=esc((r.name||'؟').trim().charAt(0)||'؟');return '<div class="sub"><div class="av">'+ini+'</div><div class="sb"><div class="sn"><b>'+esc(r.name||'بدون اسم')+'</b>'+chip(r)+'</div><div class="sm">'+planName(r)+' · لحد <span dir="ltr">'+esc(r.until)+'</span>'+(r.phone?' · <span dir="ltr">'+esc(r.phone)+'</span>':'')+'</div><div class="sc" dir="ltr">'+c+'</div><div class="r"><button class="ghost" onclick="renewWa(\''+c+'\')">ابعت تجديد</button><button class="ghost" onclick="editNote(\''+c+'\')">اسم / رقم</button><button class="ghost" onclick="hideRec(\''+c+'\')">إخفاء</button></div></div></div>'}
+function rowHtml(r){const c=esc(r.code),ini=esc((r.name||'؟').trim().charAt(0)||'؟');return '<div class="sub"><div class="av">'+ini+'</div><div class="sb"><div class="sn"><b>'+esc(r.name||'بدون اسم')+'</b>'+chip(r)+'</div><div class="sm">'+planName(r)+' · لحد <span dir="ltr">'+esc(r.until)+'</span>'+(r.phone?' · <span dir="ltr">'+esc(r.phone)+'</span>':'')+'</div><div class="sc" dir="ltr">'+c+'</div><div class="r"><button class="ghost" onclick="renewWa(\''+c+'\')">ابعت تجديد</button><button class="ghost" onclick="editNote(\''+c+'\')">اسم / رقم</button><button class="ghost" onclick="hideRec(\''+c+'\')">إخفاء</button><button class="ghost danger" data-act="del" data-code="'+c+'">حذف</button></div></div></div>'}
 function renewWa(c){const r=DATA.find(x=>x.code===c);if(!r)return;const d=daysLeft(r.until),p=PRICES[r.plan][r.annual?1:0];
   waTo(r.phone,'أهلاً'+(r.name?' '+r.name:'')+'، اشتراكك في طلابي ('+planName(r)+') '+(d<0?'خلص بتاريخ ':'بينتهي بتاريخ ')+r.until+'.\nللتجديد: '+p+' جنيه، وبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهتستلم كود جديد.')}
 async function editNote(c){const r=DATA.find(x=>x.code===c);if(!r)return;const nm=prompt('اسم العميل',r.name);if(nm===null)return;const ph=prompt('رقم واتساب العميل',r.phone);if(ph===null)return;
   try{const tok=await tokenNow();const x=await fetch(B+'admin_notes/'+c+'?key='+K,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:{name:{stringValue:nm.trim()},phone:{stringValue:ph.replace(/[^0-9]/g,'')},annual:{booleanValue:!!r.annual}}})});if(!x.ok)throw new Error('HTTP '+x.status);msg('اتحفظ ✓','ok');loadAll()}catch(e){msg('فشل الحفظ: '+((e&&e.message)||''),'err')}}
 function setUntil(){const d=new Date();if(document.getElementById('plan').value.length>1)d.setFullYear(d.getFullYear()+1);else d.setDate(d.getDate()+30);document.getElementById('until').value=ymd(d);showPay()}
 (function(){document.getElementById('paym').value=localStorage.getItem('genpay')||'';pickPlan('B');document.getElementById('em').value=localStorage.getItem('genemail')||'';ping()})();
-</script><script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('admin-sw.js',{scope:'./gen.html'}).catch(function(){})})}</script></body></html>
+</script><script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('admin-sw.js',{scope:'./gen.html'}).catch(function(){})})}/* ===== v9.7: متابعة لحظية + تأكيد رقم + حذف كود ===== */
+let USERS=[],VLAST=0,VTIMER=null;
+function ago(t){const ms=Date.now()-t;if(!isFinite(ms)||ms<0)return '—';const m=Math.floor(ms/60000);if(m<1)return 'دلوقتي';if(m<60)return 'قبل '+ar(m)+' دقيقة';const h=Math.floor(m/60);if(h<24)return 'قبل '+ar(h)+' ساعة';const d=Math.floor(h/24);return 'قبل '+ar(d)+' يوم'}
+function tsMs(v){const t=Date.parse(v||'');return isFinite(t)?t:0}
+function ar(n){return String(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d])}
+async function loadUsers(){
+  try{
+    const tok=await tokenNow();
+    const body={structuredQuery:{from:[{collectionId:'users'}],select:{fields:[{fieldPath:'name'},{fieldPath:'subject'},{fieldPath:'phone'},{fieldPath:'verified'},{fieldPath:'createdAt'},{fieldPath:'lastSeen'}]},limit:300}};
+    const r=await fetch('https://firestore.googleapis.com/v1/projects/talabi-app-49ab7/databases/(default)/documents:runQuery?key='+K,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(body)});
+    const j=await r.json();
+    if(!r.ok){msg('تعذّر تحميل حسابات المدرسين: '+((j.error&&j.error.message)||r.status),'err');return}
+    USERS=(j||[]).filter(x=>x.document).map(x=>{const f=x.document.fields||{};return{uid:x.document.name.split('/').pop(),name:fv(f,'name')||'',subject:fv(f,'subject')||'',phone:fv(f,'phone')||'',verified:fv(f,'verified')===true,createdAt:tsMs(fv(f,'createdAt')),lastSeen:tsMs(fv(f,'lastSeen'))}});
+    VLAST=Date.now();renderUsers();
+  }catch(e){msg('تعذّر تحميل حسابات المدرسين','err')}
+}
+function renderUsers(){
+  const box=document.getElementById('ttiles');if(!box)return;
+  const day=86400000,t0=new Date();t0.setHours(0,0,0,0);
+  const n=USERS.length,v=USERS.filter(u=>u.verified).length,uv=n-v,op=USERS.filter(u=>u.lastSeen>=t0.getTime()).length;
+  box.innerHTML=[[n,'مدرس مسجّل','b'],[v,'رقم متأكد','g'],[uv,'محتاج تأكيد','o'],[op,'فتحوا النهاردة','p']].map(t=>'<div class="tile t-'+t[2]+'"><b>'+ar(t[0])+'</b><span>'+t[1]+'</span></div>').join('');
+  const lb=document.getElementById('liveb');
+  if(lb&&VLAST)lb.textContent='● بيتحدّث لوحده · '+new Date(VLAST).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+  const f=document.getElementById('feed');if(!f)return;
+  const ev=[];
+  USERS.forEach(u=>{if(u.createdAt)ev.push({t:u.createdAt,k:'new',x:'<b>'+esc(u.name||'مدرس جديد')+'</b> سجّل حساب جديد'+(u.subject?' · '+esc(u.subject):'')});if(u.lastSeen)ev.push({t:u.lastSeen,k:'open',x:'<b>'+esc(u.name||'مدرس')+'</b> فتح التطبيق'})});
+  DATA.filter(r=>r.used).forEach(r=>{const d=daysLeft(r.until);if(d>=0&&d<=7)ev.push({t:Date.now()-d*day,k:'exp',x:'اشتراك <b>'+esc(r.name||'مدرس')+'</b> '+(d===0?'بيخلص النهاردة':'بيخلص بعد '+ar(d)+' يوم')})});
+  ev.sort((a,b)=>b.t-a.t);
+  f.innerHTML=ev.slice(0,6).map(e=>'<div class="ev"><span class="d '+e.k+'"></span><div class="t">'+e.x+'<div class="m">'+ago(e.t)+'</div></div></div>').join('')||'<div class="mut" style="margin-top:8px">لسه مفيش أحداث.</div>';
+}
+function normPh(p){let d=String(p||'').replace(/[^0-9]/g,'');if(d.indexOf('0020')===0)d=d.slice(4);if(d.indexOf('20')===0&&d.length>10)d=d.slice(2);if(d.charAt(0)==='0')return d;if(d.length===10)return '0'+d;return d}
+async function vfind(){
+  const el=document.getElementById('vph'),box=document.getElementById('vres');if(!box)return;
+  const ph=normPh(el&&el.value);if(ph.length<8){msg('اكتب رقم موبايل صح','err');return}
+  box.innerHTML='<div class="mut" style="margin-top:10px">بيدوّر…</div>';
+  try{
+    const tok=await tokenNow();
+    const body={structuredQuery:{from:[{collectionId:'users'}],where:{fieldFilter:{field:{fieldPath:'phone'},op:'EQUAL',value:{stringValue:ph}}},limit:3}};
+    const r=await fetch('https://firestore.googleapis.com/v1/projects/talabi-app-49ab7/databases/(default)/documents:runQuery?key='+K,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(body)});
+    const j=await r.json();
+    if(!r.ok){box.innerHTML='';msg('تعذّر البحث: '+((j.error&&j.error.message)||r.status),'err');return}
+    const hit=(j||[]).find(x=>x.document);
+    if(!hit){box.innerHTML='<div class="ev"><span class="d exp"></span><div class="t">مفيش حساب بالرقم ده.<div class="m">اتأكد إن الرقم اللي المدرس سجّل بيه هو نفسه</div></div></div>';return}
+    const f=hit.document.fields||{},uid=hit.document.name.split('/').pop();
+    const nm=fv(f,'name')||'بدون اسم',sb=fv(f,'subject')||'',vf=fv(f,'verified')===true,cr=tsMs(fv(f,'createdAt')),ls=tsMs(fv(f,'lastSeen'));
+    box.innerHTML='<div class="vbox vres"><div class="nm"><span>'+esc(nm)+'</span><span class="badge '+(vf?'ok':'no')+'">'+(vf?'متأكد':'مش متأكد')+'</span></div><div class="sb">'+esc(sb||'من غير مادة')+'</div><div class="ph">'+esc(ph)+'</div><div class="sb">سجّل: '+(cr?new Date(cr).toLocaleDateString('ar-EG'):'—')+' · آخر ظهور: '+(ls?ago(ls):'—')+'</div><div class="r"><button class="pri" style="margin-top:0" data-act="vok" data-uid="'+uid+'"'+(vf?' disabled':'')+'>'+(vf?'الرقم متأكد':'تأكيد الرقم')+'</button><button class="sec" style="margin-top:0" data-act="vrst" data-uid="'+uid+'" data-nm="'+esc(nm)+'">تصفير الباسورد</button></div></div>';
+  }catch(e){box.innerHTML='';msg('تعذّر البحث','err')}
+}
+async function vok(uid){
+  try{
+    const tok=await tokenNow();
+    const r=await fetch(B+'users/'+uid+'?key='+K+'&updateMask.fieldPaths=verified',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:{verified:{booleanValue:true}}})});
+    if(!r.ok){const j=await r.json().catch(()=>({}));msg('التأكيد فشل: '+((j.error&&j.error.message)||r.status),'err');return}
+    msg('اتأكد الرقم','ok');await loadUsers();vfind();
+  }catch(e){msg('التأكيد فشل','err')}
+}
+async function vrst(uid,nm){
+  const code=rnd(4)+'-'+rnd(4);
+  try{
+    const tok=await tokenNow();
+    const r=await fetch(B+'users/'+uid+'?key='+K+'&updateMask.fieldPaths=reset',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:{reset:{stringValue:code}}})});
+    if(!r.ok){const j=await r.json().catch(()=>({}));msg('التصفير فشل: '+((j.error&&j.error.message)||r.status),'err');return}
+    document.getElementById('vres').insertAdjacentHTML('beforeend','<div class="vbox"><div class="mut" style="font-size:12.5px">كود تصفير لـ'+esc(nm)+' · صالح مرة واحدة · بيشتغل أول مزامنة وهو على النت.</div><div class="rcd">'+code+'</div><div class="r"><button class="sec" data-act="vcopy" data-code="'+code+'">انسخ الكود</button></div></div>');
+  }catch(e){msg('التصفير فشل','err')}
+}
+function vcopy(code){copy(code);msg('اتنسخ','ok')}
+async function delCode(c){
+  const r=DATA.find(x=>x.code===c);if(!r)return;
+  const warn=r.used?'الكود ده اتستخدم عند '+(r.name||'مدرس')+'. حذفه هيوقف اشتراكه عند أول مزامنة وهو على النت. متأكد؟':'الكود ده لسه ما اتفعّلش. حذفه هيمنع تفعيله خلاص. متأكد؟';
+  if(!confirm(warn))return;
+  try{
+    const tok=await tokenNow();
+    const x=await fetch(B+'lic_codes/'+encodeURIComponent(c)+'?key='+K,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});
+    if(!x.ok){const j=await x.json().catch(()=>({}));msg('الحذف فشل: '+((j.error&&j.error.message)||x.status),'err');return}
+    DATA=DATA.filter(z=>z.code!==c);render();msg('اتحذف الكود','ok');
+  }catch(e){msg('الحذف فشل','err')}
+}
+document.addEventListener('click',function(e){
+  const b=e.target.closest?e.target.closest('[data-act]'):null;if(!b)return;
+  const a=b.getAttribute('data-act');
+  if(a==='vfind'){vfind();return}
+  if(a==='vok'){vok(b.getAttribute('data-uid'));return}
+  if(a==='vrst'){vrst(b.getAttribute('data-uid'),b.getAttribute('data-nm')||'');return}
+  if(a==='vcopy'){vcopy(b.getAttribute('data-code')||'');return}
+  if(a==='del'){delCode(b.getAttribute('data-code')||'');return}
+});
+function vboot(){
+  if(VTIMER)clearInterval(VTIMER);
+  VTIMER=setInterval(function(){if(document.visibilityState==='visible')loadUsers()},45000);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')loadUsers()});
+}
+try{vboot()}catch(e){}
+
+</script></body></html>
