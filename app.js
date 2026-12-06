@@ -62,6 +62,7 @@ function selDoDel(){
     (S.hw||[]).forEach(function(x){if(x.sub)delete x.sub[id]});
     S.pays=S.pays.filter(function(p){return p.sid!==id});
     S.charges=S.charges.filter(function(c){return c.sid!==id});
+    if(!S.del)S.del={students:{},groups:{}};S.del.students[id]=new Date().toISOString();
   });
   log('stu','حذف '+c0+' طالب',null);
   SEL={on:false,gid:'',ids:[]};closeM();save();render();toast('اتمسح '+c0+' طالب');
@@ -91,10 +92,10 @@ const shift=(m,k)=>{const[y,o]=m.split('-').map(Number);return ym(new Date(y,o-1
 const mlabel=m=>ML[+m.slice(5)-1]+' '+m.slice(0,4);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-let S={groups:[],students:[],pay:{},pays:[],charges:[],exams:{},att:{},off:[],moves:[],log:[],hw:[],month:ym(new Date()),tab:'home',closed:{}};
+let S={groups:[],students:[],pay:{},pays:[],charges:[],exams:{},att:{},off:[],moves:[],log:[],hw:[],del:{students:{},groups:{}},month:ym(new Date()),tab:'home',closed:{}};
 function migratePay(d){const pays=Array.isArray(d.pays)?d.pays.slice():[];if(!Array.isArray(d.pays)){Object.entries(d.pay||{}).forEach(([sid,mm])=>Object.entries(mm||{}).forEach(([m,v])=>{const a=Number(v)||0;if(a>0)pays.push({id:uid(),sid,m,a,d:m+'-01',t:'دفعة مسجلة قبل التحديث'})}))}return pays}
-function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);S.groups=d.groups||[];S.students=d.students||[];S.pay=d.pay||{};S.exams=d.exams||{};S.att=d.att||{};S.off=d.off||[];S.log=d.log||[];S.hw=d.hw||[];S.pays=migratePay(d);S.charges=Array.isArray(d.charges)?d.charges:[];S.moves=Array.isArray(d.moves)?d.moves:[]}}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw}))}catch(e){}cloudTouch()}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);S.groups=d.groups||[];S.students=d.students||[];S.pay=d.pay||{};S.exams=d.exams||{};S.att=d.att||{};S.off=d.off||[];S.log=d.log||[];S.hw=d.hw||[];S.pays=migratePay(d);S.charges=Array.isArray(d.charges)?d.charges:[];S.moves=Array.isArray(d.moves)?d.moves:[];S.del=(d&&d.del)||{students:{},groups:{}}}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({del:S.del||{students:{},groups:{}},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw}))}catch(e){}cloudTouch()}
 
 const G=id=>S.groups.find(g=>g.id===id);
 const fee=s=>Number(s.fee||(G(s.gid)||{}).fee||0);
@@ -282,8 +283,10 @@ function del(b,k,id){
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='اضغط تاني للتأكيد';return}
   if(k==='e'){const[a,d]=id.split('|');S.exams[a]=(S.exams[a]||[]).filter(e=>e.d!==d);if(!S.exams[a].length)delete S.exams[a];save();evalModal(a);render();return}
   if(k==='g'){if(inG(G(id)).length){const e=$('#gerr');if(e)e.textContent='انقل الطلاب لمجموعة تانية أو احذفهم الأول.';b.textContent='حذف المجموعة';delete b.dataset.sure;return}
-    S.groups=S.groups.filter(g=>g.id!==id);S.hw=S.hw.filter(x=>x.gid!==id)}
-  else{S.students=S.students.filter(s=>s.id!==id);delete S.pay[id];delete S.exams[id];Object.values(S.att).forEach(m=>delete m[id]);S.hw.forEach(x=>{if(x.sub)delete x.sub[id]})}
+    S.groups=S.groups.filter(g=>g.id!==id);S.hw=S.hw.filter(x=>x.gid!==id);if(!S.del)S.del={students:{},groups:{}};S.del.groups[id]=new Date().toISOString()}
+  else{S.students=S.students.filter(s=>s.id!==id);delete S.pay[id];delete S.exams[id];Object.values(S.att).forEach(m=>delete m[id]);S.hw.forEach(x=>{if(x.sub)delete x.sub[id]});
+    if(!S.del)S.del={students:{},groups:{}};S.del.students[id]=new Date().toISOString();
+    S.pays=(S.pays||[]).filter(p=>p.sid!==id);S.charges=(S.charges||[]).filter(c=>c.sid!==id)}
   save();closeM();render();
 }
 
@@ -628,7 +631,7 @@ function lockHTML(){return M.pin?`<b>قفل التطبيق: مفعّل</b><p cla
 
 /* backup */
 const DAY=864e5;
-function snapshot(){return{app:'talabi',version:4,exportedAt:new Date().toISOString(),groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw,settings:{lastBackup:M.lastBackup||0}}}
+function snapshot(){return{app:'talabi',version:4,exportedAt:new Date().toISOString(),del:S.del||{students:{},groups:{}},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw,settings:{lastBackup:M.lastBackup||0}}}
 function bkAge(){return M.lastBackup?Math.floor((Date.now()-M.lastBackup)/DAY):null}
 const dayWord=d=>d===1?'يوم':d===2?'يومين':d<=10?d+' أيام':d+' يوم';
 function bkStale(){if(!S.groups.length&&!S.students.length)return'';const a=bkAge();if(a!==null&&a<=7)return'';return a===null?'لسه ماخدتش نسخة احتياطية من بياناتك.':'آخر نسخة احتياطية من '+dayWord(a)+'.'}
@@ -1054,6 +1057,10 @@ function snapWeight(d){if(!d)return 0;const n=a=>Array.isArray(a)?a.length:0;
 function mergeById(a,b){const out=[],seen={};[].concat(a||[],b||[]).forEach(x=>{if(!x||!x.id||seen[x.id])return;seen[x.id]=1;out.push(x)});return out}
 function mergeSnap(local,cloud){
   const L=local||{},K=cloud||{};
+  /* v9.9: الحذف بيسيب علامة (del) محفوظة على الجهاز وفي السحابة — أي دمج أو سحب بيحترمها فمش بيرجّع المحذوف */
+  const dl={students:{},groups:{}};
+  [K.del||{},L.del||{}].forEach(function(src){['students','groups'].forEach(function(k){Object.entries((src&&src[k])||{}).forEach(function(en){const id=en[0],ts=en[1];if(!dl[k][id]||String(ts)>String(dl[k][id]))dl[k][id]=ts})})});
+  const gone=function(id){return !!(dl.students[id]||dl.groups[id])};
   const ex={},exKeys=new Set([...Object.keys(L.exams||{}),...Object.keys(K.exams||{})]);
   exKeys.forEach(sid=>{const m={};(K.exams&&K.exams[sid]||[]).forEach(e=>{if(e&&e.d)m[e.d]=e});(L.exams&&L.exams[sid]||[]).forEach(e=>{if(e&&e.d)m[e.d]=e});
     const arr=Object.values(m).sort((x,y)=>x.d<y.d?-1:1);if(arr.length)ex[sid]=arr});
@@ -1064,10 +1071,14 @@ function mergeSnap(local,cloud){
   (L.hw||[]).forEach(h=>{if(!h||!h.id)return;const b=hwm[h.id]||{};hwm[h.id]=Object.assign({},b,h,{sub:Object.assign({},b.sub||{},h.sub||{})})});
   const logm={};[].concat(K.log||[],L.log||[]).forEach(x=>{if(x)logm[(x.k||'')+'|'+(x.key||'')+'|'+(x.w||'')]=x});
   const pay={};[K.pay||{},L.pay||{}].forEach(src=>Object.entries(src).forEach(([sid,mm])=>Object.entries(mm||{}).forEach(([mo,v])=>{pay[sid]=pay[sid]||{};pay[sid][mo]=Math.max(Number(pay[sid][mo]||0),Number(v)||0)})));
-  return {app:'talabi',version:4,exportedAt:new Date().toISOString(),
-    groups:mergeById(L.groups,K.groups),students:mergeById(L.students,K.students),pays:mergeById(L.pays,K.pays),
-    charges:mergeById(L.charges,K.charges),moves:mergeById(L.moves,K.moves),exams:ex,att:att,
-    off:Object.values(offm),hw:Object.values(hwm),log:Object.values(logm).sort((a,b)=>String(a.w||0)<String(b.w||0)?1:-1),pay:pay};
+  const att2={};Object.entries(att).forEach(function(en){const dt=en[0],m=en[1],o={};Object.entries(m||{}).forEach(function(e2){if(!gone(e2[0]))o[e2[0]]=e2[1]});if(Object.keys(o).length)att2[dt]=o});
+  const ex2={};Object.entries(ex).forEach(function(en){if(!gone(en[0]))ex2[en[0]]=en[1]});
+  const pay2={};Object.entries(pay).forEach(function(en){if(!gone(en[0]))pay2[en[0]]=en[1]});
+  const hw2=Object.values(hwm).map(function(h){if(h&&h.sub){Object.keys(h.sub).forEach(function(sid){if(gone(sid))delete h.sub[sid]})}return h}).filter(function(h){return !(h&&dl.groups[h.gid])});
+  return {app:'talabi',version:4,exportedAt:new Date().toISOString(),del:dl,
+    groups:mergeById(L.groups,K.groups).filter(function(g){return !dl.groups[g.id]}),students:mergeById(L.students,K.students).filter(function(s){return !dl.students[s.id]&&!dl.groups[s.gid]}),pays:mergeById(L.pays,K.pays).filter(function(p){return !gone(p.sid)}),
+    charges:mergeById(L.charges,K.charges).filter(function(c){return !gone(c.sid)}),moves:mergeById(L.moves,K.moves),exams:ex2,att:att2,
+    off:Object.values(offm).filter(function(o){return !gone(o.sid)}),hw:hw2,log:Object.values(logm).sort((a,b)=>String(a.w||0)<String(b.w||0)?1:-1),pay:pay2};
 }
 function applyMerged(d){cMuteTouch=true;try{applySnap(d)}finally{cMuteTouch=false}}
 function cloudAllowed(){try{if(!licOk())return trialLeft()>0;if(M.lic.plan==='P')return true;let x={};try{x=JSON.parse(localStorage.getItem('talabi-x9-v1')||'{}')||{}}catch(e){}if(!x.cg){if(!(C.idToken||C.email))return false;x.cg=Date.now()+7*864e5;try{localStorage.setItem('talabi-x9-v1',JSON.stringify(x))}catch(e){}}return Date.now()<x.cg}catch(e){return true}}
@@ -1090,7 +1101,7 @@ async function cloudSync(quiet){
     if(S.tab==='s')render();
   }catch(e){C.pending=true;saveC();if(!quiet)toast(fbErr(e.message))}finally{cBusy=false}}
 window.addEventListener('online',()=>{if(fbOn()&&C.idToken)cloudSync(true)});
-function applySnap(d){S.groups=d.groups||[];S.students=d.students||[];S.pay=d.pay||{};S.pays=migratePay(d);S.charges=Array.isArray(d.charges)?d.charges:[];S.moves=Array.isArray(d.moves)?d.moves:[];S.exams=d.exams||{};S.att=d.att||{};S.off=d.off||[];S.log=d.log||[];S.hw=d.hw||[];save();render()}
+function applySnap(d){S.del=(d&&d.del)||{students:{},groups:{}};S.groups=d.groups||[];S.students=d.students||[];S.pay=d.pay||{};S.pays=migratePay(d);S.charges=Array.isArray(d.charges)?d.charges:[];S.moves=Array.isArray(d.moves)?d.moves:[];S.exams=d.exams||{};S.att=d.att||{};S.off=d.off||[];S.log=d.log||[];S.hw=d.hw||[];save();render()}
 function fbMsg(t){const m=document.getElementById('fbm');if(m)m.textContent=t}
 async function cloudSignUp(b){const e=(document.getElementById('fbE').value||'').trim(),p=document.getElementById('fbP').value||'';
   if(!e||!p)return fbMsg('اكتب الإيميل وكلمة السر.');b.disabled=true;fbMsg('بنجهز الحساب...');
