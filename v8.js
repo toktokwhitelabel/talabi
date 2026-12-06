@@ -585,4 +585,258 @@ window.v8PortalToggle=v8PortalToggle;
 try{render()}catch(e){}
 try{if(S.tab==='p')render()}catch(e){}
 setTimeout(function(){try{v8syncAll(true)}catch(e){}},6000);
+
+/* ================= طلابي v8 — المرحلة ٣: حسابات المساعدين =================
+   المدرس بيعمل كود دعوة (staff_inv/{code}) → المساعد بيدخله على موبايعه
+   → بيتعمل staff/{uid} فيه owner + perms → المساعد بيقرا ويكتب في users/{owner} بس
+   ========================================================================= */
+var STKEY='talabi-staff-v1';
+var ST={owner:'',name:'',perms:{}};      /* الجهاز ده مساعد لمين */
+var STLIST=[];                            /* مساعدين المدرس (view صاحب الحساب) */
+var STINV=[];                             /* أكواد الدعوة اللي عملها المدرس */
+var FSROOT='https://firestore.googleapis.com/v1/projects/talabi-app-49ab7/databases/(default)/';
+var FSB=FSROOT+'documents/';
+var FSRQ=FSROOT+'documents:runQuery';
+var PERMK=[['edit','تعديل عام (حضور + مدفوعات + درجات)'],['att','تسجيل الحضور'],['pay','المدفوعات'],['grades','الدرجات'],
+           ['students','إضافة/تعديل الطلاب'],['exams','الامتحانات'],['portal','بوابة ولي الأمر'],['money','المصروفات']];
+
+function stLoad(){try{var d=JSON.parse(localStorage.getItem(STKEY)||'{}');ST.owner=d.owner||'';ST.name=d.name||'';ST.perms=d.perms||{};STINV=Array.isArray(d.inv)?d.inv:[]}catch(e){ST={owner:'',name:'',perms:{}};STINV=[]}}
+function stSave(){try{localStorage.setItem(STKEY,JSON.stringify({owner:ST.owner,name:ST.name,perms:ST.perms,inv:STINV}))}catch(e){}}
+function stIsAsst(){return !!ST.owner}
+function stCan(k){if(!stIsAsst())return true;return ST.perms&&ST.perms[k]===true}
+function stPermTxt(p){var o=[];PERMK.forEach(function(x){if(p&&p[x[0]])o.push(x[1].split(' ')[0])});return o.length?o.join(' + '):'قراءة بس'}
+
+/* ---------- HTTP على Firestore ---------- */
+function stV(v){
+  if(v===true||v===false)return{booleanValue:v};
+  if(typeof v==='number')return{integerValue:String(Math.round(v))};
+  if(v&&v.__ts)return{timestampValue:v.__ts};
+  if(v&&typeof v==='object')return{mapValue:{fields:stFields(v)}};
+  return{stringValue:String(v==null?'':v)};
+}
+function stFields(o){var f={};Object.keys(o||{}).forEach(function(k){f[k]=stV(o[k])});return f}
+function stDec(f){
+  var o={};Object.keys(f||{}).forEach(function(k){var v=f[k];
+    if(!v)return;
+    if('stringValue' in v)o[k]=v.stringValue;
+    else if('booleanValue' in v)o[k]=v.booleanValue;
+    else if('integerValue' in v)o[k]=Number(v.integerValue);
+    else if('doubleValue' in v)o[k]=Number(v.doubleValue);
+    else if('timestampValue' in v)o[k]=v.timestampValue;
+    else if('mapValue' in v)o[k]=stDec(v.mapValue.fields||{});
+    else if('arrayValue' in v)o[k]=(v.arrayValue.values||[]).map(function(x){return stDec({x:x}).x});
+  });return o;
+}
+async function stFetch(path,opt){
+  opt=opt||{};
+  var h={'Content-Type':'application/json'};
+  try{var t=await fbToken();if(t)h.Authorization='Bearer '+t}catch(e){}
+  var u=(opt.raw?path:FSB+path);
+  u+=(u.indexOf('?')>=0?'&':'?')+'key='+FB.apiKey;
+  var r=await fetch(u,{method:opt.method||'GET',headers:h,body:opt.body});
+  var j=await r.json().catch(function(){return{}});
+  if(r.status===404)return null;
+  if(!r.ok){
+    var msg=(j.error&&j.error.message)||('HTTP '+r.status);
+    if(/PERMISSION_DENIED|Missing or insufficient/.test(msg))msg='مرفوض من قواعد الصلاحيات';
+    throw new Error(msg);
+  }
+  return j;
+}
+async function stQuery(coll,field,val){
+  var body={structuredQuery:{from:[{collectionId:coll}],where:{fieldFilter:{field:{fieldPath:field},op:'EQUAL',value:{stringValue:val}}}}};
+  var j=await stFetch(FSRQ,{raw:true,method:'POST',body:JSON.stringify(body)});
+  var out=[];(Array.isArray(j)?j:[]).forEach(function(x){if(x&&x.document){var id=x.document.name.split('/').pop();out.push(Object.assign({id:id},stDec(x.document.fields)))}});
+  return out;
+}
+
+/* ---------- صاحب الحساب: أكواد الدعوة ---------- */
+function stCode(){var s='',A='abcdefghjkmnpqrstuvwxyz23456789',r=new Uint8Array(8);try{crypto.getRandomValues(r)}catch(e){for(var i=0;i<8;i++)r[i]=Math.floor(Math.random()*256)}for(var j=0;j<8;j++)s+=A[r[j]%A.length];return s}
+async function stNewInvite(name,perms){
+  if(!C.uid)throw new Error('لازم تكون مسجل دخول');
+  var code=stCode();
+  await stFetch('staff_inv?documentId='+encodeURIComponent(code),{method:'POST',body:JSON.stringify({fields:stFields({owner:C.uid,name:name,perms:perms,at:{__ts:new Date().toISOString()},used:false})})});
+  STINV.push({code:code,name:name,perms:perms,at:Date.now()});stSave();
+  return code;
+}
+async function stToggle(id){
+  try{
+    var cur=STLIST.filter(function(x){return x.id===id})[0];
+    await stFetch('staff/'+encodeURIComponent(id)+'?updateMask.fieldPaths=active',{method:'PATCH',body:JSON.stringify({fields:stFields({active:!cur.active})})});
+    toast(cur.active?'اتوقف':'اتفعّل');v8staffOpen();
+  }catch(e){toast('مش اتعمل: '+e.message)}
+}
+async function stRemove(id){
+  try{await stFetch('staff/'+encodeURIComponent(id),{method:'DELETE'});toast('اتمسح');v8staffOpen()}
+  catch(e){toast('مش اتمسح: '+e.message)}
+}
+
+/* ---------- المساعد: الدخول بكود ---------- */
+async function stJoin(code){
+  code=String(code||'').trim().toLowerCase();
+  if(code.length<6)throw new Error('اكتب الكود كامل');
+  if(!C.uid)throw new Error('لازم تسجيل دخول');
+  var inv=await stFetch('staff_inv/'+encodeURIComponent(code));
+  if(!inv)throw new Error('الكود غلط');
+  var d=stDec(inv.fields);
+  if(d.used)throw new Error('الكود ده اتستخدم قبل كده');
+  await stFetch('staff?documentId='+encodeURIComponent(C.uid),{method:'POST',body:JSON.stringify({fields:stFields({owner:d.owner,name:d.name||'',perms:d.perms||{},active:true,at:{__ts:new Date().toISOString()},inv:code})})});
+  await stFetch('staff_inv/'+encodeURIComponent(code)+'?updateMask.fieldPaths=used&updateMask.fieldPaths=claimedBy',{method:'PATCH',body:JSON.stringify({fields:stFields({used:true,claimedBy:C.uid})})});
+  ST.owner=d.owner;ST.name=d.name||'';ST.perms=d.perms||{};stSave();
+  stPatchSync();
+  return d;
+}
+function stLeave(){ST.owner='';ST.name='';ST.perms={};stSave();location.reload()}
+
+/* ---------- تحويل المزامنة لمستند المدرس ---------- */
+function stPatchSync(){
+  if(!stIsAsst())return;
+  var doc=FSB+'users/'+encodeURIComponent(ST.owner);
+  window.fbPull=async function(){
+    var t=await fbToken();
+    var r=await fetch(doc,{headers:{Authorization:'Bearer '+t}});
+    if(r.status===404)return null;
+    var j=await r.json().catch(function(){return{}});
+    if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+    var v=j.fields&&j.fields.data&&j.fields.data.stringValue;
+    return v?JSON.parse(v):null;
+  };
+  window.fbPush=async function(payload){
+    var t=await fbToken(),now=new Date().toISOString();
+    var body={fields:{data:{stringValue:JSON.stringify(payload||snapshot())},updatedAt:{timestampValue:now},email:{stringValue:''}}};
+    var r=await fetch(doc+'?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=email',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
+    if(!r.ok){var j=await r.json().catch(function(){return{}});throw new Error((j.error&&j.error.message)||('HTTP '+r.status))}
+    C.last=Date.now();C.pending=false;saveC();
+  };
+}
+
+/* ---------- واجهة: كارت في الإعدادات ---------- */
+function v8staffCard(){
+  if(stIsAsst()){
+    return '<section class="card" style="padding:14px;margin-top:8px">'
+      +'<b style="display:block;font-size:16px">انت داخل كمساعد</b>'
+      +'<p class="mut" style="margin:6px 0 10px">مساعد عند: '+(ST.name?esc(ST.name):'مدرس')+' — صلاحياتك: '+esc(stPermTxt(ST.perms))+'</p>'
+      +'<button class="sec" style="width:100%" onclick="v8staffLeaveAsk()">خروج من وضع المساعد</button></section>';
+  }
+  return '<section class="card" style="padding:14px;margin-top:8px">'
+    +'<b style="display:block;font-size:16px">👥 المساعدين</b>'
+    +'<p class="mut" style="margin:6px 0 10px">ضيف مساعد بحساب محدود: يشوف بياناتك انت بس، وتحدد هو يعمل إيه.</p>'
+    +'<button class="pri" style="width:100%" onclick="v8staffOpen()">إدارة المساعدين</button>'
+    +'<button class="sec" style="width:100%;margin-top:6px" onclick="v8staffJoinAsk()">عندي كود دعوة (أنا مساعد)</button></section>';
+}
+function v8staffLeaveAsk(){
+  openM('<h3>خروج من وضع المساعد؟</h3><p class="mut">هترجع لحسابك انت، وبيانات المدرس هتتشال من الجهاز.</p>'
+    +'<button class="pri" style="width:100%" onclick="stLeave()">أيوه اخرج</button>'
+    +'<button class="sec" style="width:100%;margin-top:6px" onclick="closeM()">إلغاء</button>');
+}
+function v8staffOpen(){
+  openM('<h3>المساعدين</h3><p class="mut">بنجيب القائمة...</p>');
+  stQuery('staff','owner',C.uid).then(function(list){
+    STLIST=list;
+    var h='<h3>المساعدين ('+list.length+')</h3>';
+    if(!list.length)h+='<p class="mut">مفيش مساعدين لسه.</p>';
+    list.forEach(function(a,i){
+      h+='<div class="card" style="padding:12px;margin-top:8px">'
+        +'<b>'+esc(a.name||'بدون اسم')+'</b>'
+        +'<div class="mut" style="font-size:13px;margin-top:4px">'+esc(stPermTxt(a.perms))+(a.active?' · شغال':' · موقوف')+'</div>'
+        +'<div style="display:flex;gap:6px;margin-top:8px">'
+        +'<button class="sec" style="flex:1" onclick="stToggle(STLIST['+i+'].id)">'+(a.active?'إيقاف':'تشغيل')+'</button>'
+        +'<button class="sec" style="flex:1" onclick="stRemove(STLIST['+i+'].id)">مسح</button></div></div>';
+    });
+    h+='<button class="pri" style="width:100%;margin-top:12px" onclick="v8staffAdd()">مساعد جديد</button>';
+    h+='<button class="sec" style="width:100%;margin-top:6px" onclick="closeM()">إغلاق</button>';
+    openM(h);
+  }).catch(function(e){openM('<h3>المساعدين</h3><p class="mut">'+esc(e.message)+'</p><button class="sec" style="width:100%" onclick="closeM()">إغلاق</button>')});
+}
+function v8staffAdd(){
+  var h='<h3>مساعد جديد</h3><label class="mut">اسم المساعد</label>'
+    +'<input id="stN" placeholder="مثال: أحمد" maxlength="40" style="width:100%">'
+    +'<div style="margin-top:10px">';
+  PERMK.forEach(function(p,i){
+    h+='<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" id="stP'+i+'"'+(i===0?' checked':'')+'> <span>'+p[1]+'</span></label>';
+  });
+  h+='</div><button class="pri" style="width:100%;margin-top:10px" onclick="v8staffMake()">اعمل كود الدعوة</button>'
+    +'<button class="sec" style="width:100%;margin-top:6px" onclick="v8staffOpen()">رجوع</button>';
+  openM(h);
+}
+async function v8staffMake(){
+  var name=(document.getElementById('stN').value||'').trim();
+  if(!name){toast('اكتب اسم المساعد');return}
+  var perms={};
+  PERMK.forEach(function(p,i){if(document.getElementById('stP'+i).checked)perms[p[0]]=true});
+  if(!Object.keys(perms).length){toast('اختار صلاحية واحدة على الأقل');return}
+  try{
+    var code=await stNewInvite(name,perms);
+    v8staffCode(code,name,perms);
+  }catch(e){toast('مش اتعمل: '+e.message)}
+}
+function v8staffCode(code,name,perms){
+  var msg='انت مساعد عندي على تطبيق طلابي. افتح التطبيق → الإعدادات → «عندي كود دعوة» واكتب الكود: '+code;
+  openM('<h3>كود الدعوة</h3>'
+    +'<p class="mut">ابعت الكود لـ '+esc(name)+' ('+esc(stPermTxt(perms))+')</p>'
+    +'<div style="font-size:26px;font-weight:700;letter-spacing:3px;text-align:center;padding:12px;background:#F1F5FB;border-radius:12px" dir="ltr">'+esc(code)+'</div>'
+    +'<button class="pri" style="width:100%;margin-top:10px" onclick="v8staffCopy(\''+code+'\')">نسخ الكود</button>'
+    +'<button class="sec" style="width:100%;margin-top:6px" onclick="v8staffWa(\''+code+'\')">إرسال واتساب</button>'
+    +'<button class="sec" style="width:100%;margin-top:6px" onclick="v8staffOpen()">رجوع للقائمة</button>');
+  window.__stMsg=msg;
+}
+function v8staffCopy(code){
+  var msg=window.__stMsg||code;
+  try{navigator.clipboard.writeText(msg);toast('اتنسخ')}catch(e){toast(code)}
+}
+function v8staffWa(code){
+  var msg=window.__stMsg||code;
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+function v8staffJoinAsk(){
+  openM('<h3>عندي كود دعوة</h3><p class="mut">اكتب الكود اللي المدرس بعتهولك</p>'
+    +'<input id="stJ" placeholder="كود الدعوة" dir="ltr" maxlength="12" style="width:100%;text-align:center;letter-spacing:2px">'
+    +'<button class="pri" style="width:100%;margin-top:10px" onclick="v8staffJoin()">دخول</button>'
+    +'<button class="sec" style="width:100%;margin-top:6px" onclick="closeM()">إلغاء</button>');
+}
+async function v8staffJoin(){
+  var b=document.querySelector('#sheet .pri');if(b)b.disabled=true;
+  try{
+    var d=await stJoin(document.getElementById('stJ').value);
+    toast('دخلت كمساعد');
+    setTimeout(function(){location.reload()},900);
+  }catch(e){
+    if(b)b.disabled=false;
+    toast(e.message);
+  }
+}
+
+/* ---------- تشغيل ---------- */
+stLoad();
+if(stIsAsst())stPatchSync();
+(function(){
+  var _r=window.render;
+  window.render=function(){
+    _r();
+    try{
+      if(S.tab==='s'){
+        var a=document.getElementById('app');
+        if(a&&!document.getElementById('stcard')){
+          var d=document.createElement('div');d.id='stcard';d.innerHTML=v8staffCard();a.appendChild(d);
+        }else if(a&&document.getElementById('stcard')){document.getElementById('stcard').innerHTML=v8staffCard()}
+      }
+    }catch(e){}
+  };
+})();
+setTimeout(function(){
+  try{
+    if(C.uid&&!stIsAsst()){
+      stFetch('staff/'+encodeURIComponent(C.uid)).then(function(d){
+        if(!d)return;
+        var r=stDec(d.fields);
+        if(r.active&&r.owner){ST.owner=r.owner;ST.name=r.name||'';ST.perms=r.perms||{};stSave();stPatchSync();location.reload()}
+      }).catch(function(){});
+    }
+  }catch(e){}
+},7000);
+window.v8staffOpen=v8staffOpen;window.v8staffAdd=v8staffAdd;window.v8staffMake=v8staffMake;
+window.v8staffCode=v8staffCode;window.v8staffCopy=v8staffCopy;window.v8staffWa=v8staffWa;
+window.v8staffJoinAsk=v8staffJoinAsk;window.v8staffJoin=v8staffJoin;window.v8staffLeaveAsk=v8staffLeaveAsk;
+window.stToggle=stToggle;window.stRemove=stRemove;window.stLeave=stLeave;window.stCan=stCan;window.stIsAsst=stIsAsst;
+
 })();
