@@ -163,7 +163,7 @@ function aRenderLogin() {
       '</div>' +
       '<input id="an" placeholder="الاسم" value="' + aes(a.name || '') + '" ' + AUTH_INP_R + '>' +
       '<input id="as" placeholder="المادة" value="' + aes(a.subject || '') + '" ' + AUTH_INP_R + '>' +
-      '<input id="ab" placeholder="نبذة قصيرة (اختياري)" value="' + aes(a.bio || '') + '" ' + AUTH_INP_R + '>' +
+      '<textarea id="ab" rows="2" placeholder="نبذة قصيرة (اختياري)" style="text-align:right;font-size:16px;max-width:300px;width:100%;margin:6px 0;padding:12px 14px;border-radius:12px;border:0;background:#fff;color:#0A1F52;font-family:inherit">' + aes(a.bio || '') + '</textarea>' +
       '<input id="aphone" value="' + aes(aShort(a.phone)) + '" disabled ' + AUTH_INP + '>' +
       '<div style="font-size:12px;opacity:.8;margin:-2px 0 8px;text-align:center">الرقم مقفول — تغييره عن طريق الإدارة</div>' +
       '<div id="am" class="lm"></div>' +
@@ -258,15 +258,19 @@ function aNormCode(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/
 /* مزامنة الحساب مع فايربيز (تشتغل بس لو فيه نت) */
 function aSyncAccount(silent) {
   var a = AUTH.acc;
-  if (!a || !aOnline()) return Promise.resolve(false);
-  var step = a.uid ? Promise.resolve({ uid: a.uid }) : aFbSignup(a.phone, AUTH.pendingPass || '').catch(function (e) {
-    if (e.code === 'EMAIL_EXISTS') return aFbSignin(a.phone, AUTH.pendingPass || '');
+  if (!a || !aOnline() || !AUTH.pendingPass) return Promise.resolve(false);
+  var auth = aFbSignin(a.phone, AUTH.pendingPass).catch(function (e) {
+    var c = e.code || '';
+    if (c === 'EMAIL_NOT_FOUND' || c === 'INVALID_LOGIN_CREDENTIALS' || c === 'INVALID_PASSWORD') {
+      return aFbSignup(a.phone, AUTH.pendingPass);
+    }
     throw e;
   });
-  return step.then(function (s) {
-    a.uid = s.uid; if (s.idToken) AUTH.idToken = s.idToken;
-    a.pending = false; aSave();
-    if (!AUTH.idToken) return null;
+  return auth.then(function (s) {
+    a.uid = s.uid;
+    AUTH.idToken = s.idToken;
+    a.pending = false;
+    aSave();
     return aFsPatch('users/' + a.uid, {
       name: a.name || '', subject: a.subject || '', phone: a.phone, verified: !!a.verified,
       createdAt: { __ts: new Date(a.createdAt || Date.now()).toISOString() }, lastSeen: aNowTs()
