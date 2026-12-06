@@ -76,9 +76,14 @@ a.lk b{display:block;font-size:14.5px}a.lk small{display:block;color:var(--mut);
 .badge.ok{background:#E6F7EC;color:#127A3C}.badge.no{background:#FDECEB;color:#B3261E}
 .rcd{direction:ltr;text-align:center;font-size:24px;font-weight:800;letter-spacing:5px;background:var(--navy);color:#fff;border-radius:14px;padding:12px;margin-top:10px}
 .ghost.danger{color:#B3261E;background:#FDECEB}
+.cf{background:#FFF6F5;border:1px solid #F6C9C4;border-radius:14px;padding:10px;margin-top:9px}
+.cf .q{font-size:12.5px;color:#8A2A22;font-weight:700;line-height:1.6}
+.cf .r{display:flex;gap:6px;margin-top:8px}
+.cf .r button{flex:1;border-radius:12px;padding:10px;font-weight:800;font-size:13px}
+.cf .yes{background:#B3261E;color:#fff}
+.cf .no2{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
 .sub .r{flex-wrap:wrap}
-.sub .r button{flex:1 1 30%;white-space:nowrap;padding:9px 6px}
-
+.sub .r button{flex:1 1 30%;white-space:nowrap}
 </style></head><body>
 <div class="hero"><div class="row"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#F2B01E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></svg></div><div><h1>لوحة إدارة طلابي</h1><p>خاصة بصاحب التطبيق فقط</p></div></div><div class="ptitle" id="ptitle" style="display:none">الملخص</div><span id="st">بيتأكد من الاتصال بالسيرفر…</span></div>
 <div class="wrap">
@@ -255,7 +260,7 @@ function render(){
   const near=DATAV.filter(r=>r.used).slice(0,5);
   document.getElementById('soon').innerHTML=near.length?near.map(rowHtml).join(''):'<div class="mut2">مفيش اشتراكات مفعّلة لسه.</div>';
   document.getElementById('subs').innerHTML=(DATAV.length?DATAV.map(rowHtml).join(''):'<div class="mut2">مفيش أكواد لسه.</div>')+(H.length?'<div class="mut2">'+H.length+' كود مخفي · <a href="#" onclick="showHidden();return false">رجّعهم</a></div>':'')}
-function rowHtml(r){const c=esc(r.code),ini=esc((r.name||'؟').trim().charAt(0)||'؟');return '<div class="sub"><div class="av">'+ini+'</div><div class="sb"><div class="sn"><b>'+esc(r.name||'بدون اسم')+'</b>'+chip(r)+'</div><div class="sm">'+planName(r)+' · لحد <span dir="ltr">'+esc(r.until)+'</span>'+(r.phone?' · <span dir="ltr">'+esc(r.phone)+'</span>':'')+'</div><div class="sc" dir="ltr">'+c+'</div><div class="r"><button class="ghost" onclick="renewWa(\''+c+'\')">ابعت تجديد</button><button class="ghost" onclick="editNote(\''+c+'\')">اسم / رقم</button><button class="ghost" onclick="hideRec(\''+c+'\')">إخفاء</button><button class="ghost danger" data-act="del" data-code="'+c+'">حذف</button></div></div></div>'}
+function rowHtml(r){const c=esc(r.code),ini=esc((r.name||'؟').trim().charAt(0)||'؟');return '<div class="sub"><div class="av">'+ini+'</div><div class="sb"><div class="sn"><b>'+esc(r.name||'بدون اسم')+'</b>'+chip(r)+'</div><div class="sm">'+planName(r)+' · لحد <span dir="ltr">'+esc(r.until)+'</span>'+(r.phone?' · <span dir="ltr">'+esc(r.phone)+'</span>':'')+'</div><div class="sc" dir="ltr">'+c+'</div><div class="r"><button class="ghost" onclick="renewWa(\''+c+'\')">ابعت تجديد</button><button class="ghost" onclick="editNote(\''+c+'\')">اسم / رقم</button><button class="ghost" onclick="hideRec(\''+c+'\')">إخفاء</button></div></div></div>'}
 function renewWa(c){const r=DATA.find(x=>x.code===c);if(!r)return;const d=daysLeft(r.until),p=PRICES[r.plan][r.annual?1:0];
   waTo(r.phone,'أهلاً'+(r.name?' '+r.name:'')+'، اشتراكك في طلابي ('+planName(r)+') '+(d<0?'خلص بتاريخ ':'بينتهي بتاريخ ')+r.until+'.\nللتجديد: '+p+' جنيه، وبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهتستلم كود جديد.')}
 async function editNote(c){const r=DATA.find(x=>x.code===c);if(!r)return;const nm=prompt('اسم العميل',r.name);if(nm===null)return;const ph=prompt('رقم واتساب العميل',r.phone);if(ph===null)return;
@@ -263,8 +268,8 @@ async function editNote(c){const r=DATA.find(x=>x.code===c);if(!r)return;const n
 function setUntil(){const d=new Date();if(document.getElementById('plan').value.length>1)d.setFullYear(d.getFullYear()+1);else d.setDate(d.getDate()+30);document.getElementById('until').value=ymd(d);showPay()}
 (function(){document.getElementById('paym').value=localStorage.getItem('genpay')||'';pickPlan('B');document.getElementById('em').value=localStorage.getItem('genemail')||'';ping()})();
 </script><script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('admin-sw.js',{scope:'./gen.html'}).catch(function(){})})}/* ===== v9.7: متابعة لحظية + تأكيد رقم + حذف كود ===== */
-let USERS=[],VLAST=0,VTIMER=null;
-function ago(t){const ms=Date.now()-t;if(!isFinite(ms)||ms<0)return '—';const m=Math.floor(ms/60000);if(m<1)return 'دلوقتي';if(m<60)return 'قبل '+ar(m)+' دقيقة';const h=Math.floor(m/60);if(h<24)return 'قبل '+ar(h)+' ساعة';const d=Math.floor(h/24);return 'قبل '+ar(d)+' يوم'}
+let USERS=[],VLAST=0,VTIMER=null,PENDING='';
+function ago(t){const ms=Date.now()-t;if(!isFinite(ms)||ms<0)return '—';const m=Math.floor(ms/60000);if(m<1)return 'دلوقتي';if(m<60)return 'قبل '+m+' دقيقة';const h=Math.floor(m/60);if(h<24)return 'قبل '+h+' ساعة';const d=Math.floor(h/24);return 'قبل '+d+' يوم'}
 function tsMs(v){const t=Date.parse(v||'');return isFinite(t)?t:0}
 function ar(n){return String(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d])}
 async function loadUsers(){
@@ -328,10 +333,10 @@ async function vrst(uid,nm){
   }catch(e){msg('التصفير فشل','err')}
 }
 function vcopy(code){copy(code);msg('اتنسخ','ok')}
-async function delCode(c){
+function delCode(c){PENDING=c;render()}
+async function dyes(c){
+  PENDING='';render();
   const r=DATA.find(x=>x.code===c);if(!r)return;
-  const warn=r.used?'الكود ده اتستخدم عند '+(r.name||'مدرس')+'. حذفه هيوقف اشتراكه عند أول مزامنة وهو على النت. متأكد؟':'الكود ده لسه ما اتفعّلش. حذفه هيمنع تفعيله خلاص. متأكد؟';
-  if(!confirm(warn))return;
   try{
     const tok=await tokenNow();
     const x=await fetch(B+'lic_codes/'+encodeURIComponent(c)+'?key='+K,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});
@@ -347,12 +352,37 @@ document.addEventListener('click',function(e){
   if(a==='vrst'){vrst(b.getAttribute('data-uid'),b.getAttribute('data-nm')||'');return}
   if(a==='vcopy'){vcopy(b.getAttribute('data-code')||'');return}
   if(a==='del'){delCode(b.getAttribute('data-code')||'');return}
+  if(a==='dyes'){dyes(b.getAttribute('data-code')||'');return}
+  if(a==='dno'){PENDING='';render();return}
 });
 function vboot(){
   if(VTIMER)clearInterval(VTIMER);
   VTIMER=setInterval(function(){if(document.visibilityState==='visible')loadUsers()},45000);
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')loadUsers()});
 }
+
+function enhanceRows(){
+  const boxes=[document.getElementById('subs'),document.getElementById('soon')].filter(Boolean);
+  const rows=[].concat.apply([],[...boxes].map(function(b){return [...b.querySelectorAll('.sub')]}));
+  rows.forEach(function(row){
+    const sc=row.querySelector('.sc');if(!sc)return;
+    const code=(sc.textContent||'').trim();
+    const act=row.querySelector('.r');if(!act)return;
+    if(PENDING===code){
+      const rec=DATA.find(x=>x.code===code)||{};
+      const q=rec.used?('الكود ده اتستخدم عند '+(rec.name||'مدرس')+'. حذفه هيوقف اشتراكه عند أول مزامنة وهو على النت. متأكد؟'):'الكود ده لسه ما اتفعّلش. حذفه هيمنع تفعيله خلاص. متأكد؟';
+      const cf=document.createElement('div');cf.className='cf';
+      cf.innerHTML='<div class="q">'+esc(q)+'</div><div class="r"><button class="yes" data-act="dyes" data-code="'+esc(code)+'">احذف</button><button class="no2" data-act="dno">إلغاء</button></div>';
+      act.replaceWith(cf);
+      return;
+    }
+    if(act.querySelector('[data-act="del"]'))return;
+    const b=document.createElement('button');b.className='ghost danger';b.setAttribute('data-act','del');b.setAttribute('data-code',code);b.textContent='حذف';
+    act.appendChild(b);
+  });
+}
+(function(){var _r=render;render=function(){_r();try{enhanceRows()}catch(e){}}})();
+
 try{vboot()}catch(e){}
 
 </script></body></html>
