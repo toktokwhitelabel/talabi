@@ -591,7 +591,7 @@ setTimeout(function(){try{v8syncAll(true)}catch(e){}},6000);
    → بيتعمل staff/{uid} فيه owner + perms → المساعد بيقرا ويكتب في users/{owner} بس
    ========================================================================= */
 var STKEY='talabi-staff-v1';
-var ST={owner:'',name:'',perms:{}};      /* الجهاز ده مساعد لمين */
+var ST={owner:'',name:'',perms:{},asst:''};      /* الجهاز ده مساعد لمين */
 var STLIST=[];                            /* مساعدين المدرس (view صاحب الحساب) */
 var STINV=[];                             /* أكواد الدعوة اللي عملها المدرس */
 var FSROOT='https://firestore.googleapis.com/v1/projects/talabi-app-49ab7/databases/(default)/';
@@ -600,8 +600,8 @@ var FSRQ=FSROOT+'documents:runQuery';
 var PERMK=[['edit','تعديل عام (حضور + مدفوعات + درجات)'],['att','تسجيل الحضور'],['pay','المدفوعات'],['grades','الدرجات'],
            ['students','إضافة/تعديل الطلاب'],['exams','الامتحانات'],['portal','بوابة ولي الأمر'],['money','المصروفات']];
 
-function stLoad(){try{var d=JSON.parse(localStorage.getItem(STKEY)||'{}');ST.owner=d.owner||'';ST.name=d.name||'';ST.perms=d.perms||{};STINV=Array.isArray(d.inv)?d.inv:[]}catch(e){ST={owner:'',name:'',perms:{}};STINV=[]}}
-function stSave(){try{localStorage.setItem(STKEY,JSON.stringify({owner:ST.owner,name:ST.name,perms:ST.perms,inv:STINV}))}catch(e){}}
+function stLoad(){try{var d=JSON.parse(localStorage.getItem(STKEY)||'{}');ST.owner=d.owner||'';ST.name=d.name||'';ST.perms=d.perms||{};ST.asst=d.asst||'';STINV=Array.isArray(d.inv)?d.inv:[]}catch(e){ST={owner:'',name:'',perms:{}};STINV=[]}}
+function stSave(){try{localStorage.setItem(STKEY,JSON.stringify({owner:ST.owner,name:ST.name,perms:ST.perms,inv:STINV,asst:ST.asst}))}catch(e){}}
 function stIsAsst(){return !!ST.owner}
 function stCan(k){if(!stIsAsst())return true;return ST.perms&&ST.perms[k]===true}
 function stPermTxt(p){var o=[];PERMK.forEach(function(x){if(p&&p[x[0]])o.push(x[1].split(' ')[0])});return o.length?o.join(' + '):'قراءة بس'}
@@ -666,6 +666,8 @@ async function stToggle(id){
     toast(cur.active?'اتوقف':'اتفعّل');v8staffOpen();
   }catch(e){toast('مش اتعمل: '+e.message)}
 }
+function v8stTog(i){var x=STLIST[i];if(!x)return;stToggle(x.id)}
+function v8stDel(i){var x=STLIST[i];if(!x)return;stRemove(x.id)}
 async function stRemove(id){
   try{await stFetch('staff/'+encodeURIComponent(id),{method:'DELETE'});toast('اتمسح');v8staffOpen()}
   catch(e){toast('مش اتمسح: '+e.message)}
@@ -682,7 +684,7 @@ async function stJoin(code){
   if(d.used)throw new Error('الكود ده اتستخدم قبل كده');
   await stFetch('staff?documentId='+encodeURIComponent(C.uid),{method:'POST',body:JSON.stringify({fields:stFields({owner:d.owner,name:d.name||'',perms:d.perms||{},active:true,at:{__ts:new Date().toISOString()},inv:code})})});
   await stFetch('staff_inv/'+encodeURIComponent(code)+'?updateMask.fieldPaths=used&updateMask.fieldPaths=claimedBy',{method:'PATCH',body:JSON.stringify({fields:stFields({used:true,claimedBy:C.uid})})});
-  ST.owner=d.owner;ST.name=d.name||'';ST.perms=d.perms||{};stSave();
+  ST.owner=d.owner;ST.name=d.name||'';ST.perms=d.perms||{};ST.asst=C.uid;stSave();
   stPatchSync();
   return d;
 }
@@ -691,6 +693,7 @@ function stLeave(){ST.owner='';ST.name='';ST.perms={};stSave();location.reload()
 /* ---------- تحويل المزامنة لمستند المدرس ---------- */
 function stPatchSync(){
   if(!stIsAsst())return;
+  if(ST.asst&&C.uid&&ST.asst!==C.uid){ST.owner='';ST.name='';ST.perms={};ST.asst='';stSave();return}
   var doc=FSB+'users/'+encodeURIComponent(ST.owner);
   window.fbPull=async function(){
     var t=await fbToken();
@@ -740,8 +743,8 @@ function v8staffOpen(){
         +'<b>'+esc(a.name||'بدون اسم')+'</b>'
         +'<div class="mut" style="font-size:13px;margin-top:4px">'+esc(stPermTxt(a.perms))+(a.active?' · شغال':' · موقوف')+'</div>'
         +'<div style="display:flex;gap:6px;margin-top:8px">'
-        +'<button class="sec" style="flex:1" onclick="stToggle(STLIST['+i+'].id)">'+(a.active?'إيقاف':'تشغيل')+'</button>'
-        +'<button class="sec" style="flex:1" onclick="stRemove(STLIST['+i+'].id)">مسح</button></div></div>';
+        +'<button class="sec" style="flex:1" onclick="v8stTog('+i+')">'+(a.active?'إيقاف':'تشغيل')+'</button>'
+        +'<button class="sec" style="flex:1" onclick="v8stDel('+i+')">مسح</button></div></div>';
     });
     h+='<button class="pri" style="width:100%;margin-top:12px" onclick="v8staffAdd()">مساعد جديد</button>';
     h+='<button class="sec" style="width:100%;margin-top:6px" onclick="closeM()">إغلاق</button>';
@@ -829,7 +832,7 @@ setTimeout(function(){
       stFetch('staff/'+encodeURIComponent(C.uid)).then(function(d){
         if(!d)return;
         var r=stDec(d.fields);
-        if(r.active&&r.owner){ST.owner=r.owner;ST.name=r.name||'';ST.perms=r.perms||{};stSave();stPatchSync();location.reload()}
+        if(r.active&&r.owner){ST.owner=r.owner;ST.name=r.name||'';ST.perms=r.perms||{};ST.asst=C.uid;stSave();stPatchSync();location.reload()}
       }).catch(function(){});
     }
   }catch(e){}
@@ -837,6 +840,6 @@ setTimeout(function(){
 window.v8staffOpen=v8staffOpen;window.v8staffAdd=v8staffAdd;window.v8staffMake=v8staffMake;
 window.v8staffCode=v8staffCode;window.v8staffCopy=v8staffCopy;window.v8staffWa=v8staffWa;
 window.v8staffJoinAsk=v8staffJoinAsk;window.v8staffJoin=v8staffJoin;window.v8staffLeaveAsk=v8staffLeaveAsk;
-window.stToggle=stToggle;window.stRemove=stRemove;window.stLeave=stLeave;window.stCan=stCan;window.stIsAsst=stIsAsst;
+window.stToggle=stToggle;window.stRemove=stRemove;window.v8stTog=v8stTog;window.v8stDel=v8stDel;window.stLeave=stLeave;window.stCan=stCan;window.stIsAsst=stIsAsst;
 
 })();
