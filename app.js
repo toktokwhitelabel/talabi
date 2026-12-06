@@ -5,6 +5,66 @@ const $=s=>document.querySelector(s);
 const esc=t=>String(t==null?'':t).replace(/[&<>"'\\]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','\\':'&#92;'}[c]));
 /* ===== أمان: كل onclick/oninput/onchange المبني على بيانات بقى data-* + مستمع واحد ===== */
 const AJ=x=>esc(JSON.stringify(x));
+/* ===== v9.7: تحديد طلاب متعدد، نقل أو حذف ===== */
+let SEL={on:false,gid:'',ids:[]};
+function selStart(gid){SEL={on:true,gid:gid,ids:[]};render()}
+function selClear(){SEL={on:false,gid:'',ids:[]};render()}
+function selRow(id){const i=SEL.ids.indexOf(id);if(i<0)SEL.ids.push(id);else SEL.ids.splice(i,1);render()}
+function selAll(gid){const g=G(gid);if(!g)return;const st=inG(g);if(st.length&&st.every(x=>SEL.ids.includes(x.id)))SEL.ids=[];else SEL.ids=st.map(x=>x.id);render()}
+function selCounts(){
+  let att=0,pays=0,chg=0,ex=0,hw=0;
+  SEL.ids.forEach(function(id){
+    Object.values(S.att||{}).forEach(function(m){if(m&&m[id]!=null)att++});
+    pays+=S.pays.filter(function(p){return p.sid===id}).length;
+    chg+=S.charges.filter(function(c){return c.sid===id}).length;
+    if(S.exams&&S.exams[id])ex++;
+    (S.hw||[]).forEach(function(x){if(x.sub&&x.sub[id]!=null)hw++});
+  });
+  return {att:att,pays:pays,chg:chg,ex:ex,hw:hw};
+}
+function selMove(){
+  if(!SEL.ids.length){toast('اختار طالب الأول');return}
+  const others=S.groups.filter(function(g){return g.id!==SEL.gid});
+  if(!others.length){toast('مفيش مجموعة تانية تنقلها');return}
+  openM('<h3>نقل '+SEL.ids.length+' طالب</h3><p class="mut" style="margin:0 0 10px">الحضور والدرجات والمدفوعات بيفضلوا مع الطالب زي ما هما.</p><label>المجموعة الجديدة</label>'
+   +others.map(function(g){return '<button class="sec" style="margin:0 0 8px;width:100%" data-act="selDoMove" data-args="'+AJ([g.id])+'">'+esc(g.name)+' — '+n(g.fee)+' جنيه</button>'}).join('')
+   +'<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="moverefee" style="width:auto"><span>طبّق مصروف المجموعة الجديدة على الطلاب</span></label><button class="sec" style="margin-top:12px" data-act="selClear">إلغاء</button>');
+}
+function selDoMove(gid){
+  const g=G(gid);if(!g)return;
+  const applyFee=!!($('#moverefee')&&$('#moverefee').checked);
+  const t=ymd(new Date());
+  SEL.ids.forEach(function(id){
+    const s=S.students.find(function(x){return x.id===id});if(!s)return;
+    const from=s.gid;s.gid=gid;if(applyFee)s.fee=Number(g.fee||0);
+    S.moves.push({id:uid(),gid:gid,from:from,to:gid,time:t});
+  });
+  const c=SEL.ids.length;
+  log('stu','نقل '+c+' طالب إلى '+g.name,null);
+  SEL={on:false,gid:'',ids:[]};closeM();save();render();toast('اتنقل '+c+' طالب');
+}
+function selDel(){
+  if(!SEL.ids.length){toast('اختار طالب الأول');return}
+  const c=selCounts();
+  openM('<h3>حذف '+SEL.ids.length+' طالب</h3><p class="mut" style="margin:0 0 8px">ده بيمسح معاهم كل سجلاتهم، ومش هينفع ترجعهم:</p>'
+   +'<div class="delinfo"><div>'+c.att+' تسجيل حضور</div><div>'+c.pays+' دفعة</div><div>'+c.chg+' مصروف</div><div>'+c.ex+' نتيجة امتحان</div><div>'+c.hw+' تسليم واجب</div></div>'
+   +'<button class="dng" style="margin-top:14px" data-act="selDoDel">امسح '+SEL.ids.length+' طالب نهائي</button><button class="sec" style="margin-top:8px" data-act="selClear">إلغاء</button>');
+}
+function selDoDel(){
+  const c0=SEL.ids.length;
+  SEL.ids.forEach(function(id){
+    S.students=S.students.filter(function(x){return x.id!==id});
+    if(S.pay)delete S.pay[id];
+    if(S.exams)delete S.exams[id];
+    Object.values(S.att||{}).forEach(function(m){if(m)delete m[id]});
+    (S.hw||[]).forEach(function(x){if(x.sub)delete x.sub[id]});
+    S.pays=S.pays.filter(function(p){return p.sid!==id});
+    S.charges=S.charges.filter(function(c){return c.sid!==id});
+  });
+  log('stu','حذف '+c0+' طالب',null);
+  SEL={on:false,gid:'',ids:[]};closeM();save();render();toast('اتمسح '+c0+' طالب');
+}
+
 const ACTN=(el,nm,args,ev)=>{const f=window[nm];if(typeof f!=='function'){console.warn('action?',nm);return}
   const mp=v=>v==='@@el'?el:v==='@@value'?(el?el.value:undefined):v==='@@checked'?(el?el.checked:undefined):v==='@@event'?ev:v;
   try{f.apply(el,(args||[]).map(mp))}catch(e){console.error('action failed:',nm,e)}};
@@ -152,9 +212,15 @@ function viewM(){
   S.groups.forEach(g=>{
     const st=inG(g).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
     h+=`<section class="card g-manage"><div class="top"><div><b>${esc(g.name)}</b><div class="mut">${esc(g.stage)}، ${n(g.fee)} جنيه في الشهر ${waGroupLink(g)?'<span class="chip c-ok" style="font-size:11px">جروب واتساب</span>':'<span class="chip c-part" style="font-size:11px">مفيش جروب</span>'}</div>${g.sched?`<div class="mut" style="font-size:12px">الحصص: ${schedTxt(g)}</div>`:''}${g.fee?'':`<div class="neg" style="font-size:12px">مفيش مصروفات محددة للمجموعة، اضغط تعديل واكتب المبلغ.</div>`}</div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sec" style="margin:0;padding:8px 10px" data-act="waGroupModal" data-args="${AJ([g.id])}">ابعت للمجموعة</button><button class="sec" style="margin:0" data-act="groupForm" data-args="${AJ([g.id])}">تعديل</button></div></div>`;
-    st.forEach(s=>h+=`<div class="sl"><span>${esc(s.name)}${s.paused?' <span class="chip c-part" style="font-size:11px">موقوف</span>':''}${s.fee?` <span class="mut">(${n(s.fee)})</span>`:''}</span>${waSmart(s)}<button data-act="studentForm" data-args="${AJ([s.id])}">تعديل</button></div>`);
+    const selMode=SEL.on&&SEL.gid===g.id;
+    h+=`<div class="selall"><span class="mut">${st.length} طالب</span>${selMode?`<button data-act="selAll" data-args="${AJ([g.id])}">${st.every(x=>SEL.ids.includes(x.id))?'إلغاء تحديد الكل':'تحديد الكل'}</button>`:`<button data-act="selStart" data-args="${AJ([g.id])}">تحديد طلاب</button>`}</div>`;
+    st.forEach(s=>{
+      if(selMode){const on=SEL.ids.includes(s.id);h+=`<div class="sl sel${on?' on':''}" data-act="selRow" data-args="${AJ([s.id])}"><span class="cb">${on?'✓':''}</span><span>${esc(s.name)}${s.paused?' <span class="chip c-part" style="font-size:11px">موقوف</span>':''}</span></div>`;return}
+      h+=`<div class="sl"><span>${esc(s.name)}${s.paused?' <span class="chip c-part" style="font-size:11px">موقوف</span>':''}${s.fee?` <span class="mut">(${n(s.fee)})</span>`:''}</span>${waSmart(s)}<button data-act="studentForm" data-args="${AJ([s.id])}">تعديل</button></div>`;
+    });
     if(!st.length)h+=`<div class="sl mut">مفيش طلاب</div>`;
     h+=`</section>`});
+  if(SEL.on)h+=`<div style="height:76px"></div><div class="selbar"><b>محدد ${SEL.ids.length}</b><button data-act="selMove">نقل لمجموعة</button><button class="dng" data-act="selDel">حذف</button><button data-act="selClear">إلغاء</button></div>`;
   return h;
 }
 
