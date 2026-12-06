@@ -581,7 +581,7 @@ function viewS(){
   <section class="card" style="padding:4px 14px 14px">${bkHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${cloudSec()}</section>
   <section class="card" style="padding:14px">${subCard()}</section>
-  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.١٥</div>`;
+  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" onclick="wipe(this)">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.١٦</div>`;
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.dp=e;if(S.tab==='s')render()});
 function installApp(){if(window.dp){window.dp.prompt();window.dp=null}}
@@ -1187,8 +1187,10 @@ function mergeSnap(local,cloud){
     off:Object.values(offm),hw:Object.values(hwm),log:Object.values(logm).sort((a,b)=>String(a.w||0)<String(b.w||0)?1:-1),pay:pay};
 }
 function applyMerged(d){cMuteTouch=true;try{applySnap(d)}finally{cMuteTouch=false}}
+function cloudAllowed(){try{if(!licOk())return trialLeft()>0;if(M.lic.plan==='P')return true;let x={};try{x=JSON.parse(localStorage.getItem('talabi-x9-v1')||'{}')||{}}catch(e){}if(!x.cg){if(!(C.idToken||C.email))return false;x.cg=Date.now()+7*864e5;try{localStorage.setItem('talabi-x9-v1',JSON.stringify(x))}catch(e){}}return Date.now()<x.cg}catch(e){return true}}
 function cloudTouch(){if(cMuteTouch)return;if(!fbOn()||!C.idToken)return;if(navigator.onLine===false){C.pending=true;saveC();return}clearTimeout(cq);cq=setTimeout(()=>cloudSync(true),2500)}
 async function cloudSync(quiet){
+  if(!cloudAllowed())return;
   if(!fbOn()||!C.idToken||cBusy)return;
   if(navigator.onLine===false){C.pending=true;saveC();if(!quiet)toast('مفيش نت. هنحفظ أول ما النت يرجع');return}
   cBusy=true;
@@ -1689,6 +1691,7 @@ function importGo(){
 loadM();loadC();load();licBoot();if(fbOn()&&C.idToken)cloudSync(true);
 </script>
 <script src="v8.js"></script>
+<script src="x9.js"></script>
 <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js',{scope:'./'});</script>
 </body>
 </html>
