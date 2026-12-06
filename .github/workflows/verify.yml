@@ -1,0 +1,28 @@
+name: verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: فحص صيغة كل ملفات JS (node --check)
+        run: |
+          rc=0
+          for f in $(git ls-files '*.js'); do
+            echo "== $f"
+            node --check "$f" || rc=1
+          done
+          exit $rc
+      - name: كل ملف في كاش sw.js موجود فعلًا في الريبو
+        run: node .github/scripts/check-sw-cache.mjs
+      - name: كل data-act / data-seq له دالة موجودة
+        run: node .github/scripts/check-actions.mjs
