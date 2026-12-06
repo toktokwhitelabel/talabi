@@ -181,7 +181,10 @@ function aRenderLogin() {
 }
 
 /* ---------- Firebase: تسجيل/دخول/مزامنة في الخلفية ---------- */
-function aFbUrl(kind) { return 'https://identitytoolkit.googleapis.com/v1/accounts:' + kind + '?key=' + (window.FB && FB.apiKey ? FB.apiKey : ''); }
+/* مفتاح الويب العام بتاع Firebase — هو نفسه اللي في app.js ومنشور أصلاً في الصفحة.
+   app.js معرّف FB بـconst فمش متاح على window، عشان كده فيه fallback. */
+var AUTH_FB_KEY = (function () { try { return (window.FB && FB.apiKey) || ''; } catch (e) { return ''; } })() || 'AIzaSyAG5M-m8NXnYgUBKrkUs0848QzK0iFqTqQ';
+function aFbUrl(kind) { return 'https://identitytoolkit.googleapis.com/v1/accounts:' + kind + '?key=' + AUTH_FB_KEY; }
 function aFbPost(url, body, token) {
   var h = { 'Content-Type': 'application/json' };
   if (token) h['Authorization'] = 'Bearer ' + token;
