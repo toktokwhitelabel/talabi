@@ -190,6 +190,23 @@ body.locked #app,body.locked .tabs,body.locked #modal{display:none!important}
 .tb3 button{background:#F6F8FC;border:1px solid #E1E9F6;border-radius:14px;padding:10px 4px;text-align:center;font-family:inherit;color:var(--ink);margin:0}
 .tb3 b{display:block;font-size:26px;line-height:1.2;color:#0A1F52}.tb3 span{font-size:12.5px;font-weight:700;color:var(--mut)}
 .tb3 button.hot b{color:#C2410C}.tb3 button.zero{opacity:.7}
+
+.sl.sel{cursor:pointer;border-radius:12px;padding:9px 10px;border:1px solid var(--line);margin-top:6px;display:flex;gap:8px;align-items:center;justify-content:flex-start}
+.sl.sel.on{background:#EAF0FA;border-color:#14367F}
+.sl.sel .cb{width:22px;height:22px;border-radius:7px;border:1.5px solid #C8D3E6;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#14367F;background:#fff;flex:none}
+.sl.sel.on .cb{background:#14367F;border-color:#14367F;color:#fff}
+.selall{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px}
+.selall button{background:#EAF0FA;color:#0A1F52;font-weight:700;border:0;border-radius:10px;padding:7px 10px;font-size:12.5px}
+.selbar{position:fixed;bottom:70px;right:0;left:0;margin:0 auto;max-width:520px;background:#0A1F52;color:#fff;display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:16px;box-shadow:0 8px 24px rgba(10,31,82,.28);z-index:15}
+.selbar b{font-size:13px;white-space:nowrap}
+.selbar button{flex:1;border:0;border-radius:11px;padding:10px;font-weight:800;font-size:12.5px;background:#F2B01E;color:#14213D}
+.selbar button.dng{background:#B3261E;color:#fff}
+.delinfo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.delinfo div{background:#FDECEB;color:#8A2A22;border-radius:12px;padding:9px;font-size:12.5px;font-weight:700;text-align:center}
+
+.selall button{background:#EAF0FA;color:#0A1F52;font-weight:800;border:0;border-radius:10px;padding:7px 12px;font-size:12.5px}
+.g-manage .top>div:last-child button{padding:7px 8px!important;font-size:12px!important;white-space:nowrap}
+.selbar+.tabpad,.tabpad{height:0}
 </style>
 </head>
 <body>
@@ -204,7 +221,6 @@ body.locked #app,body.locked .tabs,body.locked #modal{display:none!important}
 <div id="sub"></div>
 <div id="modal" data-act="modalBackdrop" data-args="[&quot;@@el&quot;, &quot;@@event&quot;]"><div id="sheet"></div></div>
 <script src="./app.js"></script>
-<script src="./auth.js"></script>
 <script src="v8.js"></script>
 <script src="x9.js"></script>
 
