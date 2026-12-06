@@ -308,6 +308,7 @@ window.v8copyLink=v8copyLink;
 window.v8wa=v8wa;
 window.v8pubNow=v8pubNow;
 window.v8PortalToggle=v8PortalToggle;
+try{render()}catch(e){}
 try{if(S.tab==='p')render()}catch(e){}
 setTimeout(function(){try{v8syncAll(true)}catch(e){}},6000);
 })();
