@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0B2259">
+<title>بوابة ولي الأمر — طلابي</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<style>
+:root{--bg:#EEF3FA;--card:#fff;--ink:#14213D;--mut:#6B7690;--line:#E1E7F1;--acc:#F2B01E;--hero:#0E2A63;--ok:#1B7F52;--okbg:#DFF3E8;--bad:#B93A30;--badbg:#FBE4E1;--warn:#8A5E00;--warnbg:#FFF0CC}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Cairo,"Segoe UI",Tahoma,sans-serif;font-size:16px;line-height:1.5;padding:0 14px 40px;max-width:520px;margin:0 auto}
+.hd{background:linear-gradient(160deg,#0E2A63,#16399a);color:#fff;margin:0 -14px 14px;padding:18px 18px 20px}
+.hd .t{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hd b{font-size:19px;font-weight:800}
+.hd .s{opacity:.85;font-size:13px;margin-top:2px}
+.hd .who{font-size:22px;font-weight:800;margin-top:12px}
+.hd .grp{opacity:.9;font-size:14px;margin-top:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.lbl{color:var(--mut);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.stat{background:#F6F8FC;border:1px solid #E1E9F6;border-radius:14px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:20px;font-weight:800;line-height:1.25}
+.stat span{display:block;font-size:12px;color:var(--mut);font-weight:700;margin-top:2px}
+.stat.due b{color:#0E2A63}.stat.paid b{color:var(--ok)}.stat.rest b{color:var(--bad)}
+.bar{height:9px;border-radius:9px;background:#E6EDF8;overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:9px}
+.sub{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:9px 0;font-size:15px}
+.row:first-of-type{border-top:0}
+.row .d{color:var(--mut);font-size:13px;min-width:86px}
+.chip{font-size:12.5px;font-weight:800;padding:2px 10px;border-radius:20px;white-space:nowrap}
+.c-ok{background:var(--okbg);color:var(--ok)}.c-part{background:var(--warnbg);color:var(--warn)}.c-no{background:var(--badbg);color:var(--bad)}
+h3{font-size:15px;margin:0 0 6px}
+.wa{display:block;text-align:center;text-decoration:none;background:#1F9D63;color:#fff;font-weight:800;padding:13px;border-radius:14px;margin-top:6px}
+.mut{color:var(--mut);font-size:13px}
+.empty{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 16px;text-align:center}
+.empty b{display:block;font-size:17px;margin-bottom:6px}
+.ft{text-align:center;color:var(--mut);font-size:12px;margin-top:18px;line-height:1.9}
+</style>
+</head>
+<body>
+<div id="app"><div class="empty"><b>جاري التحميل…</b><div class="mut">بنقرا بيانات الطالب من السيرفر</div></div></div>
+<div class="ft">طلابي — بوابة ولي الأمر<br>البيانات بترفع من مدرس الطالب</div>
+<script>
+const KEY='AIzaSyAG5M-m8NXnYgUBKrkUs0848QzK0iFqTqQ', PRJ='talabi-app-49ab7';
+const ML=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const n=x=>Number(x||0).toLocaleString('en-US');
+const $=s=>document.querySelector(s);
+const code=(new URLSearchParams(location.search).get('c')||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+function mlab(m){const y=String(m||'').slice(0,4),mo=+String(m||'').slice(5,7);return (ML[mo-1]||'')+' '+y}
+function dlab(d){const p=String(d||'').split('-');if(p.length<3)return d||'';return (+p[2])+' '+(ML[+p[1]-1]||'')}
+function st(k,v){return (v&&v[k])||''}
+function val(f,k){const v=f&&f[k];if(!v)return '';if(v.stringValue!==undefined)return v.stringValue;if(v.integerValue!==undefined)return Number(v.integerValue);if(v.timestampValue!==undefined)return v.timestampValue;return ''}
+function arr(f,k){const v=f&&f[k];const out=[];if(v&&v.arrayValue&&v.arrayValue.values)v.arrayValue.values.forEach(x=>out.push(x.stringValue!==undefined?x.stringValue:''));return out}
+function waPhone(p){let d=String(p||'').replace(/[^0-9]/g,'');if(!d)return '';if(d.indexOf('00')===0)d=d.slice(2);if(d[0]==='0')d='2'+d;if(d.indexOf('20')!==0&&d.length===10)d='20'+d;return d}
+function errBox(title,msg,retry){
+  $('#app').innerHTML=`<div class="empty"><b>${esc(title)}</b><div class="mut">${esc(msg)}</div>${retry?'<div style="margin-top:14px"><button onclick="load()" style="background:#0E2A63;color:#fff;border:0;border-radius:12px;padding:12px 22px;font-family:inherit;font-weight:800;font-size:15px">جرّب تاني</button></div>':''}</div>`;
+}
+function render(f){
+  const name=val(f,'n'),grp=val(f,'g'),tn=val(f,'tn'),tp=val(f,'tp'),m=val(f,'m');
+  const due=+val(f,'due')||0,paid=+val(f,'paid')||0,rest=+val(f,'rest')||0,tot=+val(f,'tot')||0;
+  const att=String(val(f,'att')||'').split('|');
+  const pct=att[0]===''||att[0]===undefined?null:+att[0],ap=+att[1]||0,aa=+att[2]||0,ae=+att[3]||0;
+  const grades=arr(f,'grades'),pays=arr(f,'pays');
+  const paidPct=due?Math.min(100,Math.round(paid/due*100)):0;
+  let h=`<div class="hd"><div class="t"><b>طلابي</b><span class="s">بوابة ولي الأمر</span></div><div class="who">${esc(name)}</div><div class="grp">${esc(grp)}${tn?' · '+esc(tn):''}</div></div>`;
+  h+=`<div class="card"><div class="lbl">حساب ${esc(mlab(m))}</div><div class="stats">
+    <div class="stat due"><b>${n(due)}</b><span>المطلوب</span></div>
+    <div class="stat paid"><b>${n(paid)}</b><span>المدفوع</span></div>
+    <div class="stat rest"><b>${n(rest)}</b><span>المتبقي</span></div></div>
+    <div class="bar"><i style="width:${paidPct}%"></i></div>
+    <div class="sub"><span>اتحصّل ${paidPct}% من الشهر</span><span>إجمالي مدفوع من الأول: ${n(tot)} جنيه</span></div></div>`;
+  h+=`<div class="card"><h3>الحضور</h3>`+(pct==null
+    ?`<div class="mut">لسه مفيش حضور مسجل.</div>`
+    :`<div class="bar"><i style="width:${Math.max(0,Math.min(100,pct))}%"></i></div><div class="sub"><span>نسبة الحضور ${pct}%</span><span>حضر ${ap} · غاب ${aa} · بعذر ${ae}</span></div>`)+`</div>`;
+  h+=`<div class="card"><h3>الدرجات</h3>`+(grades.length?grades.map(x=>{const q=String(x).split('|');const sc=+q[1]||0,mx=+q[2]||0,pc=mx?Math.round(sc/mx*100):0;
+    const cl=pc>=85?'c-ok':pc>=50?'c-part':'c-no';
+    return `<div class="row"><span class="d">${esc(dlab(q[0]))}</span><span>${sc} / ${mx}</span><span class="chip ${cl}">${pc}%</span></div>`}).join(''):`<div class="mut">لسه مفيش درجات.</div>`)+`</div>`;
+  h+=`<div class="card"><h3>المدفوعات</h3>`+(pays.length?pays.map(x=>{const q=String(x).split('|');return `<div class="row"><span class="d">${esc(dlab(q[0]))}</span><span>${n(+q[1]||0)} جنيه</span></div>`}).join(''):`<div class="mut">لسه مفيش مدفوعات مسجلة.</div>`)+`</div>`;
+  if(tp)h+=`<a class="wa" href="https://wa.me/${waPhone(tp)}?text=${encodeURIComponent('السلام عليكم، بخصوص '+name+':')}" target="_blank" rel="noopener">كلّم المدرس على واتساب</a>`;
+  $('#app').innerHTML=h;
+}
+async function load(){
+  if(!code){errBox('اللينك ناقص','محتاج تفتح اللينك اللي المدرس بعتهولك كامل.',0);return}
+  $('#app').innerHTML=`<div class="empty"><b>جاري التحميل…</b><div class="mut">بنقرا بيانات الطالب من السيرفر</div></div>`;
+  try{
+    const u='https://firestore.googleapis.com/v1/projects/'+PRJ+'/databases/(default)/documents/portal/'+encodeURIComponent(code)+'?key='+KEY;
+    const r=await fetch(u);
+    if(r.status===404){errBox('مفيش بيانات بالكود ده','اتأكد إن اللينك زي ما المدرس بعته بالظبط، أو كلمه يبعته تاني.',0);return}
+    if(!r.ok){errBox('مش قادر أجيب البيانات','جرّب تاني بعد شوية.',1);return}
+    const j=await r.json();
+    render(j.fields||{});
+  }catch(e){errBox('مفيش نت','اتأكد من الاتصال وجرّب تاني.',1)}
+}
+load();
+</script>
+</body>
+</html>
