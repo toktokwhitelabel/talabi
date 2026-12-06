@@ -1,13 +1,16 @@
 // كل اسم في data-act أو جوه data-seq لازم يكون دالة موجودة، وإلا الزرار بيبقى ميت.
 import { readFileSync, existsSync } from 'node:fs';
 
-const html = readFileSync('index.html', 'utf8');
-const jsFiles = ['v8.js', 'x9.js', 'welcome.js', 't.js'].filter((f) => existsSync(f));
-const all = html + '\n' + jsFiles.map((f) => readFileSync(f, 'utf8')).join('\n');
+const pages = ['index.html', 'app.js', 'boot.js', 'v8.js', 'x9.js', 'welcome.js', 'p.html', 'e.html'];
+const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '');
+const sources = pages.filter((f) => existsSync(f)).map((f) => read(f));
+const all = sources.join('\n');
 
 const names = new Set();
-for (const m of html.matchAll(/data-act="([A-Za-z_$][\w$]*)"/g)) names.add(m[1]);
-for (const m of html.matchAll(/\["([A-Za-z_$][\w$]*)",\s*\[/g)) names.add(m[1]);
+for (const src of sources) {
+  for (const m of src.matchAll(/data-act="([A-Za-z_$][\w$]*)"/g)) names.add(m[1]);
+  for (const m of src.matchAll(/\["([A-Za-z_$][\w$]*)",\s*\[/g)) names.add(m[1]);
+}
 
 const missing = [];
 for (const n of names) {
