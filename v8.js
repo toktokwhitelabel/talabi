@@ -78,6 +78,7 @@ function v8studentPayload(sid){
     due:due, paid:pay, rest:Math.max(0,due-pay), tot:v8allPaid(s),
     att:(a.pct==null?'':a.pct)+'|'+(a.p||0)+'|'+(a.a||0)+'|'+(a.e||0),
     grades:ex, pays:py,
+    ex:exListFor(sid),
     u:new Date().toISOString()
   };
 }
@@ -87,7 +88,7 @@ function v8fields(d){
   var A1=function(a){return {arrayValue:{values:(a||[]).map(function(x){return {stringValue:String(x)}})}}};
   return {owner:S1(d.owner),n:S1(d.n),g:S1(d.g),tn:S1(d.tn),tp:S1(d.tp),m:S1(d.m),
     due:I1(d.due),paid:I1(d.paid),rest:I1(d.rest),tot:I1(d.tot),
-    att:S1(d.att),grades:A1(d.grades),pays:A1(d.pays),u:{timestampValue:d.u}};
+    att:S1(d.att),grades:A1(d.grades),pays:A1(d.pays),ex:A1(d.ex||[]),u:{timestampValue:d.u}};
 }
 function v8errText(e){
   if(e==='noauth')return 'سجّل دخول بحسابك الأول (الإعدادات ← الحساب والنسخ الاحتياطي)';
@@ -298,6 +299,260 @@ window.render=function(){
   }
   _render();
 };
+
+/* ================= v8.2: امتحانات أونلاين بتتصحح لوحدها ================= */
+var E_BASE='https://toktokwhitelabel.github.io/talabi/e.html';
+var EX_ALPHA='abcdefghjkmnpqrstuvwxyz23456789';
+function exNewId(){
+  var s='',r=new Uint8Array(12);
+  try{crypto.getRandomValues(r)}catch(e){for(var i=0;i<12;i++)r[i]=Math.floor(Math.random()*256)}
+  for(var j=0;j<12;j++)s+=EX_ALPHA[r[j]%EX_ALPHA.length];
+  return 'x'+s;
+}
+function exAll(){return (V8S.examsQ||[]).filter(function(e){return e&&e.id})}
+function exById(id){var a=exAll();for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null}
+function exOfGroup(gid){return exAll().filter(function(e){return e.gid===gid})}
+function exOpenOf(gid){return exOfGroup(gid).filter(function(e){return e.open})}
+function exListFor(sid){
+  var s=null;try{s=S.students.filter(function(x){return x.id===sid})[0]}catch(e){}
+  if(!s)return [];
+  return exOpenOf(s.gid).slice(0,20).map(function(e){
+    return e.id+'|'+String(e.title||'').replace(/\|/g,' ').slice(0,60)+'|'+((e.qs||[]).length);
+  });
+}
+function exLinkFor(sid,eid){
+  var p=v8ensure(sid);
+  return E_BASE+'?c='+p.c+(eid?'&x='+encodeURIComponent(eid):'');
+}
+function exFsPut(e){
+  return new Promise(function(res){
+    if(!fbOn())return res({err:'nofb'});
+    if(!C.uid)return res({err:'noauth'});
+    var qs=(e.qs||[]).map(function(q){return JSON.stringify({q:String(q.q||''),o:(q.o||[]).map(function(x){return String(x||'')})})});
+    var body={fields:{owner:{stringValue:String(C.uid)},t:{stringValue:String(e.title||'').slice(0,120)},gid:{stringValue:String(e.gid||'')},q:{arrayValue:{values:qs.map(function(s){return {stringValue:s}})}},at:{integerValue:String(Math.round(+e.at||Date.now()))}}};
+    var url='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/exam/'+encodeURIComponent(e.id);
+    fbToken().then(function(t){
+      return fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
+    }).then(function(r){
+      if(r.ok)return res({ok:1});
+      return r.text().then(function(tx){res({err:(r.status===403||/PERMISSION_DENIED/.test(String(tx)))?'rules':'net'})});
+    }).catch(function(){res({err:'net'})});
+  });
+}
+/* ---------- محرّر الامتحان ---------- */
+function exForm(id){
+  if(!v8pro())return;
+  var e=id?exById(id):{title:'',gid:(S.groups[0]||{}).id,qs:[]};
+  if(!e)return;
+  var gopts=S.groups.map(function(g){return '<option value="'+esc(g.id)+'" '+(g.id===e.gid?'selected':'')+'>'+esc(g.name)+'</option>'}).join('');
+  openM('<h3>'+(id?'تعديل الامتحان':'امتحان جديد')+'</h3>'
+   +'<label>عنوان الامتحان</label><input id="ext" value="'+esc(e.title)+'" placeholder="مثال: امتحان الوحدة الأولى">'
+   +'<label>المجموعة</label><select id="exg">'+gopts+'</select>'
+   +'<div class="mut" style="font-size:13px;margin:8px 0">الأسئلة اختيار من متعدد. علّم على الإجابة الصح لكل سؤال — التصحيح بيحصل لوحده.</div>'
+   +'<div id="exqs"></div>'
+   +'<button class="sec" style="width:100%" onclick="exAddQ()">+ إضافة سؤال</button>'
+   +'<button class="pri" onclick="exSave(\''+(id||'')+'\')">حفظ الامتحان</button>'
+   +(id?'<button class="sec" style="width:100%" onclick="exPublish(\''+id+'\')">'+(e.open?'تحديث الامتحان عند الطلاب':'نشر لكل طلاب المجموعة')+'</button>':''));
+  window.__exDraft=JSON.parse(JSON.stringify(e.qs||[]));
+  exDrawQ();
+}
+function exDrawQ(){
+  var d=window.__exDraft||[],h='';
+  d.forEach(function(q,i){
+    h+='<div class="card" style="padding:10px 12px;margin-bottom:8px">'
+     +'<div class="sl" style="border:0;padding:0"><b>سؤال '+(i+1)+'</b><button onclick="exDelQ('+i+')" style="background:none;border:0;color:var(--bad)">حذف</button></div>'
+     +'<input id="exq_'+i+'" value="'+esc(q.q)+'" placeholder="نص السؤال" style="margin:6px 0">';
+    for(var k=0;k<4;k++){
+      h+='<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0"><input type="radio" name="exc_'+i+'" '+(q.c===k?'checked':'')+' onchange="__exDraft['+i+'].c='+k+'" style="width:auto;margin:0"><input id="exo_'+i+'_'+k+'" value="'+esc((q.o&&q.o[k])||'')+'" placeholder="اختيار '+(k+1)+'"></label>';
+    }
+    h+='</div>';
+  });
+  var box=document.getElementById('exqs');
+  if(box)box.innerHTML=h||'<div class="mut" style="font-size:13px">لسه مفيش أسئلة.</div>';
+}
+function exAddQ(){
+  exCollectQ();
+  window.__exDraft=window.__exDraft||[];
+  window.__exDraft.push({q:'',o:['','','',''],c:0});
+  exDrawQ();
+}
+function exDelQ(i){
+  exCollectQ();
+  (window.__exDraft||[]).splice(i,1);
+  exDrawQ();
+}
+function exCollectQ(){
+  var d=window.__exDraft||[];
+  d.forEach(function(q,i){
+    var t=document.getElementById('exq_'+i); if(t)q.q=t.value;
+    q.o=q.o||['','','',''];
+    for(var k=0;k<4;k++){var o=document.getElementById('exo_'+i+'_'+k); if(o)q.o[k]=o.value}
+  });
+}
+function exSave(id){
+  exCollectQ();
+  var title=(document.getElementById('ext')||{}).value||'';
+  var gid=(document.getElementById('exg')||{}).value||'';
+  title=title.trim();
+  if(!title){toast('اكتب عنوان الامتحان');return}
+  var qs=(window.__exDraft||[]).filter(function(q){return String(q.q||'').trim()&&(q.o||[]).filter(function(x){return String(x||'').trim()}).length>=2});
+  if(!qs.length){toast('ضيف سؤال واحد على الأقل بإجابتين');return}
+  var clean=qs.map(function(q){return {q:String(q.q).slice(0,300),o:(q.o||[]).map(function(x){return String(x||'').slice(0,160)}),c:Math.max(0,Math.min(3,+q.c||0))}});
+  var target=null;
+  if(id){
+    var e=exById(id); if(!e)return;
+    e.title=title.slice(0,100); e.gid=gid; e.qs=clean; e.at=Date.now();
+    target=e;
+  }else{
+    V8S.examsQ=V8S.examsQ||[];
+    target={id:exNewId(),title:title.slice(0,100),gid:gid,qs:clean,open:0,at:Date.now()};
+    V8S.examsQ.push(target);
+  }
+  v8save();closeM();render();
+  if(target.open){
+    exFsPut(target).then(function(r){toast(r&&r.ok?'تم حفظ الامتحان وتحديثه عند الطلاب':v8errText(r&&r.err))});
+  }else{toast('تم حفظ الامتحان')}
+}
+function exPublish(id){
+  var e=exById(id); if(!e){toast('مش موجود');return}
+  if(!C.uid){closeM();toast('سجّل دخول بحسابك الأول عشان الامتحان يوصل للطلاب');render();return}
+  e.open=1;e.at=Date.now();v8save();closeM();render();
+  exFsPut(e).then(function(r){
+    if(!r||!r.ok){toast(v8errText(r&&r.err));return}
+    var n=0;
+    try{S.students.filter(function(s){return s.gid===e.gid}).forEach(function(s){if(v8p(s.id))n++})}catch(err){}
+    v8syncAll(true).then(function(){render();toast('الامتحان اتنشر — ابعت اللينك للطلاب')});
+  });
+}
+function exUnpublish(id){
+  var e=exById(id); if(!e)return;
+  e.open=0;e.at=Date.now();v8save();
+  v8syncAll(true).then(function(){render();toast('الامتحان اتقفل')});
+}
+function exCopyLink(sid,eid){
+  var l=exLinkFor(sid,eid);
+  try{copyText(l);toast('تم نسخ اللينك')}catch(err){toast(l)}
+}
+function exStats(eid){
+  var subs=(V8S.examSubs||[]).filter(function(x){return x&&x.ex===eid});
+  var graded=subs.filter(function(s){return s.st==='done'});
+  var avg=graded.length?Math.round(graded.reduce(function(t,s){return t+(+s.sc||0)},0)/graded.length):null;
+  return {n:subs.length,g:graded.length,avg:avg};
+}
+function exResults(eid){
+  var e=exById(eid); if(!e)return;
+  var nq=(e.qs||[]).length;
+  var subs=(V8S.examSubs||[]).filter(function(x){return x&&x.ex===eid});
+  var rows=subs.map(function(s){
+    var nm=s.n||'طالب';
+    var sc=(s.sc==null)?'—':(s.sc+' / '+nq);
+    var cl=(s.sc==null)?'c-part':((s.sc/(nq||1))>=0.5?'c-ok':'c-no');
+    return '<div class="row"><span class="nm">'+esc(nm)+'<div class="mut" style="font-size:12px">'+esc(s.at?fmtD(String(s.at).slice(0,10)):'')+'</div></span><span class="chip '+cl+'" dir="ltr">'+sc+'</span></div>';
+  }).join('');
+  var sts=[];try{sts=S.students.filter(function(s){return s.gid===e.gid})}catch(err){}
+  var links=sts.map(function(s){
+    var p=v8p(s.id);
+    if(!p||!p.on)return '';
+    return '<button class="row" onclick="exCopyLink(\''+s.id+'\',\''+eid+'\')"><span class="nm">'+esc(s.name)+'</span><span class="chip">نسخ اللينك</span></button>';
+  }).join('');
+  openM('<h3>'+esc(e.title)+'</h3>'
+   +'<div class="mut">'+esc((function(){try{return (G(e.gid)||{}).name||''}catch(x){return ''}})())+' · '+nq+' سؤال · '+(e.open?'منشور':'مسودة')+'</div>'
+   +'<div class="stitle">التسليمات ('+subs.length+')</div>'
+   +'<section class="card" style="padding:2px 14px">'+(rows||'<div class="row mut" style="border:0">لسه مفيش تسليم</div>')+'</section>'
+   +'<button class="pri" style="width:100%" onclick="exGrade(\''+eid+'\',true)">تحديث وتصحيح التسليمات</button>'
+   +'<div class="stitle">لينك الامتحان لكل طالب</div>'
+   +'<section class="card" style="padding:2px 14px">'+(links||'<div class="row mut" style="border:0">افتح بوابة لكل طالب الأول من تبويب بوابة ولي الأمر</div>')+'</section>'
+   +'<div class="two"><button class="sec" style="margin:0" onclick="exForm(\''+eid+'\')">تعديل</button>'
+   +'<button class="sec" style="margin:0" onclick="exUnpublish(\''+eid+'\')">'+(e.open?'إغلاق الامتحان':'نشر')+'</button></div>');
+}
+/* ---------- التصحيح التلقائي ---------- */
+function exGrade(eid,manual){
+  if(!C.uid||!C.idToken)return Promise.resolve({err:'noauth'});
+  if(!v8pro())return Promise.resolve({err:'nopro'});
+  var url='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/exam_sub';
+  var body={structuredQuery:{from:[{collectionId:'exam_sub'}],where:{fieldFilter:{field:{fieldPath:'owner'},op:'EQUAL',value:{stringValue:C.uid}}},limit:200}};
+  return fbToken().then(function(t){
+    return fetch(url+':runQuery?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
+  }).then(function(r){return r.json()}).then(function(rows){
+    var docs=(rows||[]).filter(function(x){return x.document}).map(function(x){return x.document});
+    var did=0,seen=[];
+    var chain=Promise.resolve();
+    docs.forEach(function(d){
+      var f=d.fields||{},exId=(f.ex&&f.ex.stringValue)||'',code=(f.code&&f.code.stringValue)||'';
+      var nm=(f.n&&f.n.stringValue)||'';
+      var sid='';
+      try{Object.keys(V8S.portal||{}).forEach(function(k){if(V8S.portal[k]&&V8S.portal[k].c===code)sid=k})}catch(err){}
+      var done=(f.st&&f.st.stringValue)==='done';
+      var exm=exById(exId);
+      var sub={ex:exId,code:code,n:nm,st:(f.st&&f.st.stringValue)||'new',sc:(f.sc&&+f.sc.integerValue)||null,at:(f.at&&f.at.timestampValue)||''};
+      seen.push(sub);
+      if(!exm||done||(eid&&exId!==eid))return;
+      var ans=[];try{(f.ans.arrayValue.values||[]).forEach(function(v){ans.push(+v.integerValue)})}catch(err){}
+      var sc=0;(exm.qs||[]).forEach(function(q,i){if(ans[i]===q.c)sc++});
+      sub.st='done';sub.sc=sc;
+      var patch={fields:{st:{stringValue:'done'},sc:{integerValue:String(sc)},gm:{integerValue:String((exm.qs||[]).length)},gdAt:{timestampValue:new Date().toISOString()}}};
+      chain=chain.then(function(){
+        return fetch('https://firestore.googleapis.com/v1/'+d.name+'?key='+FB.apiKey+'&updateMask.fieldPaths=st&updateMask.fieldPaths=sc&updateMask.fieldPaths=gm&updateMask.fieldPaths=gdAt',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(patch)});
+      }).then(function(){did++});
+      try{
+        var st=S.students.filter(function(x){return x.id===sid})[0];
+        if(st){
+          var dstr=ymd(new Date());
+          var arr=(S.exams[sid]||[]).filter(function(z){return z.d!==dstr});
+          arr.push({d:dstr,s:sc,m:(exm.qs||[]).length});
+          S.exams[sid]=arr;
+        }
+      }catch(err){}
+      if(sid){chain=chain.then(function(){return v8pushPortal(sid)})}
+    });
+    V8S.examSubs=seen;v8save();
+    return chain.then(function(){
+      try{save()}catch(err){}
+      render();
+      if(manual)toast(did?('اتصحح '+did+' تسليم'):'مفيش تسليم جديد');
+      return {graded:did,n:docs.length};
+    });
+  }).catch(function(){if(manual)toast('مش قادر أجيب التسليمات');return {err:'net'}});
+}
+/* ---------- تبويب الامتحانات ---------- */
+function viewE(){
+  if(!v8pro())return v8proCard();
+  var h='<div class="two" style="margin:6px 0 10px"><button class="pri" style="margin:0" onclick="exForm()" '+(S.groups.length?'':'disabled style="opacity:.5"')+'>امتحان جديد</button><button class="sec" style="margin:0" onclick="exGrade(null,true)">تحديث التسليمات</button></div>';
+  if(!C.uid){
+    h+='<section class="card" style="padding:14px;background:var(--warnbg);border:0"><b>الامتحانات محتاجة حساب</b>'
+     +'<div class="mut" style="margin:4px 0 10px;font-size:13px">سجّل دخول بحسابك عشان الطالب يقدر يفتح الامتحان من اللينك.</div>'
+     +'<button class="sec" style="width:100%" onclick="setTab(\'s\')">افتح الإعدادات</button></section>';
+  }
+  var list=exAll().slice().sort(function(a,b){return (b.at||0)-(a.at||0)});
+  if(!list.length)return h+'<div class="empty"><p>مفيش امتحانات لسه.<br>اعمل امتحان اختيار من متعدد، والتصحيح والنسبة بيتحسبوا لوحدهم.</p></div>';
+  h+='<section class="card" style="padding:2px 14px">';
+  list.forEach(function(e){
+    var g=null;try{g=G(e.gid)}catch(err){}
+    var s=exStats(e.id);
+    h+='<button class="row" onclick="exResults(\''+e.id+'\')"><span class="nm">'+esc(e.title)
+     +'<div class="mut" style="font-size:12px">'+esc((g&&g.name)||'')+' · '+(e.qs||[]).length+' سؤال · '+s.n+' تسليم</div></span>'
+     +'<span class="chip '+(e.open?'c-ok':'c-part')+'">'+(e.open?'منشور':'مسودة')+'</span></button>';
+  });
+  h+='</section>';
+  h+='<div class="mut" style="font-size:13px;margin-top:10px">الامتحان بيظهر للطالب في صفحة الامتحانات بلينكه، والدرجة بتتحسب لوحدها أول ما تفتح التطبيق، وتظهر كمان في بوابة ولي الأمر.</div>';
+  return h;
+}
+try{SEC.push(['e','الامتحانات أونلاين','trophy','#0E7C86','linear-gradient(160deg,#e2f6f7,#cdeef0)'])}catch(e){}
+try{TT.e='الامتحانات أونلاين'}catch(e){}
+var _exRender=window.render;
+window.render=function(){
+  if(S.tab==='e'){
+    document.getElementById('app').innerHTML=topBar('e')+viewE();
+    try{var c=alerts().n,nb=document.getElementById('nb');nb.textContent=c;nb.hidden=!c}catch(e){}
+    document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('on',x.dataset.t===S.tab)});
+    return;
+  }
+  _exRender();
+};
+window.viewE=viewE;window.exForm=exForm;window.exSave=exSave;window.exAddQ=exAddQ;window.exDelQ=exDelQ;
+window.exPublish=exPublish;window.exResults=exResults;window.exGrade=exGrade;window.exCopyLink=exCopyLink;
+window.exUnpublish=exUnpublish;
+setTimeout(function(){try{if(v8pro()&&C.uid)exGrade(null,false)}catch(e){}},9000);
 
 /* ---------- تشغيل ---------- */
 v8load();
