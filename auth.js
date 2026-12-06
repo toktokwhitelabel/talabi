@@ -239,6 +239,7 @@ function aCreateAccount(phone, pass, name, subject) {
     var acc = {
       v: 1, phone: phone, uid: '', name: name, subject: subject, bio: '', photo: '',
       pw: r[0], rec: r[1], recUsed: false, verified: false, pending: true,
+      fb: aSalt() + aSalt(),
       createdAt: Date.now(), code: code
     };
     AUTH.acc = acc;
@@ -258,11 +259,11 @@ function aNormCode(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/
 /* مزامنة الحساب مع فايربيز (تشتغل بس لو فيه نت) */
 function aSyncAccount(silent) {
   var a = AUTH.acc;
-  if (!a || !aOnline() || !AUTH.pendingPass) return Promise.resolve(false);
-  var auth = aFbSignin(a.phone, AUTH.pendingPass).catch(function (e) {
+  if (!a || !aOnline() || !a.fb) return Promise.resolve(false);
+  var auth = aFbSignin(a.phone, a.fb).catch(function (e) {
     var c = e.code || '';
     if (c === 'EMAIL_NOT_FOUND' || c === 'INVALID_LOGIN_CREDENTIALS' || c === 'INVALID_PASSWORD') {
-      return aFbSignup(a.phone, AUTH.pendingPass);
+      return aFbSignup(a.phone, a.fb);
     }
     throw e;
   });
@@ -372,7 +373,7 @@ function aRecoverGo() {
       AUTH.busy = false; AUTH.pendingPass = w;
       aFailReset();
       AUTH.unlocked = true;
-      if (a.uid && aOnline()) aFbSignin(a.phone, w).then(function (s) { AUTH.idToken = s.idToken; return aFbUpdatePass(s.idToken, w); }).catch(function () { });
+      aSyncAccount(true);
       if (typeof unlockNow === 'function') unlockNow();
       else { aq('#lock').classList.remove('on'); document.body.classList.remove('locked'); }
       aToast('كلمة السر اتغيرت. الكود ده مبقاش صالح');
@@ -432,7 +433,7 @@ function aProfilePass() {
     aMk(n).then(function (rec) {
       a.pw = rec; aSave(); aFailReset();
       AUTH.pendingPass = n;
-      if (a.uid && aOnline()) aFbSignin(a.phone, o).then(function (s) { AUTH.idToken = s.idToken; return aFbUpdatePass(s.idToken, n); }).catch(function () { });
+      aSyncAccount(true);
       var x = aq('#aow'); if (x) x.value = '';
       var y = aq('#anw'); if (y) y.value = '';
       aMsg('كلمة السر اتغيرت');
