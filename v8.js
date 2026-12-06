@@ -529,7 +529,7 @@ function exGrade(eid,manual){
       if(manual)toast(did?('اتصحح '+did+' تسليم'):(lastStatus?('فشل التصحيح: '+lastStatus):'مفيش تسليم جديد'));
       return {graded:did,n:docs.length,lastStatus:lastStatus,lastMsg:lastMsg};
     });
-  }).catch(function(){if(manual)toast('مش قادر أجيب التسليمات');return {err:'net'}});
+  }).catch(function(e){var em=String(e&&e.message||e);if(manual)toast('مش قادر: '+em);return {err:'net',msg:em}});
 }
 /* ---------- تبويب الامتحانات ---------- */
 function viewE(){
