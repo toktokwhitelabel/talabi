@@ -235,7 +235,7 @@ function aNowTs() { return { __ts: new Date().toISOString() }; }
 /* تسجيل حساب جديد: محلي أولًا، والفايربيز في الخلفية لو فيه نت */
 function aCreateAccount(phone, pass, name, subject) {
   var code = aRecCode();
-  return Promise.all([aMk(pass), aMk(code)]).then(function (r) {
+  return Promise.all([aMk(pass), aMk(aNormCode(code))]).then(function (r) {
     var acc = {
       v: 1, phone: phone, uid: '', name: name, subject: subject, bio: '', photo: '',
       pw: r[0], rec: r[1], recUsed: false, verified: false, pending: true,
