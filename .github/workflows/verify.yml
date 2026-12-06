@@ -26,3 +26,13 @@ jobs:
         run: node .github/scripts/check-sw-cache.mjs
       - name: كل data-act / data-seq له دالة موجودة
         run: node .github/scripts/check-actions.mjs
+      - name: مفيش onclick/oninput/onchange فيه بيانات ولا سكريبت inline ولا unsafe-inline
+        run: |
+          set -e
+          if grep -nE 'on[a-z]+="[^"]*\$\{' index.html app.js v8.js x9.js welcome.js; then
+            echo "في هاندلر مبني على بيانات لازم يتحول لـdata-act"; exit 1
+          fi
+          if grep -q '<script>' index.html; then echo "في <script> inline في index.html"; exit 1; fi
+          grep -q "script-src 'self'" index.html
+          if grep -qE "script-src[^;]*unsafe-inline" index.html; then echo "script-src لسه فيه unsafe-inline"; exit 1; fi
+          echo "تمام: CSP نضيف ومفيش هاندلرز inline"
