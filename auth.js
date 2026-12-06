@@ -203,10 +203,13 @@ function aFbUpdatePass(idToken, pass) {
   return aFbPost(aFbUrl('update'), { idToken: idToken, password: pass, returnSecureToken: true });
 }
 function aFsPatch(path, data, idToken) {
+  var keys = Object.keys(data);
   var url = 'https://firestore.googleapis.com/v1/projects/' + (window.FB && FB.projectId ? FB.projectId : 'talabi-app-49ab7') +
-    '/databases/(default)/documents/' + path;
+    '/databases/(default)/documents/' + path + '?' + keys.map(function (k) {
+      return 'updateMask.fieldPaths=' + encodeURIComponent(k);
+    }).join('&');
   var fields = {};
-  Object.keys(data).forEach(function (k) {
+  keys.forEach(function (k) {
     var v = data[k];
     if (typeof v === 'number') fields[k] = { integerValue: String(v) };
     else if (typeof v === 'boolean') fields[k] = { booleanValue: v };
@@ -259,7 +262,7 @@ function aSyncAccount(silent) {
     if (!AUTH.idToken) return null;
     return aFsPatch('users/' + a.uid, {
       name: a.name || '', subject: a.subject || '', phone: a.phone, verified: !!a.verified,
-      createdAt: aNowTs(), lastSeen: aNowTs()
+      createdAt: { __ts: new Date(a.createdAt || Date.now()).toISOString() }, lastSeen: aNowTs()
     }, AUTH.idToken).then(function () {
       return aFsPatch('users/' + a.uid + '/profile/main', {
         name: a.name || '', subject: a.subject || '', bio: a.bio || '', photo: a.photo || '', updatedAt: aNowTs()
