@@ -80,7 +80,7 @@ function render(f){
     :`<div class="bar"><i style="width:${Math.max(0,Math.min(100,pct))}%"></i></div><div class="sub"><span>نسبة الحضور ${pct}%</span><span>حضر ${ap} · غاب ${aa} · بعذر ${ae}</span></div>`)+`</div>`;
   h+=`<div class="card"><h3>الدرجات</h3>`+(grades.length?grades.map(x=>{const q=String(x).split('|');const sc=+q[1]||0,mx=+q[2]||0,pc=mx?Math.round(sc/mx*100):0;
     const cl=pc>=85?'c-ok':pc>=50?'c-part':'c-no';
-    return `<div class="row"><span class="d">${esc(dlab(q[0]))}</span><span>${sc} / ${mx}</span><span class="chip ${cl}">${pc}%</span></div>`}).join(''):`<div class="mut">لسه مفيش درجات.</div>`)+`</div>`;
+    return `<div class="row"><span class="d">${esc(dlab(q[0]))}</span><span dir="ltr">${sc} / ${mx}</span><span class="chip ${cl}">${pc}%</span></div>`}).join(''):`<div class="mut">لسه مفيش درجات.</div>`)+`</div>`;
   h+=`<div class="card"><h3>المدفوعات</h3>`+(pays.length?pays.map(x=>{const q=String(x).split('|');return `<div class="row"><span class="d">${esc(dlab(q[0]))}</span><span>${n(+q[1]||0)} جنيه</span></div>`}).join(''):`<div class="mut">لسه مفيش مدفوعات مسجلة.</div>`)+`</div>`;
   if(tp)h+=`<a class="wa" href="https://wa.me/${waPhone(tp)}?text=${encodeURIComponent('السلام عليكم، بخصوص '+name+':')}" target="_blank" rel="noopener">كلّم المدرس على واتساب</a>`;
   $('#app').innerHTML=h;
