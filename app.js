@@ -460,8 +460,11 @@ function bkHTML(){const st=bkStale(),a=bkAge();return `<h4>نسخة احتياط
   <textarea id="bk">${esc(JSON.stringify(snapshot()))}</textarea>
   <div class="two"><button class="sec" data-act="copyBk" data-args="${AJ([])}">نسخ النص</button><button class="sec" data-act="restoreBk" data-args="${AJ(['@@el'])}">استرجاع</button></div><div id="bkm" class="mut"></div></details>`}
 function viewS(){
+  const _dk=(document.documentElement.getAttribute('data-theme')||'light')==='dark';
+  const _th=`<section class="card" style="padding:14px"><b>الوضع الليلي</b><p class="mut" style="margin:6px 0 10px">مريح للعين بالليل. لو مختارتش حاجة، التطبيق بيمشي على إعداد الموبايل.</p><div style="display:flex;gap:8px"><button class="${_dk?'sec':'pri'}" style="flex:1" data-act="setTheme" data-args="${AJ(['light'])}">نهاري</button><button class="${_dk?'pri':'sec'}" style="flex:1" data-act="setTheme" data-args="${AJ(['dark'])}">ليلي</button></div></section>
+  `;
   const ins=window.dp?`<button class="pri" data-act="installApp" data-args="${AJ([])}">تثبيت التطبيق على الموبايل</button>`:'';
-  return `<section class="card" style="padding:14px"><b>تثبيت التطبيق على الموبايل</b><p class="mut" style="margin:6px 0 0">أندرويد: نزّل ملف التثبيت (APK) من talabi.waadtech.com، أو من Chrome اضغط القائمة ⋮ ثم «تثبيت التطبيق».<br>آيفون (Safari): اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>${ins}</section>
+  return _th+`<section class="card" style="padding:14px"><b>تثبيت التطبيق على الموبايل</b><p class="mut" style="margin:6px 0 0">أندرويد: نزّل ملف التثبيت (APK) من talabi.waadtech.com، أو من Chrome اضغط القائمة ⋮ ثم «تثبيت التطبيق».<br>آيفون (Safari): اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>${ins}</section>
   <section class="card" style="padding:14px">${remindHTML()}</section>
   <section class="card" style="padding:14px">${lockHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${bkHTML()}</section>
@@ -1605,3 +1608,10 @@ function exSetC(i,k){__exDraft[i].c=k}
 
 /* ===== تشغيل السيرفس وركر بعد التحميل (كان inline قبل كده) ===== */
 window.addEventListener("load",function(){if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(TALABI_VERSION),{scope:'./',updateViaCache:'none'});});
+
+
+/* v10 — الوضع الليلي */
+function themePref(){try{return localStorage.getItem('talabi-theme')||''}catch(e){return ''}}
+function themeApply(){try{const p=themePref();const d=p==='dark'||(!p&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light')}catch(e){}}
+function setTheme(t){try{localStorage.setItem('talabi-theme',t)}catch(e){};themeApply();render();toast(t==='dark'?'الوضع الليلي اتفعّل':'رجعنا للوضع النهاري')}
+themeApply();
