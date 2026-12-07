@@ -185,7 +185,7 @@ async function askGemini(env, title, text) {
     return await askGeminiModel(env, primary, title, text);
   } catch (e) {
     const m = String(e && e.message || e);
-    const retryable = /gemini_(503|429|500|502|504)/.test(m);
+    const retryable = /gemini_(503|429|500|502|504|524|408)/.test(m);
     if (!retryable || !fallback || fallback === primary) throw e;
     return await askGeminiModel(env, fallback, title, text);
   }
@@ -200,7 +200,7 @@ async function askGeminiModel(env, model, title, text) {
     }],
     generationConfig: {
       temperature: 0.4,
-      maxOutputTokens: 8192,
+      maxOutputTokens: 6144,
       responseMimeType: 'application/json'
     }
   };
