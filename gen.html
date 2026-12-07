@@ -124,28 +124,6 @@ a.lk b{display:block;font-size:14.5px}a.lk small{display:block;color:var(--mut);
 <div class="sec2">الأقرب انتهاءً</div><div id="soon"></div>
 <button class="sec" onclick="loadAll()">تحديث من السيرفر</button>
 </div>
-<div class="tab" id="t-gen"><div class="card">
-<label style="margin-top:0">الخطة</label>
-<select id="plan" style="display:none"><option value="B">B</option><option value="P">P</option><option value="B12">B12</option><option value="P12">P12</option></select>
-<div class="plans">
-<button class="pp" data-v="B" onclick="pickPlan('B')"><b>أساسي</b><span>٩٩ جنيه / شهر</span></button>
-<button class="pp" data-v="P" onclick="pickPlan('P')"><b>برو</b><span>١٩٩ جنيه / شهر</span></button>
-<button class="pp" data-v="B12" onclick="pickPlan('B12')"><b>أساسي سنوي</b><span>٩٩٠ جنيه / سنة</span><i>وفّر شهرين</i></button>
-<button class="pp" data-v="P12" onclick="pickPlan('P12')"><b>برو سنوي</b><span>١٩٩٠ جنيه / سنة</span><i>وفّر شهرين</i></button></div>
-<label>الكود شغال لحد تاريخ</label><input id="until" type="date">
-<label>اسم العميل (اختياري)</label><input id="nm" type="text" placeholder="مثال: سنتر النور">
-<label>رقم واتساب العميل (اختياري)</label><input id="wa" type="tel" inputmode="tel" placeholder="01012345678" dir="ltr">
-<button class="pri" id="go" onclick="make()">ولّد الكود على السيرفر</button>
-<div id="out"></div>
-<button id="copy" class="sec" style="display:none" onclick="copyCode()">انسخ الكود</button>
-<button id="send" class="sec" style="display:none" onclick="sendWa()">ابعت الكود على واتساب</button></div>
-<div class="card"><h2>رسالة الدفع الجاهزة</h2>
-<label>طريقة الدفع (اختياري، بتتحفظ على جهازك)</label>
-<input id="paym" type="text" placeholder="مثال: رقم المحفظة أو الحساب اللي بتستلم عليه" oninput="localStorage.setItem('genpay',this.value);showPay()">
-<div id="paytxt" class="msgbox"></div>
-<button class="sec" onclick="copyPay()">انسخ رسالة الدفع</button>
-<button class="sec" onclick="sendPay()">ابعتها على واتساب</button>
-<div class="mut2">بتتبني من الخطة المختارة، وبتروح لرقم العميل لو كتبته.</div></div></div>
 <div class="tab" id="t-subs"><div class="mut2" style="margin:0 4px 4px">كل الأكواد على السيرفر، الأقرب انتهاءً فوق.</div><div id="subs"></div><button class="sec" onclick="loadAll()">تحديث من السيرفر</button></div>
 <div class="tab" id="t-lic"><div class="mut2" style="margin:0 4px 4px">ترخيص كل مدرس على حدة (lic/{uid}). ده اللي بيحدد مين يقدر يرفع بياناته للسحابة.</div><div id="lics"></div><button class="sec" onclick="loadLic()">تحديث من السيرفر</button></div>
 <div class="tab" id="t-links">
@@ -156,7 +134,7 @@ a.lk b{display:block;font-size:14.5px}a.lk small{display:block;color:var(--mut);
 <a class="lk" href="https://github.com/toktokwhitelabel/talabi" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#14367F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span><b>ملفات الموقع على GitHub</b><small>رفع نسخ جديدة</small></span></a>
 <div class="warn">لو الصفحة فتحت جوه تيليجرام أو واتساب، افتحها من كروم (⋮ ← فتح في كروم).</div></div>
 </div></div>
-<nav class="nav" id="nav"><button id="b-home" class="on" onclick="tab('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>الملخص</button><button id="b-gen" class="" onclick="tab('gen')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>كود جديد</button><button id="b-subs" class="" onclick="tab('subs')"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>الاشتراكات</button><button id="b-lic" class="" onclick="tab('lic')"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>التراخيص</button><button id="b-links" class="" onclick="tab('links')"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>روابط</button></nav>
+<nav class="nav" id="nav"><button id="b-home" class="on" onclick="tab('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>الملخص</button><button id="b-subs" class="" onclick="tab('subs')"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>الاشتراكات</button><button id="b-lic" class="" onclick="tab('lic')"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>التراخيص</button><button id="b-links" class="" onclick="tab('links')"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>روابط</button></nav>
 <script>
 
 const P='talabi-app-49ab7',K='AIzaSyAG5M-m8NXnYgUBKrkUs0848QzK0iFqTqQ';
@@ -243,7 +221,7 @@ function copyCode(){
 }
 
 const PRICES={B:[99,990],P:[199,1990]},APPURL='https://toktokwhitelabel.github.io/talabi/',SITE='https://talabi.waadtech.com',SUBNUM='01287218082';
-function tab(n){msg('');['home','gen','subs','lic','links'].forEach(x=>{document.getElementById('t-'+x).classList.toggle('on',x===n);document.getElementById('b-'+x).classList.toggle('on',x===n)});const T={home:'الملخص',gen:'كود جديد',subs:'الاشتراكات',lic:'تراخيص المدرسين',links:'روابط'};document.getElementById('ptitle').textContent=T[n];window.scrollTo(0,0)}
+function tab(n){msg('');['home','subs','lic','links'].forEach(x=>{document.getElementById('t-'+x).classList.toggle('on',x===n);document.getElementById('b-'+x).classList.toggle('on',x===n)});const T={home:'الملخص',subs:'الاشتراكات',lic:'تراخيص المدرسين',links:'روابط'};document.getElementById('ptitle').textContent=T[n];window.scrollTo(0,0)}
 function pickPlan(v){document.getElementById('plan').value=v;document.querySelectorAll('.pp').forEach(b=>b.classList.toggle('on',b.dataset.v===v));setUntil()}
 function payText(){const v=document.getElementById('plan').value,p=v.charAt(0),a=v.length>1,pm=(document.getElementById('paym').value||'').trim();
   return 'اشتراك تطبيق طلابي\nالخطة: '+(p==='P'?'برو':'أساسي')+(a?' (سنوي)':' (شهري)')+'\nالسعر: '+PRICES[p][a?1:0]+' جنيه '+(a?'في السنة':'في الشهر')+(pm?'\nطريقة الدفع: '+pm:'')+'\nبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهتستلم كود التفعيل.\nرابط التطبيق: '+APPURL+'\nتحميل نسخة أندرويد (APK): '+SITE}
@@ -283,7 +261,7 @@ function renewWa(c){const r=DATA.find(x=>x.code===c);if(!r)return;const d=daysLe
 async function editNote(c){const r=DATA.find(x=>x.code===c);if(!r)return;const nm=prompt('اسم العميل',r.name);if(nm===null)return;const ph=prompt('رقم واتساب العميل',r.phone);if(ph===null)return;
   try{const tok=await tokenNow();const x=await fetch(B+'admin_notes/'+c+'?key='+K,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:{name:{stringValue:nm.trim()},phone:{stringValue:ph.replace(/[^0-9]/g,'')},annual:{booleanValue:!!r.annual}}})});if(!x.ok)throw new Error('HTTP '+x.status);msg('اتحفظ ✓','ok');loadAll()}catch(e){msg('فشل الحفظ: '+((e&&e.message)||''),'err')}}
 function setUntil(){const d=new Date();if(document.getElementById('plan').value.length>1)d.setFullYear(d.getFullYear()+1);else d.setDate(d.getDate()+30);document.getElementById('until').value=ymd(d);showPay()}
-(function(){document.getElementById('paym').value=localStorage.getItem('genpay')||'';pickPlan('B');document.getElementById('em').value=localStorage.getItem('genemail')||'';ping()})();
+(function(){const _p=document.getElementById('paym');if(_p)_p.value=localStorage.getItem('genpay')||'';if(document.getElementById('plan'))try{pickPlan('B')}catch(e){}const _e=document.getElementById('em');if(_e)_e.value=localStorage.getItem('genemail')||'';ping()})();
 </script><script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('admin-sw.js',{scope:'./gen.html'}).catch(function(){})})}/* ===== v9.7: متابعة لحظية + تأكيد رقم + حذف كود ===== */
 let USERS=[],VLAST=0,VTIMER=null,PENDING='';
 function ago(t){const ms=Date.now()-t;if(!isFinite(ms)||ms<0)return '—';const m=Math.floor(ms/60000);if(m<1)return 'دلوقتي';if(m<60)return 'قبل '+m+' دقيقة';const h=Math.floor(m/60);if(h<24)return 'قبل '+h+' ساعة';const d=Math.floor(h/24);return 'قبل '+d+' يوم'}
@@ -449,7 +427,7 @@ function renderLic(){const box=document.getElementById('lics');if(!box)return;
   const list=UIDS.slice().sort((a,b)=>{const x=LIC_ORD[licState(a).k],y=LIC_ORD[licState(b).k];return x!==y?x-y:licName(a).localeCompare(licName(b),'ar')});
   const nLic=list.filter(u=>{const k=licState(u).k;return k==='ok'||k==='soon'}).length;
   box.innerHTML='<div class="licn">مرخّصين: '+nLic+' من '+list.length+'</div>'+list.map(uid=>'<div class="sub" title="'+esc(uid)+'"><div class="av">'+esc(licName(uid).slice(0,2))+'</div><div class="sb"><div class="sn"><b>'+esc(licName(uid))+'</b>'+licChip(uid)+'</div><div class="licsub">'+esc(licSub(uid))+'</div>'+licLine(uid)+
-   '<div class="r"><button class="ghost" onclick="openLic('+Q+uid+Q+')">تفعيل / تمديد</button>'+(licUntil(uid)?'<button class="ghost" onclick="cancelLic('+Q+uid+Q+')">إلغاء الترخيص</button>':'')+'</div>'+
+   '<div class="r"><button class="ghost" onclick="openLic('+Q+uid+Q+')">تفعيل / تمديد</button>'+(licUntil(uid)?'<button class="ghost" onclick="cancelLic('+Q+uid+Q+')">حذف الترخيص</button>':'')+'</div>'+
    '<div id="lf-'+uid+'" style="display:none"></div></div></div>').join('')}
 function openLic(uid){const box=document.getElementById('lf-'+uid);if(!box)return;
   if(box.style.display==='block'){box.style.display='none';return}
@@ -465,10 +443,10 @@ async function saveLic(uid){try{const days=document.getElementById('ld-'+uid).va
   if(days==='custom'&&!custom){msg('اختار التاريخ','err');return}
   const d=licTarget(uid,days==='custom'?0:Number(days),days==='custom'?custom:null),iso=d.toISOString(),tok=await tokenNow();
   const r=await fetch(B+'lic/'+uid+'?key='+K,{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},
-    body:JSON.stringify({fields:{untilTs:{timestampValue:iso},plan:{stringValue:plan},at:{timestampValue:new Date().toISOString()},name:{stringValue:(INFO[uid]&&INFO[uid].name)||''}}})});
+    body:JSON.stringify({fields:{untilTs:{timestampValue:iso},plan:{stringValue:plan},at:{timestampValue:new Date().toISOString()}}})});
   if(!r.ok)throw new Error('HTTP '+r.status);
   msg('اتحفظ ✓ لحد '+ymd(d),'ok');await loadLic()}catch(e){msg('فشل الحفظ: '+e.message,'err')}}
-async function cancelLic(uid){if(!confirm('تأكيد إلغاء ترخيص '+uid+'؟'))return;
+async function cancelLic(uid){if(!confirm('حذف ترخيص '+licName(uid)+' نهائيًا؟ المستند هيتشال من السيرفر خالص.'))return;
   try{const tok=await tokenNow();const r=await fetch(B+'lic/'+uid+'?key='+K,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});
   if(!r.ok)throw new Error('HTTP '+r.status);msg('اتلغى ✓','ok');await loadLic()}catch(e){msg('فشل الإلغاء: '+e.message,'err')}}
 </script></body></html>
