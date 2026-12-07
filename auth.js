@@ -63,11 +63,11 @@ function aChk(rec, secret) {
 function aLoad() {
   try {
     var j = JSON.parse(localStorage.getItem(AUTH.KEY) || 'null');
-    if (j && j.acc && j.acc.phone) { AUTH.acc = j.acc; AUTH.fails = j.fails || 0; AUTH.until = j.until || 0; }
+    if (j && j.acc && j.acc.phone) { AUTH.acc = j.acc; AUTH.fails = j.fails || 0; AUTH.until = j.until || 0; AUTH.refresh = j.refresh || ''; AUTH.exp = j.exp || 0; }
   } catch (e) { }
 }
 function aSave() {
-  try { localStorage.setItem(AUTH.KEY, JSON.stringify({ acc: AUTH.acc, fails: AUTH.fails, until: AUTH.until })); } catch (e) { }
+  try { localStorage.setItem(AUTH.KEY, JSON.stringify({ acc: AUTH.acc, fails: AUTH.fails, until: AUTH.until, refresh: AUTH.refresh || '', exp: AUTH.exp || 0 })); } catch (e) { }
 }
 
 /* ---------- rate limit: تأخير متزايد ---------- */
@@ -121,6 +121,7 @@ function aRenderLogin() {
   var v = AUTH.view, h = '';
   if (v === 'login') {
     h = aHead('ادخل بحسابك') +
+      '<div style="max-width:310px;opacity:.85;font-size:13px;line-height:1.6;margin-bottom:6px">نفس الرقم وكلمة السر بيشتغلوا على أي موبايل.</div>' +
       '<input id="ap" inputmode="numeric" autocomplete="username" maxlength="11" placeholder="01xxxxxxxxx" ' + AUTH_INP + '>' +
       '<input id="aw" type="password" autocomplete="current-password" placeholder="كلمة السر" ' + AUTH_INP + '>' +
       '<div id="am" class="lm"></div>' +
@@ -231,6 +232,61 @@ function aFsPatch(path, data, idToken) {
   }).then(function (r) { if (!r.ok) throw new Error('FS ' + r.status); return r.json(); });
 }
 function aNowTs() { return { __ts: new Date().toISOString() }; }
+/* توكن فايربيز صالح (مع تجديد تلقائي) — بيستخدمه نسخ السحابة في app.js */
+function aFreshToken() {
+  if (AUTH.idToken && AUTH.exp && Date.now() < AUTH.exp) return Promise.resolve(AUTH.idToken);
+  if (!AUTH.refresh) return Promise.reject(new Error('NO_AUTH'));
+  return fetch('https://securetoken.googleapis.com/v1/token?key=' + AUTH_FB_KEY, {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(AUTH.refresh)
+  }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (j) {
+    if (!j || !j.id_token) throw new Error('NO_AUTH');
+    AUTH.idToken = j.id_token;
+    AUTH.refresh = j.refresh_token || AUTH.refresh;
+    AUTH.exp = Date.now() + (parseInt(j.expires_in, 10) - 60) * 1000;
+    return AUTH.idToken;
+  });
+}
+function aFsGet(path, idToken) {
+  var url = 'https://firestore.googleapis.com/v1/projects/' + (window.FB && FB.projectId ? FB.projectId : 'talabi-app-49ab7') +
+    '/databases/(default)/documents/' + path;
+  return fetch(url, { headers: { 'Authorization': 'Bearer ' + idToken } }).then(function (r) {
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('FS ' + r.status);
+    return r.json();
+  });
+}
+/* بداية التجربة بقت مربوطة بحساب الموبايل (users/{uid}.trialStart) — مسح بيانات المتصفح مبيجددهاش */
+function aTrialSync(a, t) {
+  if (!a || !a.uid || !t) return Promise.resolve('');
+  return aFsGet('users/' + a.uid, t).then(function (doc) {
+    var f = (doc && doc.fields) || {};
+    var cur = f.trialStart && (f.trialStart.timestampValue || f.trialStart.stringValue);
+    if (cur) { a.trialStart = cur; aSave(); return cur; }
+    var start = new Date(a.createdAt || Date.now()).toISOString();
+    return aFsPatch('users/' + a.uid, { trialStart: { __ts: start } }, t).then(function () { a.trialStart = start; aSave(); return start; });
+  }).catch(function () { return a.trialStart || ''; });
+}
+/* إعادة بناء الحساب محليًا من users/{uid} — للدخول على جهاز جديد */
+function aServerAcc(uid, idToken, phone, pass) {
+  return aFsGet('users/' + uid, idToken).then(function (doc) {
+    var f = (doc && doc.fields) || {};
+    var sv = function (k) { return (f[k] && (f[k].stringValue || f[k].timestampValue)) || ''; };
+    var bv = function (k) { return !!(f[k] && f[k].booleanValue); };
+    var created = sv('createdAt');
+    return aMk(pass).then(function (pw) {
+      var acc = {
+        v: 1, phone: phone, uid: uid, name: sv('name'), subject: sv('subject'), bio: '', photo: '',
+        pw: pw, rec: null, recUsed: true, verified: bv('verified'), pending: false,
+        fb: pass, createdAt: created ? (Date.parse(created) || Date.now()) : Date.now(),
+        trialStart: sv('trialStart'), code: ''
+      };
+      AUTH.acc = acc; AUTH.fails = 0; AUTH.until = 0; AUTH.idToken = idToken;
+      aSave();
+      return acc;
+    });
+  });
+}
 
 /* تسجيل حساب جديد: محلي أولًا، والفايربيز في الخلفية لو فيه نت */
 function aCreateAccount(phone, pass, name, subject) {
@@ -239,7 +295,7 @@ function aCreateAccount(phone, pass, name, subject) {
     var acc = {
       v: 1, phone: phone, uid: '', name: name, subject: subject, bio: '', photo: '',
       pw: r[0], rec: r[1], recUsed: false, verified: false, pending: true,
-      fb: aSalt() + aSalt(),
+      fb: pass,   /* كلمة سر فايربيز = كلمة سر المدرس عشان الدخول يشتغل على أي جهاز */
       createdAt: Date.now(), code: code
     };
     AUTH.acc = acc;
@@ -269,45 +325,87 @@ function aSyncAccount(silent) {
   });
   return auth.then(function (s) {
     a.uid = s.uid;
-    AUTH.idToken = s.idToken;
+    AUTH.idToken = s.idToken; AUTH.refresh = s.refresh; AUTH.exp = s.exp;
     a.pending = false;
     aSave();
     return aFsPatch('users/' + a.uid, {
-      name: a.name || '', subject: a.subject || '', phone: a.phone, verified: !!a.verified,
+      name: a.name || '', subject: a.subject || '', phone: a.phone,
       createdAt: { __ts: new Date(a.createdAt || Date.now()).toISOString() }, lastSeen: aNowTs()
     }, AUTH.idToken).then(function () {
       return aFsPatch('users/' + a.uid + '/profile/main', {
         name: a.name || '', subject: a.subject || '', bio: a.bio || '', photo: a.photo || '', updatedAt: aNowTs()
       }, AUTH.idToken);
+    }).then(function () {
+      return aTrialSync(a, AUTH.idToken);
     });
   }).then(function () { if (!silent) aToast('اتزامن الحساب'); return true; })
-    .catch(function (e) { if (!silent) aToast('المزامنة هتتم لما النت يرجع'); return false; });
+    .catch(function (e) {
+      var c = (e && e.code) || '';
+      if (c === 'EMAIL_EXISTS') { aMsg('الرقم ده عليه حساب بالفعل — اعمل دخول بكلمة سرك القديمة'); aToast('الرقم مسجل قبل كده — جرّب «دخول»'); return false; }
+      if (!silent) aToast('المزامنة هتتم لما النت يرجع'); return false;
+    });
 }
 
 /* ---------- actions (كلها دوال عامة عشان الـdispatcher) ---------- */
 function aGo(v) { AUTH.view = v || 'login'; AUTH.msg = ''; aRenderLogin(); }
 
+function aUnlockNow() {
+  aFailReset();
+  AUTH.unlocked = true;
+  if (typeof unlockNow === 'function') unlockNow();
+  else { aq('#lock').classList.remove('on'); document.body.classList.remove('locked'); }
+}
+function aSetFbPass(a, oldFb, w) {
+  try {
+    if (!a) return;
+    if (!oldFb || oldFb === w) { a.fb = w; aSave(); return; }
+    aFbSignin(a.phone, oldFb).then(function (s) {
+      return aFbUpdatePass(s.idToken, w).then(function () { a.fb = w; a.uid = s.uid; aSave(); });
+    }).catch(function () { });
+  } catch (e) { }
+}
+/* ترحيل صامت: خلي كلمة سر فايربيز هي كلمة سر المدرس (عشان يقدر يدخل من أي جهاز) */
+function aMigratePass(a, w) { aSetFbPass(a, a && a.fb, w); }
 function aLoginGo() {
   if (AUTH.busy) return;
   var p = aDigits(aq('#ap') ? aq('#ap').value : ''), w = aq('#aw') ? aq('#aw').value : '';
   var a = AUTH.acc;
   if (!aPhoneOk(p)) return aMsg('اكتب رقم موبايل مصري صح');
   if (aWait() > 0) { aTick(); return; }
-  if (!a) { aMsg('مفيش حساب على الجهاز. اضغط «حساب جديد»'); return; }
-  if (a.phone !== p) { var w1 = aFailAdd(); if (w1) aTick(); else aMsg('الرقم أو كلمة السر غلط'); return; }
+  if (w.length < 6) return aMsg('كلمة السر ٦ حروف على الأقل');
   AUTH.busy = true;
-  aChk(a.pw, w).then(function (ok) {
-    AUTH.busy = false;
+  var localOk = !!(a && a.phone === p);
+  (localOk ? aChk(a.pw, w) : Promise.resolve(false)).then(function (ok) {
     if (ok) {
-      aFailReset();
-      AUTH.unlocked = true;
+      AUTH.busy = false;
       AUTH.pendingPass = w;
-      if (typeof unlockNow === 'function') unlockNow();
-      else { aq('#lock').classList.remove('on'); document.body.classList.remove('locked'); }
+      aUnlockNow();
+      aMigratePass(a, w);
       aSyncAccount(true);
       return;
     }
-    var w2 = aFailAdd(); if (w2) aTick(); else aMsg('الرقم أو كلمة السر غلط');
+    /* مفيش حساب على الجهاز (أو كلمة السر المحلية غلط) → دخول بحساب موجود من فايربيز */
+    if (!aOnline()) {
+      AUTH.busy = false;
+      var x = aFailAdd(); if (x) aTick(); else aMsg(localOk ? 'الرقم أو كلمة السر غلط' : 'مفيش نت — افتح النت عشان تدخل بحسابك على الجهاز ده');
+      return;
+    }
+    aFbSignin(p, w).then(function (s) {
+      AUTH.refresh = s.refresh; AUTH.exp = s.exp;
+      return aServerAcc(s.uid, s.idToken, p, w).then(function () {
+        try { aFsPatch('users/' + s.uid, { lastSeen: aNowTs() }, s.idToken).catch(function () { }); } catch (e) { }
+        AUTH.busy = false;
+        AUTH.pendingPass = w;
+        aUnlockNow();
+        aToast('دخلت بحسابك');
+        aSyncAccount(true);
+      });
+    }).catch(function (e) {
+      AUTH.busy = false;
+      var c = (e && e.code) || '';
+      if (c === 'EMAIL_NOT_FOUND') { aMsg('مفيش حساب بالرقم ده — اضغط «حساب جديد»'); return; }
+      var y = aFailAdd(); if (y) aTick(); else aMsg('الرقم أو كلمة السر غلط');
+    });
   });
 }
 
@@ -369,7 +467,9 @@ function aRecoverGo() {
   aChk(a.rec, c).then(function (ok) {
     if (!ok) { AUTH.busy = false; var y = aFailAdd(); if (y) aTick(); else aMsg('الرقم أو الكود غلط'); return; }
     aMk(w).then(function (rec) {
+      var oldFb = a.fb;
       a.pw = rec; a.recUsed = true; a.rec = null; aSave();
+      aSetFbPass(a, oldFb, w);
       AUTH.busy = false; AUTH.pendingPass = w;
       aFailReset();
       AUTH.unlocked = true;
@@ -431,7 +531,9 @@ function aProfilePass() {
   aChk(a.pw, o).then(function (ok) {
     if (!ok) { var w = aFailAdd(); if (w) aTick(); else aMsg('كلمة السر الحالية غلط'); return; }
     aMk(n).then(function (rec) {
+      var oldFb = a.fb;
       a.pw = rec; aSave(); aFailReset();
+      aSetFbPass(a, oldFb, n);
       AUTH.pendingPass = n;
       aSyncAccount(true);
       var x = aq('#aow'); if (x) x.value = '';
