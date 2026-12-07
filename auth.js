@@ -605,24 +605,37 @@ function showLock(v) {
 function aGoSignup() { AUTH.view = 'signup'; aShowLogin('signup'); }
 
 /* ---------- boot ---------- */
+/* ---------- آخر نشاط على الجهاز: القفل التلقائي بعد ٢٤ ساعة غياب ---------- */
+var AUTH_INACT_MS = 24 * 60 * 60 * 1000;
+var AUTH_TOUCH_KEY = 'talabi-lastactive-v1';
+function aTouch() { try { localStorage.setItem(AUTH_TOUCH_KEY, String(Date.now())); } catch (e) { } }
+function aAway() {
+  try { var t = Number(localStorage.getItem(AUTH_TOUCH_KEY) || 0); return t ? (Date.now() - t) : 0; } catch (e) { return 0; }
+}
 function aBoot() {
   aLoad();
   aFab();
   aFabPaint();
-  if (AUTH.acc && !AUTH.unlocked) aShowLogin('login');
-  else if (AUTH.acc) { AUTH.unlocked = true; }
+  /* حساب محفوظ = يدخل على طول، إلا لو آخر نشاط على الجهاز أقدم من ٢٤ ساعة */
+  if (AUTH.acc) {
+    if (aAway() > AUTH_INACT_MS) { AUTH.unlocked = false; aShowLogin('login'); }
+    else { AUTH.unlocked = true; }
+  }
   else if (!document.body.classList.contains('locked')) aShowLogin('signup');
+  aTouch();
   /* قفل تلقائي بعد غياب ٦٠ ثانية (زي قفل التطبيق الأصلي) */
   var hid = 0;
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { hid = Date.now(); }
     else {
       aFabPaint();
-      if (AUTH.acc && hid && Date.now() - hid > 60000) { AUTH.unlocked = false; aShowLogin('login'); }
+      if (AUTH.acc && aAway() > AUTH_INACT_MS) { AUTH.unlocked = false; aShowLogin('login'); }
+      else aTouch();
     }
   });
   window.addEventListener('online', function () { if (AUTH.acc) aSyncAccount(true); });
   setInterval(aFabPaint, 1500);
+  setInterval(aTouch, 60000);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aBoot);
 else aBoot();
