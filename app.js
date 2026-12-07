@@ -1479,6 +1479,7 @@ function trialLeft(){
   return Math.max(0,Math.ceil((end-Date.now())/864e5));
 }
 function licOk(){
+  const _d=M.licDoc;if(_d&&_d.until&&_d.until>=ymd(new Date()))return true;
   const l=M.lic;if(!l||!l.code||!l.until)return false;
   if(l.until<ymd(new Date()))return false;
   if(l.dev&&l.dev!==deviceKey()&&l.dev!==devId())return false;
@@ -1524,10 +1525,22 @@ async function licSyncLic(){
     return true;
   }catch(e){return false}
 }
+/* v11.6: ترخيص الحساب من lic/{fbUid()} — نفس المفتاح اللي اللوحة بتكتب بيه،
+   والأكواد القديمة (lic_codes) تفضل شغالة كرجوع لحد ما الترحيل يخلص. */
+async function licDocSync(){
+  const u=fbUid();if(!u)return true;
+  try{
+    const d=await fsGetDoc('lic/'+u);
+    if(!d){M.licDoc=null;saveM();return true}
+    const f=d.fields||{},until=sVal(f,'untilTs')||'',plan=sVal(f,'plan')||'B';
+    M.licDoc={until:String(until).slice(0,10),plan,checkedAt:Date.now()};saveM();
+    return true;
+  }catch(e){return false}
+}
 let licSyncing=false;
 async function licSync(){
   if(licSyncing)return;licSyncing=true;
-  try{if(fbOn()){await licSyncTrial();await licSyncLic()}}finally{licSyncing=false}
+  try{if(fbOn()){await licSyncTrial();await licSyncLic();await licDocSync()}}finally{licSyncing=false}
 }
 async function devSignIn(){
   if(!fbOn()||navigator.onLine===false)return false;
