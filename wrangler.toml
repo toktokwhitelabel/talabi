@@ -1,3 +1,4 @@
+# Worker proxy for طلابي «مذاكرتي» — Cloudflare Workers Builds (branch feature/mozakerty)
 name = "talabi-ai"
 main = "worker.js"
 compatibility_date = "2026-12-01"
