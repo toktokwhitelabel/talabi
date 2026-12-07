@@ -6,6 +6,7 @@
 const LIMITS = { user: 20, app: 300 };          // السقوفات اليومية
 const MAX_TEXT = 20000;                          // أقصى طول لنص الدرس
 const MAX_BODY = 40000;                          // أقصى حجم للطلب (بايت)
+const ATTEMPT_TIMEOUT_MS = 60000; // مهلة المحاولة الواحدة قبل ما نروح للموديل البديل
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8' };
 
 export default {
@@ -204,11 +205,22 @@ async function askGeminiModel(env, model, title, text) {
       responseMimeType: 'application/json'
     }
   };
-  const r = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
-    body: JSON.stringify(payload)
-  });
+  const ctrl = new AbortController();
+  const timer = setTimeout(function () { ctrl.abort(); }, ATTEMPT_TIMEOUT_MS);
+  let r;
+  try {
+    r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+      body: JSON.stringify(payload),
+      signal: ctrl.signal
+    });
+  } catch (e) {
+    /* المهلة خلصت أو الاتصال اتقطع: نعتبرها مؤقتة عشان نجرّب الموديل البديل على طول */
+    throw new Error('gemini_408: attempt_timeout ' + String(e && e.message || e).slice(0, 80));
+  } finally {
+    clearTimeout(timer);
+  }
   const bodyText = await r.text();
   if (!r.ok) throw new Error('gemini_' + r.status + ': ' + bodyText.slice(0, 180));
   const j = JSON.parse(bodyText);
