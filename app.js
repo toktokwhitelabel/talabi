@@ -932,7 +932,7 @@ const VAPID_PUBLIC='BGhwddFjCVKY-ppbU_KWNuFp35ktMMd2R-6aKjF6TT5-XQbr7BDCCGwXzIkx
 function b64ToU8(s){var p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 async function pushSave(sub){try{const t=await fbToken(),j=sub.toJSON(),id=String(j.endpoint||'').replace(/[^a-zA-Z0-9]/g,'').slice(-40),au=fbUid(),du=(typeof C!=='undefined'&&C.uid)||au;if(!au)return false;const body={fields:{s:{stringValue:JSON.stringify(j)},u:{stringValue:du},ua:{stringValue:(navigator.userAgent||'').slice(0,200)},at:{timestampValue:new Date().toISOString()}}};const r=await fetch(fsDoc()+'users/'+encodeURIComponent(au)+'/push/'+id,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});return r.ok}catch(e){return false}}
 function pushOn(){return !!(M.push&&M.push.on)}
-window.pushEnable=async function(){
+async function pushEnable(){
   try{
     if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast('المتصفح ده مش بيدعم الإشعارات. على الآيفون لازم تضيف التطبيق على الشاشة الرئيسية الأول.');return}
     const perm=await Notification.requestPermission();
@@ -946,7 +946,8 @@ window.pushEnable=async function(){
     toast(ok?'تم تفعيل الإشعارات':'الإشعارات اتفعلت على الجهاز، والتخزين هيتم مع أول مزامنة');
     render();
   }catch(e){toast('مش قادر أفعّل الإشعارات: '+((e&&e.message)||''))}
-};
+}
+window.pushEnable=pushEnable;
 function pushHTML(){
   const on=pushOn();
   return '<section class="card" style="padding:14px"><b>الإشعارات</b><p class="mut" style="margin:6px 0 10px">'+(on?'الإشعارات مفعّلة على الجهاز ده — تذكير الحصص هيوصل حتى والتطبيق مقفول.':'فعّل الإشعارات عشان تذكير الحصص يوصلك حتى والتطبيق مقفول.')+'</p><button class="'+(on?'sec':'pri')+'" style="margin:0" data-act="pushEnable" data-args="[]">'+(on?'إعادة التفعيل':'فعّل الإشعارات')+'</button></section>';
