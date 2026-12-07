@@ -19,9 +19,12 @@ jobs:
           const priv=process.env.VAPID_PRIVATE||"";
           let derived="";
           try{const e=c.createECDH("prime256v1");e.setPrivateKey(Buffer.from(priv,"base64url"));derived=e.getPublicKey().toString("base64url");}catch(err){derived="ERR:"+err.message;}
-          const appPub="BGhwddFjCVKY-ppbU_KWNuFp35ktMMd2R-6aKjF6TT5-XQbr7BDCCGwXzIkxN4FgGOV57FhuNn1FrXCuHyskSRk";
+          const newPub="BGhwddFjCVKY-ppbU_KWNuFp35ktMMd2R-6aKjF6TT5-XQbr7BDCCGwXzIkxN4FgGOV57FhuNn1FrXCuHyskSRk";
+          const oldPub="BPlwcECyx429aMNQCLxZCdpc7kW9EPW3t6XoIGIRbAIZgrYAQhEdB0DuNqM6w3vTL_FY3Q6wsCM57XhH_e3wYxL";
           console.log("hasPublic:",pub.length>0);
           console.log("hasPrivate:",priv.length>0);
           console.log("privateDerivesToStoredPublic:",derived===pub);
-          console.log("storedPublicEqualsAppJs:",pub===appPub);
+          console.log("storedPublicEqualsNewAppJs:",pub===newPub);
+          console.log("storedPublicEqualsOldAppJs:",pub===oldPub);
+          console.log("storedPublicPrefix:",pub.slice(0,16));
           '
