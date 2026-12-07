@@ -1,0 +1,16 @@
+name = "talabi-ai"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[durable_objects]
+bindings = [{ name = "LIMITER", class_name = "Limiter" }]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Limiter"]
+
+[vars]
+ALLOWED_ORIGIN = "https://toktokwhitelabel.github.io"
+FIREBASE_PROJECT = "talabi-app-49ab7"
+MODEL = "gemini-3.8-flash"
