@@ -69,7 +69,7 @@ function render(f){
   const grades=arr(f,'grades'),pays=arr(f,'pays');
   const paidPct=due?Math.min(100,Math.round(paid/due*100)):0;
   let h=`<div class="hd"><div class="t"><b>طلابي</b><span class="s">بوابة ولي الأمر</span></div><div class="who">${esc(name)}</div><div class="grp">${esc(grp)}${tn?' · '+esc(tn):''}</div></div>`;
-  h+=`<div class="card"><div class="lbl">حساب ${esc(mlab(m))}</div><div class="stats">
+  h+=`<div class="card"><div class="lbl">حساب ${esc(mlab(m))} — الأرقام دي للشهر ده</div><div class="stats">
     <div class="stat due"><b>${n(due)}</b><span>المطلوب</span></div>
     <div class="stat paid"><b>${n(paid)}</b><span>المدفوع</span></div>
     <div class="stat rest"><b>${n(rest)}</b><span>المتبقي</span></div></div>
@@ -86,7 +86,26 @@ function render(f){
   h+=`<div class="card"><h3>الدرجات</h3>`+(grades.length?grades.map(x=>{const q=String(x).split('|');const sc=+q[1]||0,mx=+q[2]||0,pc=mx?Math.round(sc/mx*100):0;
     const cl=pc>=85?'c-ok':pc>=50?'c-part':'c-no';
     return `<div class="row"><span class="d">${esc(dlab(q[0]))}</span><span dir="ltr">${sc} / ${mx}</span><span class="chip ${cl}">${pc}%</span></div>`}).join(''):`<div class="mut">لسه مفيش درجات.</div>`)+`</div>`;
-  h+=`<div class="card"><h3>المدفوعات</h3>`+(pays.length?pays.map(x=>{const q=String(x).split('|');return `<div class="row"><span class="d">${esc(dlab(q[0]))}</span><span>${n(+q[1]||0)} جنيه</span></div>`}).join(''):`<div class="mut">لسه مفيش مدفوعات مسجلة.</div>`)+`</div>`;
+  {const cur=[],prev=[];
+   pays.forEach(x=>{const q=String(x).split('|');const d=String(q[0]||'');(d.slice(0,7)===m?cur:prev).push({d:d,a:+q[1]||0})});
+   const curSum=cur.reduce((a,b)=>a+b.a,0),prevSum=prev.reduce((a,b)=>a+b.a,0);
+   h+=`<div class="card"><h3>المدفوعات — ${esc(mlab(m))}</h3>`
+     +(cur.length?cur.map(x=>`<div class="row"><span class="d">${esc(dlab(x.d))}</span><span>${n(x.a)} جنيه</span></div>`).join(''):`<div class="mut">مفيش مدفوعات مسجلة الشهر ده.</div>`)
+     +`<div class="row" style="border-top:1px dashed var(--line);margin-top:6px"><span class="d"><b>إجمالي الشهر</b></span><span><b>${n(curSum)} جنيه</b></span></div>`;
+   if(prev.length){h+=`<div class="mut" style="margin:10px 0 4px">مدفوعات شهور سابقة</div>`
+     +prev.map(x=>`<div class="row"><span class="d">${esc(dlab(x.d))}</span><span>${n(x.a)} جنيه</span></div>`).join('')
+     +`<div class="row"><span class="d"><b>إجمالي السابق</b></span><span><b>${n(prevSum)} جنيه</b></span></div>`}
+   h+=`<div class="row"><span class="d">إجمالي من الأول</span><span>${n(tot)} جنيه</span></div></div>`;
+  }
+  const pv=val(f,'pv'),pi=val(f,'pi'),pw=val(f,'pw');
+  if(pv||pi||pw){
+    h+=`<div class="card"><h3>التحصيل</h3><div class="mut" style="margin-bottom:8px">حوّل على أي رقم من دول، وبعدها ابعت صورة التحويل للمدرس على واتساب.</div>`
+     +(pv?`<div class="row"><span class="d">فودافون كاش</span><span dir="ltr">${esc(pv)}</span></div>`:'')
+     +(pi?`<div class="row"><span class="d">إنستاباي</span><span dir="ltr">${esc(pi)}</span></div>`:'')
+     +(pw?`<div class="row"><span class="d">محفظة / بنك</span><span dir="ltr">${esc(pw)}</span></div>`:'')
+     +`</div>`;
+    if(tp)h+=`<a class="wa" href="https://wa.me/${waPhone(tp)}?text=${encodeURIComponent('السلام عليكم، حوّلت المبلغ المتبقي لـ'+name+'، ودي صورة التحويل:')}" target="_blank" rel="noopener">حوّلت — ابعت صورة التحويل</a>`;
+  }
   if(tp)h+=`<a class="wa" href="https://wa.me/${waPhone(tp)}?text=${encodeURIComponent('السلام عليكم، بخصوص '+name+':')}" target="_blank" rel="noopener">كلّم المدرس على واتساب</a>`;
   $('#app').innerHTML=h;
 }
