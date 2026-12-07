@@ -179,7 +179,18 @@ const RULES = [
 ].join('\n');
 
 async function askGemini(env, title, text) {
-  const model = env.MODEL || 'gemini-3.8-flash';
+  const primary = env.MODEL || 'gemini-3.7-flash';
+  const fallback = env.MODEL_FALLBACK || 'gemini-3.5-flash';
+  try {
+    return await askGeminiModel(env, primary, title, text);
+  } catch (e) {
+    const m = String(e && e.message || e);
+    const retryable = /gemini_(503|429|500|502|504)/.test(m);
+    if (!retryable || !fallback || fallback === primary) throw e;
+    return await askGeminiModel(env, fallback, title, text);
+  }
+}
+async function askGeminiModel(env, model, title, text) {
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
   const payload = {
     systemInstruction: { parts: [{ text: RULES }] },
