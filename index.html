@@ -310,7 +310,67 @@ html[data-theme="dark"] .gcard .gamt{color:#FF9C8F}
 .ybig small{font-size:14px;font-weight:600;color:var(--mut)}
 html[data-theme="dark"] .stars button{color:#4A5A73}
 html[data-theme="dark"] .stars button.on{color:var(--acc)}
+/* v11.2 — شهادة تقدير: تصميم كلاسيكي وحديث (A4) */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips>button{flex:1 1 42%;min-width:0;margin:0;white-space:normal;font-size:13px;padding:9px 6px}
+.certbox{position:relative;width:100%;max-width:100%;overflow:hidden;border-radius:12px;background:#EEF3FA;box-shadow:0 6px 20px rgba(14,42,99,.14)}
+.cpage{position:absolute;top:0;right:0;width:186mm;height:263.06mm;background:#fff;color:#14213D;transform-origin:top right;direction:rtl;font-family:Cairo,"Segoe UI",Tahoma,sans-serif;overflow:hidden}
 
+
+.cpage .cwm{position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='none' stroke='%230E2A63' stroke-width='1'%3E%3Ccircle cx='24' cy='24' r='24'/%3E%3Ccircle cx='72' cy='24' r='24'/%3E%3Ccircle cx='24' cy='72' r='24'/%3E%3Ccircle cx='72' cy='72' r='24'/%3E%3Ccircle cx='48' cy='48' r='24'/%3E%3C/g%3E%3C/svg%3E");background-size:96px 96px;opacity:.03}
+.cpage .mwm{position:absolute;top:56.7mm;left:0;right:0;bottom:8mm;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='none' stroke='%230E2A63' stroke-width='1'%3E%3Ccircle cx='24' cy='24' r='24'/%3E%3Ccircle cx='72' cy='24' r='24'/%3E%3Ccircle cx='24' cy='72' r='24'/%3E%3Ccircle cx='72' cy='72' r='24'/%3E%3Ccircle cx='48' cy='48' r='24'/%3E%3C/g%3E%3C/svg%3E");background-size:96px 96px;opacity:.025}
+.cpage .clead{font-size:4.43mm;color:#6B7690;letter-spacing:.27mm}
+.cpage .cname{font-size:14.17mm;font-weight:800;color:#0E2A63;line-height:1.3;margin:4.43mm 0 0;padding-bottom:3.54mm;position:relative;white-space:nowrap;overflow:visible}
+.cpage .cname:after{content:"";position:absolute;bottom:0;right:50%;transform:translateX(50%);width:74.4mm;height:0.97mm;background:#C9A227;border-radius:0.89mm}
+.cpage .cline{font-size:4.96mm;line-height:1.9;color:#2E3A52;margin:9.74mm auto 0;max-width:132.86mm}
+.cpage .cstage{font-size:4.07mm;color:#8C6510;margin-top:7.09mm;letter-spacing:.18mm}
+.cpage .cwish{position:absolute;left:0;right:0;bottom:69.09mm;text-align:center;font-size:4.07mm;color:#828C9F;letter-spacing:.18mm}
+.cpage .csig{position:absolute;text-align:center;width:62mm}
+.cpage .csig .csigline{height:.35mm;background:#9AA6BC;margin-bottom:2.66mm}
+.cpage .csig b{display:block;font-size:4.25mm;color:#14213D}
+.cpage .csig.ph b{color:#AEB6C6;font-weight:600}
+.cpage .csig.ph span{color:#BCC3D0}
+.cpage .csig.ph .csigline{background:repeating-linear-gradient(90deg,#C2C9D6 0,#C2C9D6 2.2mm,transparent 2.2mm,transparent 4.4mm)}
+.cpage .csig span{display:block;font-size:3.37mm;color:#6B7690;margin-top:0.89mm}
+
+/* ===== كلاسيكي ===== */
+.cpage.classic .cfo{position:absolute;inset:5.31mm;border:1.24mm double #C9A227;border-radius:0.89mm}
+.cpage.classic .ccorner{position:absolute;width:22mm;height:22mm}
+.cpage.classic .ccorner.tl{top:5.31mm;right:5.31mm}
+.cpage.classic .ccorner.tr{top:5.31mm;left:5.31mm;transform:scaleX(-1)}
+.cpage.classic .ccorner.bl{bottom:5.31mm;right:5.31mm;transform:scaleY(-1)}
+.cpage.classic .ccorner.br{bottom:5.31mm;left:5.31mm;transform:scale(-1,-1)}
+.cpage.classic .ctitle{position:absolute;top:30.11mm;left:0;right:0;text-align:center}
+.cpage.classic .ctitle .csmall{font-size:3.72mm;color:#8C6510;letter-spacing:1.24mm}
+.cpage.classic .ctitle h1{font-size:15.06mm;font-weight:800;color:#0E2A63;margin:2.66mm 0 0;letter-spacing:.5.31mm;line-height:1.15}
+.cpage.classic .crule{width:74.4mm;height:0.97mm;background:linear-gradient(90deg,transparent,#C9A227,transparent);margin:4.43mm auto 0;border-radius:0.89mm}
+.cpage.classic .cbody{position:absolute;top:88.57mm;left:17.71mm;right:17.71mm;text-align:center}
+.cpage.classic .cseal{position:absolute;bottom:24.8mm;left:19.49mm;width:35.43mm;height:35.43mm}
+.cpage.classic .cseal svg{width:100%;height:100%;position:relative;z-index:2}
+.cpage.classic .crib{position:absolute;bottom:-11.51mm;left:50%;transform:translateX(-50%);width:23.03mm;height:11.51mm;z-index:1}
+.cpage.classic .csig{right:21.26mm;bottom:28.34mm}
+.cpage.classic .cdate{position:absolute;bottom:15.06mm;left:0;right:0;text-align:center;font-size:3.54mm;color:#6B7690}
+
+/* ===== حديث ===== */
+.cpage.modern .mhead{position:relative;height:56.69mm;background:linear-gradient(135deg,#0E2A63,#17408F);display:flex;align-items:center;justify-content:center;padding:0 46mm}
+.cpage.modern .mlogo{position:absolute;top:50%;right:18mm;width:19mm;height:19mm;margin-top:-9.5mm;object-fit:contain;background:#fff;border-radius:50%;padding:1.33mm}
+.cpage.modern .mt{flex:1 1 auto;text-align:center}
+.cpage.modern .mt b{display:block;color:#fff;font-size:11.51mm;font-weight:800;letter-spacing:.35mm;line-height:1.15}
+.cpage.modern .mt span{display:block;color:#F2B01E;font-size:3.72mm;letter-spacing:0.97mm;margin-top:2.21mm}
+.cpage.modern .mbody{position:absolute;top:83.26mm;left:19.49mm;right:19.49mm;text-align:center}
+.cpage.modern .mbody .cname:after{background:#F2B01E}
+.cpage.modern .mfoot{position:absolute;left:21.26mm;right:21.26mm;bottom:30.11mm;display:flex;align-items:flex-end;justify-content:space-between;gap:7.09mm}
+.cpage.modern .mseal{width:31.89mm;height:31.89mm;flex:0 0 31.89mm}
+.cpage.modern .mseal svg{width:100%;height:100%}
+.cpage.modern .msigbox{width:74.4mm;text-align:center}
+.cpage.modern .mfoot .csig{position:static;width:100%}
+.cpage.modern .mdate{margin-top:5.31mm;font-size:3.54mm;color:#6B7690}
+.cpage.modern .mbar{position:absolute;bottom:0;left:0;right:0;height:7.97mm;background:linear-gradient(90deg,#0E2A63,#17408F)}
+
+@media print{
+  .certbox{width:186mm!important;max-width:186mm!important;min-width:0!important;height:auto!important;overflow:visible!important;box-shadow:none!important;border-radius:0!important;background:#fff!important;margin:0!important}
+  .cpage{position:static!important;transform:none!important;box-shadow:none!important;width:186mm!important;min-width:186mm!important;max-width:186mm!important;height:263.06mm!important}
+}
 </style>
 </head>
 <body>
@@ -324,9 +384,10 @@ html[data-theme="dark"] .stars button.on{color:var(--acc)}
 <div id="lock"></div>
 <div id="sub"></div>
 <div id="modal" data-act="modalBackdrop" data-args="[&quot;@@el&quot;, &quot;@@event&quot;]"><div id="sheet"></div></div>
+<script src="theme.js"></script>
 <script src="./app.js"></script>
 <script src="v8.js"></script>
 <script src="x9.js"></script>
 
-</body>
+<script src="./seed5.js"></script></body>
 </html>
