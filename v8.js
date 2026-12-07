@@ -337,9 +337,9 @@ var V8DCSS=0;
 function v8dashCSS(){
   if(V8DCSS)return;V8DCSS=1;
   var st=document.createElement('style');
-  st.textContent='#v8dash{position:fixed;inset:0;z-index:400;background:#f4f6fb;overflow:auto;padding:18px;direction:rtl;font-family:Cairo,"Segoe UI",Tahoma,sans-serif}'
+  st.textContent='#v8dash{position:fixed;inset:0;z-index:400;background:#f4f6fb;color:#14213D;color-scheme:light;overflow:auto;padding:18px;direction:rtl;font-family:Cairo,"Segoe UI",Tahoma,sans-serif}'
   +'#v8dash .dbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}'
-  +'#v8dash .dbar h1{font-size:22px;margin:0}#v8dash .dbar .sub{font-size:13px;color:#5a6478}'
+  +'#v8dash .dbar h1{font-size:22px;margin:0;color:#0A1F52}#v8dash .dbar .sub{font-size:13px;color:#5a6478}'
   +'#v8dash .dbar button{border:0;border-radius:10px;padding:10px 16px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}'
   +'#v8dash .close{background:#0A1F52;color:#fff}'
   +'#v8dash .dkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}'
@@ -347,11 +347,11 @@ function v8dashCSS(){
   +'#v8dash .dkpi b{display:block;font-size:24px;color:#0A1F52}#v8dash .dkpi span{font-size:12.5px;color:#5a6478}'
   +'#v8dash .dpanel{background:#fff;border:1px solid #e3e6ee;border-radius:14px;padding:12px;margin-bottom:14px}'
   +'#v8dash .dpanel h2{font-size:15px;margin:0 0 8px;color:#0A1F52}'
-  +'#v8dash input{width:100%;max-width:340px;border:1px solid #dfe3ec;border-radius:10px;padding:10px;font-family:inherit;font-size:14px}'
+  +'#v8dash input{width:100%;max-width:340px;border:1px solid #dfe3ec;border-radius:10px;padding:10px;font-family:inherit;font-size:14px;background:#fff;color:#14213D}'
   +'#v8dash table{width:100%;border-collapse:collapse;font-size:14px}'
-  +'#v8dash th,#v8dash td{padding:9px 8px;border-bottom:1px solid #eef1f7;text-align:right;white-space:nowrap}'
+  +'#v8dash th,#v8dash td{padding:9px 8px;border-bottom:1px solid #eef1f7;text-align:right;white-space:nowrap;color:#1B2436}'
   +'#v8dash th{background:#f7f9fd;font-size:12.5px;color:#3c4658;position:sticky;top:0}'
-  +'#v8dash .ok{color:#12805c;font-weight:700}#v8dash .bad{color:#c0392b;font-weight:700}#v8dash .mut{color:#7b8497;font-size:12.5px}'
+  +'#v8dash .ok{color:#0F6B4C;font-weight:700}#v8dash .bad{color:#A32A1D;font-weight:700}#v8dash .mut{color:#5A6478;font-size:12.5px}'
   +'@media (max-width:640px){#v8dash{padding:10px}#v8dash table{font-size:12.5px}#v8dash th,#v8dash td{padding:7px 5px}}';
   document.head.appendChild(st);
 }
@@ -999,6 +999,17 @@ window.render=function(){
 window.viewE=viewE;window.exForm=exForm;window.exSave=exSave;window.exAddQ=exAddQ;window.exDelQ=exDelQ;
 window.exPublish=exPublish;window.exResults=exResults;window.exGrade=exGrade;window.exCopyLink=exCopyLink;
 window.exUnpublish=exUnpublish;window.exToggleOpen=exToggleOpen;
+/* v11.6: إضافة امتحان جاهز من «مذاكرتي» */
+window.exAddFromLesson=function(title,gid,qs){
+  if(!qs||!qs.length)return null;
+  V8S.examsQ=V8S.examsQ||[];
+  var e={id:exNewId(),title:String(title||'امتحان').slice(0,100),gid:String(gid||''),
+    qs:qs.map(function(q){return {q:String(q.q||'').slice(0,300),o:(q.o||[]).map(function(x){return String(x||'').slice(0,160)}),c:Math.max(0,Math.min(3,+q.c||0))}}),
+    open:0,at:Date.now()};
+  V8S.examsQ.push(e);v8save();
+  return e;
+};
+
 setTimeout(function(){try{if(v8pro()&&C.uid)exGrade(null,false)}catch(e){}},9000);
 
 /* ---------- تشغيل ---------- */
