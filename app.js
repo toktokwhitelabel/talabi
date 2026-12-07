@@ -487,20 +487,10 @@ function evalModal(id){
 }
 function setRating(id,v){const s=S.students.find(x=>x.id===id);s.rating=s.rating===v?0:v;save();evalModal(id);render()}
 function saveNote(id){const s=S.students.find(x=>x.id===id);s.note=$('#en').value.trim();save();closeM();render();toast('تم حفظ التقييم')}
-function lvTable(){
-  const r=S.groups.map(g=>{const a=inG(g).map(avg).filter(x=>x!=null),m=a.length?Math.round(sum(a,x=>x)/a.length):null;
-    return `<tr><td>${esc(g.name)}</td><td>${m==null?'—':m+'%'}</td><td>${a.filter(x=>x>=85).length}</td><td class="${a.some(x=>x<50)?'neg':''}">${a.filter(x=>x<50).length}</td></tr>`}).join('');
-  return `<div class="card scroll" style="padding:6px 10px"><table><tr><th>المجموعة</th><th>متوسط الدرجات</th><th>الممتازون</th><th>يحتاجون دعم</th></tr>${r}</table></div>`;
-}
 const offOf=(g,d)=>S.off.find(o=>o.d===d&&(!o.g||o.g===g));
 function attStats(s){let p=0,a=0,e=0;Object.entries(S.att).forEach(([d,m])=>{const v=m[s.id];if(!v||offOf(s.gid,d))return;if(v==='p')p++;else if(v==='a')a++;else e++});const t=p+a;return{p,a,e,pct:t?Math.round(p/t*100):null}}
 const attLvl=p=>p==null?['—','c-part']:p>=90?['منتظم','c-ok']:p>=75?['مقبول','c-part']:['غير منتظم','c-no'];
 function attBox(s){const t=attStats(s),l=attLvl(t.pct);return `<div class="card" style="padding:10px 14px;margin:10px 0"><div class="sl" style="border:0;padding:0"><b>الانتظام في الحضور</b><span class="chip ${l[1]}">${l[0]}</span></div><div class="mut">${t.pct==null?'لسه مفيش حضور مسجل':`نسبة الحضور ${t.pct}%، حضر ${t.p}، غاب ${t.a}، بعذر ${t.e}`}</div></div>`}
-function attTable(){
-  const r=S.groups.map(g=>{const a=inG(g).map(s=>attStats(s).pct).filter(x=>x!=null),m=a.length?Math.round(sum(a,x=>x)/a.length):null;
-    return `<tr><td>${esc(g.name)}</td><td>${m==null?'—':m+'%'}</td><td class="${a.some(x=>x<75)?'neg':''}">${a.filter(x=>x<75).length}</td></tr>`}).join('');
-  return `<div class="card scroll" style="padding:6px 10px"><table><tr><th>المجموعة</th><th>متوسط الحضور</th><th>غير منتظمين</th></tr>${r}</table></div>`;
-}
 function viewH(){
   if(!S.students.length)return `<div class="empty">ضيف طلاب الأول من تبويب المجموعات، وبعدها سجّل الحضور هنا.</div>`;
   if(!S.ag||!G(S.ag))S.ag=S.groups[0].id;
@@ -513,7 +503,6 @@ function viewH(){
     const sa=st.filter(s=>!s.paused),c={p:0,a:0,e:0};sa.forEach(s=>{if(day[s.id])c[day[s.id]]++});
     body=`<div class="mut" style="margin:12px 0 4px">حاضر ${c.p}، غائب ${c.a}، بعذر ${c.e}، لم يُسجَّل ${sa.length-c.p-c.a-c.e}</div>`+(sa.length?sa.map(s=>{const v=day[s.id];return `<div class="sl" style="gap:6px"><span style="flex:1;min-width:0">${esc(s.name)}</span><span class="seg">${[['p','حاضر'],['a','غائب'],['e','بعذر']].map(([k,t])=>`<button class="${v===k?'on '+k:''}" data-act="setAtt" data-args="${AJ([s.id,k])}">${t}</button>`).join('')}</span></div>`}).join('')+`<button class="sec" style="width:100%" data-act="allPresent" data-args="${AJ([])}">الباقي حاضر</button>`:'<div class="mut">مفيش طلاب في المجموعة دي</div>')+(st.length-sa.length?`<div class="mut" style="font-size:12px;margin-top:6px">${st.length-sa.length} طالب موقوف مش داخل في التسجيل.</div>`:'');
   }
-  const offForm=off?'':`<h4>تسجيل إجازة</h4><section class="card" style="padding:12px 14px"><label style="margin-top:0">سبب الإجازة (اختياري)</label><input id="or" placeholder="مثال: عيد، إجازة رسمية، ظرف طارئ"><label>تنطبق على</label><select id="os"><option value="g">المجموعة دي بس</option><option value="">كل المجموعات</option></select><button class="pri" data-act="addOff" data-args="${AJ([])}">تسجيل اليوم ده إجازة</button></section>`;
   const rank=st.filter(s=>attStats(s).pct!=null).sort((a,b)=>attStats(b).pct-attStats(a).pct);
   const rr=rank.map(s=>{const t=attStats(s),l=attLvl(t.pct);return `<button class="row" data-act="evalModal" data-args="${AJ([s.id])}"><span class="nm">${esc(s.name)}<div class="mut" style="font-size:12px">غياب ${t.a}، بعذر ${t.e}</div></span><span class="chip ${l[1]}">${l[0]}</span><span class="amt">${t.pct}%</span></button>`}).join('');
   const offs=S.off.map((o,i)=>({o,i})).sort((a,b)=>a.o.d<b.o.d?1:-1).map(({o,i})=>`<div class="sl"><span>${fmtD(o.d)}${o.r?`، ${esc(o.r)}`:''}<div class="mut" style="font-size:12px">${o.g?esc((G(o.g)||{}).name||''):'كل المجموعات'}</div></span><button data-act="delOff" data-args="${AJ([i])}">حذف</button></div>`).join('');
@@ -965,7 +954,6 @@ function daySessions(ds){
   return out.sort((a,b)=>a.time<b.time?-1:1);
 }
 function todaySessions(now=new Date()){return daySessions(ymd(now))}
-function sessLine(){const s=todaySessions();if(!s.length)return'';return `<div class="sessline"><b>حصص النهاردة:</b> ${s.map(x=>esc(x.g.name)+' الساعة '+t12(x.time)).join('، ')}</div>`}
 const notifSupported=()=>'Notification' in window;
 const notifOK=()=>notifSupported()&&Notification.permission==='granted';
 async function showNote(title,body,tag){const o={body,tag,icon:'icon-192.png',badge:'icon-192.png',lang:'ar',dir:'rtl',silent:false,vibrate:[300,120,300],renotify:true,requireInteraction:false,timestamp:Date.now()};try{const r=await navigator.serviceWorker.getRegistration();if(r){await r.showNotification(title,o);return true}}catch(e){}try{new Notification(title,o);return true}catch(e){return false}}
@@ -1078,22 +1066,6 @@ function followCard(){
   ${row(IC.book('#7B4FD6'),'#E3DAFB','واجبات مش مسلّمة','عندهم واجبات فاتت',F.hw.length,'hw')}
   <button class="frow fmoney" data-act="setTab" data-args="${AJ(['c'])}"><i class="ai" style="background:#E7F6EE">${IC.chk('#1B9E5A')}</i><span class="fn"><b>فلوس ${ML[+cm.slice(5)-1]}</b><small>محصّل ${n(T.paid)} من ${n(T.due)} جنيه${pct<100&&T.due?` (${pct}%)`:''}</small><div class="bar2" style="margin-top:6px"><i style="width:${pct}%"></i></div></span><span class="fchip${rem?'':' ok'}">${rem?n(rem):'مكتمل'}</span></button>
   </section>`;
-}
-const FKM={abs:'غياب متتالي',owe:'متأخرين في الدفع',drop:'درجات نازلة',hw:'واجبات مش مسلّمة'};
-function fItem(s,sub,act,args,wk,wl){
-  const bad=waBadNum(s);
-  const wa=bad?`<span class="wa off" style="flex:none;min-width:auto;padding:6px 9px;font-size:12px">${bad}</span>`:`<a class="wa" style="flex:none;min-width:auto;padding:6px 9px;font-size:12px" href="${waLink(s,wk)}" target="_blank" rel="noopener">${WAI}${wl}</a>`;
-  return `<div class="fitem"><button class="fname" data-seq="${AJ([['closeM',[]],[act,args]])}"><b>${esc(s.name)}</b><small>${gnm(s)}، ${sub}</small></button>${wa}</div>`;
-}
-function followOpen(k){
-  const F=followData(),cm=F.cm;
-  let rows='';
-  if(k==='abs')rows=F.abs.map(x=>fItem(x.s,'غاب '+x.c+' مرات ورا بعض','evalModal',[x.s.id],'abs','غياب')).join('');
-  if(k==='owe')rows=F.owe.map(x=>fItem(x.s,'باقي '+n(x.r)+' جنيه','monthPay',[cm,x.s.id],'owe','فلوس')).join('');
-  if(k==='drop')rows=F.drop.map(x=>fItem(x.s,'نزل '+x.d+' نقطة','evalModal',[x.s.id],'grade','درجات')).join('');
-  if(k==='hw')rows=F.hw.map(x=>fItem(x.s,x.m+' واجب مش مسلّم','evalModal',[x.s.id],'rep','تقرير')).join('');
-  const hint={abs:'الطلاب اللي غابوا مرتين أو أكتر ورا بعض.',owe:'الطلاب اللي عليهم متبقي في شهر '+ML[+cm.slice(5)-1]+'.',drop:'الطلاب اللي درجاتهم نزلت ٥ نقط أو أكتر في آخر امتحان.',hw:'الطلاب اللي عندهم واجبات فات ميعادها ومتسلّمتش.'}[k];
-  openM(`<h3>${FKM[k]}</h3><div class="mut" style="margin-bottom:8px">${hint}</div>${rows||'<div class="mut">مفيش حد في القايمة دي.</div>'}<button class="sec" style="width:100%;margin-top:10px" data-act="closeM" data-args="${AJ([])}">رجوع</button>`);
 }
 
 /* ===== v7.6: كارت ولي الأمر الشهري ===== */
@@ -1910,11 +1882,6 @@ function repPick(sid){if(!sid)return;S.repSid=sid;S.repM=S.month;setTab('rp')}
 function repMv(k){S.repM=shift(S.repM||S.month,k);render();window.scrollTo(0,0)}
 function repBack(){setTab('r')}
 function repPrint(){document.body.classList.add('printing');setTimeout(function(){try{window.print()}catch(e){};setTimeout(function(){document.body.classList.remove('printing')},500)},80)}
-function repPicker(){
-  const opts=S.groups.map(g=>{const st=inG(g).filter(s=>!s.paused).sort((a,b)=>a.name.localeCompare(b.name,'ar'));if(!st.length)return'';return `<optgroup label="${esc(g.name)}">`+st.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')+`</optgroup>`}).join('');
-  if(!opts)return '';
-  return `<section class="card" style="padding:12px 14px;margin-bottom:10px"><b>تقرير الشهر لولي الأمر (PDF)</b><p class="mut" style="margin:6px 0 8px">اختار الطالب، راجع التقرير، وبعدها احفظه PDF أو اطبعه.</p><select data-act="repPick" data-on="change" data-args="${AJ(['@@value'])}"><option value="">اختار طالب…</option>${opts}</select></section>`;
-}
 
 /* ===== v11.2: شهادة تقدير (تصميمين) ===== */
 const CERT_R=['تفوق','حضور','تحسن','اجتهاد'];
