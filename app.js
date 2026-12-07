@@ -290,17 +290,68 @@ function del(b,k,id){
   save();closeM();render();
 }
 
+function rbar(pct,color){
+  const w=pct?Math.max(2,Math.min(100,Math.round(pct))):0;
+  return `<div class="rtrk"><i style="width:${w}%;background:${color}"></i></div>`;
+}
+function rrowBar(label,val,pct,color,extra){
+  return `<div class="rrow"><div class="rlb"><span>${label}</span><b>${val}</b></div>${rbar(pct,color)}${extra?`<div class="rsub">${extra}</div>`:''}</div>`;
+}
 function viewR(){
-  const y=S.month.slice(0,4),T=total(S.month);
-  let ys=0,r1='',r2='',r3='';
-  S.groups.forEach(g=>{const t=gt(g,S.month),yp=sum(inG(g),s=>yearPaid(s,y));ys+=yp;
-    r1+=`<tr><td>${esc(g.name)}</td><td>${t.cnt}</td><td>${n(t.due)}</td><td>${n(t.paid)}</td><td class="${t.due-t.paid>0?'neg':'pos'}">${n(Math.max(0,t.due-t.paid))}</td></tr>`;
-    r2+=`<tr><td>${esc(g.name)}</td><td>${n(yp)}</td></tr>`;r3+=`<tr><td>${esc(g.name)}</td><td>${n(allG(g))}</td></tr>`});
-  const cat=`<h4>كل طالب في الشهر</h4>`+S.groups.map(g=>{const st=inG(g).filter(s=>s.start<=S.month);if(!st.length)return'';
-    return `<div class="card" style="padding:4px 14px"><b>${esc(g.name)}</b>`+st.map(s=>{const r=due(s,S.month)-paid(s,S.month);return `<div class="sl"><span>${esc(s.name)}</span><span>${n(paid(s,S.month))} <span class="${r>0?'neg':'pos'}">${r>0?'(باقي '+n(r)+')':''}</span></span></div>`}).join('')+`</div>`}).join('');
-  return mbar()+weekRepBtn()+(S.groups.length?`<h4>إجمالي المجموعات، ${mlabel(S.month)}</h4><div class="card scroll" style="padding:6px 10px"><table><tr><th>المجموعة</th><th>الطلاب</th><th>المطلوب</th><th>المحصّل</th><th>المتبقي</th></tr>${r1}<tr class="tot"><td>الإجمالي</td><td>${T.cnt}</td><td>${n(T.due)}</td><td>${n(T.paid)}</td><td>${n(Math.max(0,T.due-T.paid))}</td></tr></table></div>
-  <h4>المحصّل في سنة ${y}</h4><div class="card scroll" style="padding:6px 10px"><table><tr><th>المجموعة</th><th>المحصّل</th></tr>${r2}<tr class="tot"><td>الإجمالي</td><td>${n(ys)}</td></tr></table></div><h4>إجمالي الدخل من أول التسجيل</h4><div class="card scroll" style="padding:6px 10px"><table><tr><th>المجموعة</th><th>إجمالي الدخل</th></tr>${r3}<tr class="tot"><td>دخل كل المجموعات</td><td>${n(allIncome())}</td></tr></table></div>${cat}`:`<div class="empty">مفيش بيانات لسه.</div>`)+
-  `<h4>مستوى الطلاب في المجموعات</h4>${S.groups.length?lvTable():''}<h4>انتظام الحضور في المجموعات</h4>${S.groups.length?attTable():''}`;
+  const m=S.month,prev=shift(m,-1),T=total(m),P=total(prev),y=m.slice(0,4);
+  const rate=T.due?Math.round(T.paid/T.due*100):0,prate=P.due?Math.round(P.paid/P.due*100):0;
+  const rest=Math.max(0,T.due-T.paid);
+  if(!S.groups.length)return mbar()+`<div class="empty">مفيش بيانات لسه. ضيف مجموعة وطلاب وبعدها الصفحة دي هتوضح لك فلوس الشهر ومستوى الطلاب.</div>`;
+  const late=[];
+  S.groups.forEach(g=>inG(g).filter(s=>s.start<=m).forEach(s=>{const r=due(s,m)-paid(s,m);if(r>0)late.push({s,r,g})}));
+  late.sort((a,b)=>b.r-a.r);
+  const lateSum=sum(late,x=>x.r);
+  const C=2*Math.PI*52,arc=(C*Math.min(100,rate)/100).toFixed(1);
+  const ring=`<svg viewBox="0 0 120 120" width="116" height="116" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="13"/><circle cx="60" cy="60" r="52" fill="none" stroke="#F2B01E" stroke-width="13" stroke-linecap="round" stroke-dasharray="${arc} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/></svg>`;
+  const diff=T.paid-P.paid,rdiff=rate-prate;
+  const dtxt=(x,u)=>x===0?'زي الشهر اللي فات':(x>0?'+':'−')+n(Math.abs(x))+(u||' جنيه');
+  const mx=Math.max(P.paid,T.paid,1);
+  const gRows=S.groups.map(g=>{const t=gt(g,m),r=Math.max(0,t.due-t.paid),p2=t.due?Math.round(t.paid/t.due*100):0;
+    const col=p2>=80?'#1B7F52':p2>=50?'#F2B01E':'#B93A30';
+    return rrowBar(`<b>${esc(g.name)}</b><span class="mut"> · ${t.cnt} طالب</span>`,p2+'%',p2,col,`محصّل ${n(t.paid)} من ${n(t.due)}${r?` · باقي ${n(r)}`:''}`)}).join('');
+  const yTot=sum(S.groups,g=>sum(inG(g),s=>yearPaid(s,y)));
+  return mbar()
+  +`<section class="rhero">
+     <div class="rring">${ring}<b>${rate}%</b><span>نسبة التحصيل</span></div>
+     <div class="rnums">
+       <div class="rnum2"><span>محصّل</span><b class="gold">${n(T.paid)}</b><small>جنيه</small></div>
+       <div class="rnum2"><span>متبقي</span><b>${n(rest)}</b><small>جنيه</small></div>
+       <div class="rnum2 wide"><span>${mlabel(m)}</span><b style="font-size:15px">${late.length?`الباقي على ${late.length} طالب`:'كل الطلاب سددوا'}</b><small>المطلوب ${n(T.due)} جنيه</small></div>
+     </div>
+   </section>`
+  +`<h4>الشهر ده مقابل اللي فات</h4><div class="mut">${mlabel(prev)} بلون رمادي، و${mlabel(m)} بالذهبي.</div>
+   <section class="card" style="padding:12px 14px">
+     ${rrowBar('محصّل — '+mlabel(prev),n(P.paid)+' جنيه',P.paid/mx*100,'#9FB3D1')}
+     ${rrowBar('محصّل — '+mlabel(m),n(T.paid)+' جنيه',T.paid/mx*100,'linear-gradient(90deg,#F2B01E,#FFD27A)',`<b class="${diff>0?'pos':diff<0?'neg':'mut'}">${dtxt(diff)}</b>`)}
+     ${rrowBar('نسبة التحصيل — '+mlabel(prev),prate+'%',prate,'#9FB3D1')}
+     ${rrowBar('نسبة التحصيل — '+mlabel(m),rate+'%',rate,'linear-gradient(90deg,#F2B01E,#FFD27A)',`<b class="${rdiff>0?'pos':rdiff<0?'neg':'mut'}">${dtxt(rdiff,'%')}</b>`)}
+   </section>`
+  +`<h4>تحصيل كل مجموعة</h4><div class="mut">النسبة = المحصّل ÷ المطلوب. الأخضر يعني فوق 80%، الذهبي من 50%، والأحمر أقل من كده.</div>
+   <section class="card" style="padding:12px 14px">${gRows}</section>`
+  +(late.length
+    ?`<h4>مين عليه فلوس في ${mlabel(m)}</h4><div class="mut">إجمالي ${n(lateSum)} جنيه على ${late.length} طالب. اضغط على أي كارت تسجّل له دفعة.</div>
+      <div class="gtile">${late.map(({s,r})=>`<button class="gcard" data-act="payModal" data-args="${AJ([s.id])}"><b>${esc(s.name)}</b><span class="gamt">${n(r)} جنيه</span><small>تسجيل دفعة</small></button>`).join('')}</div>`
+    :`<h4>مين عليه فلوس في ${mlabel(m)}</h4><section class="card"><div class="row mut" style="border:0">كل طلاب الشهر ده سددوا. تمام.</div></section>`)
+  +`<h4>المحصّل في سنة ${y}</h4><div class="mut">مجموع الدفعات المسجلة من يناير لآخر الشهر.</div>
+   <section class="card" style="padding:14px"><div class="mut">إجمالي المحصّل في سنة ${y}</div><div class="ybig">${n(yTot)} <small>جنيه</small></div></section>`
+  +`<h4>مستوى الطلاب في المجموعات</h4><div class="mut">متوسط درجات الامتحانات لكل مجموعة. الأخضر 85% وأكثر، الذهبي من 60%، والأحمر أقل من كده.</div>
+   <section class="card" style="padding:12px 14px">${S.groups.map(g=>{
+     const a=inG(g).map(avg).filter(x=>x!=null),av=a.length?Math.round(sum(a,x=>x)/a.length):null;
+     const ex=a.filter(x=>x>=85).length,wk=a.filter(x=>x<50).length;
+     const col=av==null?'#9FB3D1':av>=85?'#1B7F52':av>=60?'#F2B01E':'#B93A30';
+     return `<div class="rrow"><div class="rlb"><span><b>${esc(g.name)}</b>${a.length?`<span class="mut"> · ${a.length} طالب</span>`:''}</span><b>${av==null?'—':av+'%'}</b></div>${rbar(av||0,col)}${av==null?'<div class="rsub"><span class="mut">لسه مفيش درجات مسجلة للمجموعة دي</span></div>':`<div class="rsub"><span class="chip c-ok">متفوق ${ex}</span><span class="chip c-no">محتاج دعم ${wk}</span></div>`}</div>`}).join('')}</section>`
+  +`<h4>انتظام الحضور</h4><div class="mut">نسبة الحضور = الحضور ÷ (الحضور + الغياب) في كل الحصص المسجلة. الأحمر يعني أقل من 75%.</div>
+   <section class="card" style="padding:12px 14px">${S.groups.map(g=>{
+     const a=inG(g).map(s=>attStats(s).pct).filter(x=>x!=null),av=a.length?Math.round(sum(a,x=>x)/a.length):null;
+     const bad=a.filter(x=>x<75).length;
+     const col=av==null?'#9FB3D1':av>=90?'#1B7F52':av>=75?'#F2B01E':'#B93A30';
+     return `<div class="rrow"><div class="rlb"><span><b>${esc(g.name)}</b>${a.length?`<span class="mut"> · ${a.length} طالب</span>`:''}</span><b>${av==null?'—':av+'%'}</b></div>${rbar(av||0,col)}${av==null?'<div class="rsub"><span class="mut">لسه مفيش حضور مسجل للمجموعة دي</span></div>':`<div class="rsub"><span class="chip c-no">غير منتظمين ${bad}</span><span class="mut">من ${a.length}</span></div>`}</div>`}).join('')}</section>`
+  +`<div style="margin-top:14px">${weekRepBtn()}</div>`;
 }
 function copyBk(){const t=$('#bk');t.select();try{navigator.clipboard.writeText(t.value);M.lastBackup=Date.now();saveM();$('#bkm').textContent='تم النسخ.'}catch(e){$('#bkm').textContent='حدد النص وانسخه يدويًا.'}}
 function restoreBk(b){
@@ -358,7 +409,8 @@ function evalModal(id){
   <label>ملاحظات عن الطالب</label><textarea id="en" style="direction:rtl;font-size:16px">${esc(s.note||'')}</textarea>
   <button class="pri" data-act="saveNote" data-args="${AJ([id])}">حفظ التقييم</button>
   <h4>نتائج الامتحانات</h4>${hist||'<div class="mut">لسه مفيش نتائج. سجّلها من تبويب التفوق.</div>'}
-  <button class="sec" style="width:100%" data-act="payModal" data-args="${AJ([id])}">حساب المصروفات</button>`);
+  <button class="sec" style="width:100%" data-act="payModal" data-args="${AJ([id])}">حساب المصروفات</button>
+  <button class="sec" style="width:100%" data-act="repPick" data-args="${AJ([id])}">تقرير الشهر لولي الأمر (PDF)</button>`);
 }
 function setRating(id,v){const s=S.students.find(x=>x.id===id);s.rating=s.rating===v?0:v;save();evalModal(id);render()}
 function saveNote(id){const s=S.students.find(x=>x.id===id);s.note=$('#en').value.trim();save();closeM();render();toast('تم حفظ التقييم')}
@@ -414,7 +466,7 @@ const IC={
 };
 const SEC=[['v','جدول الأسبوع','cal','#2F6FD6','linear-gradient(160deg,#e8f0ff,#d5e4fb)'],['r','التقارير والإحصائيات','bars','#2F6FD6','linear-gradient(160deg,#eaf2ff,#d8e7fb)'],['h','الحضور والغياب','calc','#1F9D63','linear-gradient(160deg,#e7f8ee,#d3f0df)'],['m','المجموعات والطلاب','people','#7B4FD6','linear-gradient(160deg,#efe9ff,#e0d6fb)'],['o','الإجازات الرسمية','umb','#12A39A','linear-gradient(160deg,#e3f7f5,#cfeeea)'],['x','التفوق والدرجات','trophy','#D6342C','linear-gradient(160deg,#ffecec,#fbd9d6)'],['c','المصروفات والمدفوعات','bag','#E8820C','linear-gradient(160deg,#fff1e0,#fde1bf)']];
 const AI={att:['#1B9E5A',IC.chk('#fff')],pay:['#FFE3B8',IC.bag('#E8820C')],off:['#DCE9FB',IC.cal('#2F6FD6')],exam:['#FFE9A8',IC.trophy('#D9971A')],stu:['#D9F2E3',IC.people('#1B9E5A')]};
-const TT={v:'جدول الأسبوع',c:'المصروفات والمدفوعات',m:'المجموعات والطلاب',x:'التفوق والدرجات',h:'الحضور والغياب',r:'التقارير والإحصائيات',o:'الإجازات الرسمية',n:'التنبيهات',s:'الإعدادات'};
+const TT={v:'جدول الأسبوع',c:'المصروفات والمدفوعات',m:'المجموعات والطلاب',x:'التفوق والدرجات',h:'الحضور والغياب',r:'التقارير والإحصائيات',o:'الإجازات الرسمية',n:'التنبيهات',s:'الإعدادات',rp:'تقرير الشهر'};
 function log(k,t,key){if(key)S.log=S.log.filter(x=>x.key!==key);S.log.unshift({k,t,key:key||'',w:Date.now()});S.log=S.log.slice(0,40)}
 function ago(w){const m=Math.floor((Date.now()-w)/60000);if(m<1)return'الآن';if(m<60)return m===1?'منذ دقيقة':m===2?'منذ دقيقتين':'منذ '+m+(m<=10?' دقائق':' دقيقة');const x=Math.floor(m/60);if(x<24)return x===1?'منذ ساعة':x===2?'منذ ساعتين':'منذ '+x+(x<=10?' ساعات':' ساعة');const d=Math.floor(x/24);return d===1?'منذ يوم':d===2?'منذ يومين':'منذ '+d+(d<=10?' أيام':' يومًا')}
 function overall(){let p=0,a=0;S.students.forEach(s=>{const t=attStats(s);p+=t.p;a+=t.a});return p+a?Math.round(p/(p+a)*100):null}
@@ -481,7 +533,7 @@ function wipe(b){
   toast('تم مسح البيانات وإلغاء القفل');setTab('home')}
 const topBar=t=>`<header class="hdr sm"><button data-act="setTab" data-args="${AJ(['home'])}">رجوع</button><b>${TT[t]}</b></header>`;
 function render(){
-  const t=S.tab,V={home:viewHome,c:viewC,m:viewM,x:viewX,h:viewH,r:viewR,o:viewO,n:viewN,s:viewS,w:viewW,v:viewV};
+  const t=S.tab,V={home:viewHome,c:viewC,m:viewM,x:viewX,h:viewH,r:viewR,o:viewO,n:viewN,s:viewS,w:viewW,v:viewV,rp:viewRp};
   $('#app').innerHTML=(t==='home'?'':topBar(t))+V[t]();
   const c=alerts().n,nb=$('#nb');nb.textContent=c;nb.hidden=!c;
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t||(x.dataset.t==='home'&&'cmxhow'.includes(t))));
@@ -817,7 +869,7 @@ function todaySessions(now=new Date()){return daySessions(ymd(now))}
 function sessLine(){const s=todaySessions();if(!s.length)return'';return `<div class="sessline"><b>حصص النهاردة:</b> ${s.map(x=>esc(x.g.name)+' الساعة '+t12(x.time)).join('، ')}</div>`}
 const notifSupported=()=>'Notification' in window;
 const notifOK=()=>notifSupported()&&Notification.permission==='granted';
-async function showNote(title,body,tag){const o={body,tag,icon:'icon-192.png',badge:'icon-192.png',lang:'ar',dir:'rtl'};try{const r=await navigator.serviceWorker.getRegistration();if(r){await r.showNotification(title,o);return true}}catch(e){}try{new Notification(title,o);return true}catch(e){return false}}
+async function showNote(title,body,tag){const o={body,tag,icon:'icon-192.png',badge:'icon-192.png',lang:'ar',dir:'rtl',silent:false,vibrate:[300,120,300],renotify:true,requireInteraction:false,timestamp:Date.now()};try{const r=await navigator.serviceWorker.getRegistration();if(r){await r.showNotification(title,o);return true}}catch(e){}try{new Notification(title,o);return true}catch(e){return false}}
 function checkReminders(now=new Date()){
   if(M.remind===false||!notifOK())return 0;const t=ymd(now);let c=0;M.sent=(M.sent||[]).filter(k=>k.startsWith(t));
   todaySessions(now).forEach(({g,time})=>{const[h,m]=time.split(':').map(Number),st=new Date(now);st.setHours(h,m,0,0);const diff=(st-now)/60000,key=t+'|'+g.id+'|'+time;
@@ -830,14 +882,19 @@ function remindHTML(){
   const lim='<p class="mut" style="margin:8px 0 0">التذكير بيوصل قبل الحصة بربع ساعة، وبيشتغل لما التطبيق يكون مفتوح أو شغال في الخلفية. لو الموبايل قفل التطبيق خالص ممكن التذكير مايوصلش، علشان كده حصص النهاردة ظاهرة دايمًا في الرئيسية.</p>';
   if(!notifSupported())return head+'<p class="mut">المتصفح ده مش بيدعم الإشعارات. هتلاقي حصص النهاردة في الصفحة الرئيسية.</p>'+hint;
   const p=Notification.permission;
-  if(p==='denied')return head+'<p class="mut">الإشعارات مقفولة للتطبيق ده. فعّلها من إعدادات المتصفح للموقع. لحد وقتها هتلاقي حصص النهاردة في الصفحة الرئيسية.</p>'+hint;
-  if(p!=='granted')return head+'<p class="mut" style="margin:6px 0 0">فعّل الإشعارات عشان يجيلك تنبيه قبل كل حصة. هيظهر طلب إذن من المتصفح.</p><button class="pri" data-act="remindEnable" data-args="${AJ([])}">تفعيل التذكير</button>'+hint+lim;
+  if(p==='denied')return head+'<p class="mut">الإشعارات مقفولة للتطبيق ده. فعّلها من إعدادات المتصفح للموقع (القفل جنب العنوان ← الإشعارات ← السماح). لحد وقتها هتلاقي حصص النهاردة في الصفحة الرئيسية.</p><button class="sec" style="width:100%;margin-top:8px" data-act="remindTest" data-args="${AJ([])}">جرّب إشعار دلوقتي</button>'+hint;
+  if(p!=='granted')return head+'<p class="mut" style="margin:6px 0 0">فعّل الإشعارات عشان يجيلك تنبيه قبل كل حصة. هيظهر طلب إذن من المتصفح.</p><button class="pri" data-act="remindEnable" data-args="${AJ([])}">تفعيل التذكير</button><button class="sec" style="width:100%;margin-top:8px" data-act="remindTest" data-args="${AJ([])}">جرّب إشعار دلوقتي</button>'+hint+lim;
   const on=M.remind!==false;
   return head+`<p class="mut" style="margin:6px 0 0">${on?'التذكير شغّال: إشعار قبل كل حصة بربع ساعة.':'التذكير موقوف.'}</p><div class="two"><button class="sec" data-act="remindToggle" data-args="${AJ([])}">${on?'إيقاف التذكير':'تشغيل التذكير'}</button><button class="sec" data-act="remindTest" data-args="${AJ([])}">جرّب إشعار</button></div>`+hint+lim;
 }
 function remindEnable(){Notification.requestPermission().then(p=>{if(p==='granted'){M.remind=true;saveM();toast('تم تفعيل التذكير');checkReminders()}render()})}
 function remindToggle(){M.remind=M.remind===false;saveM();render()}
-async function remindTest(){const ok=await showNote('طلابي','ده إشعار تجريبي. التذكير شغّال.','talabi-test');toast(ok?'اتبعت إشعار تجريبي':'مقدرتش أبعت إشعار')}
+async function remindTest(){
+  if(!notifSupported()){toast('المتصفح ده مش بيدعم الإشعارات');return}
+  try{if(Notification.permission!=='granted'){const p=await Notification.requestPermission();if(p!=='granted'){toast('الإشعارات مقفولة. فعّلها من إعدادات المتصفح');render();return}M.remind=true;saveM()}}catch(e){}
+  const ok=await showNote('طلابي','ده إشعار تجريبي. لو سمعت الصوت يبقى الإشعارات شغالة بصوت.','talabi-test');
+  toast(ok?'اتبعت إشعار تجريبي':'مقدرتش أبعت إشعار');render();
+}
 setInterval(checkReminders,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminders()});window.addEventListener('focus',()=>checkReminders());
 
 /* wrap student cards: add homework box + image report button */
@@ -1615,3 +1672,69 @@ function themePref(){try{return localStorage.getItem('talabi-theme')||''}catch(e
 function themeApply(){try{const p=themePref();const d=p==='dark'||(!p&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light')}catch(e){}}
 function setTheme(t){try{localStorage.setItem('talabi-theme',t)}catch(e){};themeApply();render();toast(t==='dark'?'الوضع الليلي اتفعّل':'رجعنا للوضع النهاري')}
 themeApply();
+
+/* ===== v11: تقرير الشهر لولي الأمر (PDF) ===== */
+function repAtt(s,m){
+  let p=0,a=0,e=0;const rows=[];
+  Object.keys(S.att).sort().forEach(d=>{
+    if(String(d).slice(0,7)!==m)return;
+    const v=(S.att[d]||{})[s.id];if(!v||offOf(s.gid,d))return;
+    if(v==='p'){p++;rows.push({d,v:'حضر'})}else if(v==='a'){a++;rows.push({d,v:'غاب'})}else{e++;rows.push({d,v:'بعذر'})}
+  });
+  const tot=p+a;return{p,a,e,rows,pct:tot?Math.round(p/tot*100):null};
+}
+function repArrears(s,m){
+  if(!s.start||s.start>=m)return 0;
+  let t=0,mm=s.start,guard=0;
+  while(mm<m&&guard++<60){const r=due(s,mm)-paid(s,mm);if(r>0)t+=r;mm=shift(mm,1)}
+  return Math.max(0,t);
+}
+function repHTML(s,m){
+  const g=G(s.gid)||{},a=repAtt(s,m),d=due(s,m),p=paid(s,m),rest=Math.max(0,d-p),arr=repArrears(s,m);
+  const ex=exs(s).filter(x=>String(x.d).slice(0,7)===m),exAvg=ex.length?Math.round(sum(ex,pc)/ex.length):null;
+  const hws=S.hw.filter(h=>h.gid===s.gid&&String(h.d).slice(0,7)===m),hwDone=hws.filter(h=>(h.sub||{})[s.id]).length;
+  const l=lvl(exAvg);
+  const payState=rest<=0&&d>0?'مدفوع بالكامل':p>0?'مدفوع جزئيًا':d>0?'لم يُدفع بعد':'مفيش مستحقات';
+  const attRows=a.rows.map(r=>`<tr><td>${fmtD(r.d)}</td><td>${DN[new Date(r.d+'T12:00:00').getDay()]}</td><td class="${r.v==='غاب'?'rno':r.v==='بعذر'?'rwarn':'rok'}">${r.v}</td></tr>`).join('');
+  const exRows=ex.map(x=>`<tr><td>${fmtD(x.d)}</td><td>${x.s} من ${x.m}</td><td>${pc(x)}%</td></tr>`).join('');
+  return `<section class="paper">
+   <div class="rhead"><div><b class="rlogo">طلابي</b><span class="rmut">إدارة شاملة للطلاب</span></div><div class="rtitle"><b>تقرير شهري</b><span>${mlabel(m)}</span></div></div>
+   <div class="rwho"><div><b>${esc(s.name)}</b><span class="rmut">${esc(g.name||'')}${g.stage?' — '+esc(g.stage):''}</span></div><div class="rmut">${s.paused?'الحساب موقوف مؤقتًا':''}</div></div>
+   <div class="rgrid">
+     <div class="rbox"><span>الانتظام في الحضور</span><b>${a.pct==null?'—':a.pct+'%'}</b><small>حضر ${a.p}، غاب ${a.a}${a.e?'، بعذر '+a.e:''}</small></div>
+     <div class="rbox"><span>المستوى</span><b>${exAvg==null?'—':exAvg+'%'}</b><small>${ex.length?l[0]+'، '+ex.length+' امتحان':'مفيش امتحانات الشهر ده'}</small></div>
+     <div class="rbox"><span>الواجبات</span><b>${hws.length?hwDone+' من '+hws.length:'—'}</b><small>${hws.length?'واجبات اتسلّمت':'مفيش واجبات مسجلة'}</small></div>
+     <div class="rbox"><span>مصروفات ${mlabel(m)}</span><b>${n(rest)} <small class="runit">جنيه</small></b><small>${payState}</small></div>
+   </div>
+   <h3 class="rh">الحضور والغياب</h3>
+   ${a.rows.length?`<table><tr><th>التاريخ</th><th>اليوم</th><th>الحالة</th></tr>${attRows}</table>`:'<div class="rmut">مفيش حضور مسجل في الشهر ده.</div>'}
+   <h3 class="rh">الدرجات</h3>
+   ${ex.length?`<table><tr><th>الامتحان</th><th>الدرجة</th><th>النسبة</th></tr>${exRows}<tr class="rtot"><td>المتوسط</td><td></td><td>${exAvg}%</td></tr></table>`:'<div class="rmut">مفيش امتحانات مسجلة في الشهر ده.</div>'}
+   <h3 class="rh">المصروفات</h3>
+   <table>
+     <tr><td>المطلوب عن ${mlabel(m)}</td><td class="rnum">${n(d)} جنيه</td></tr>
+     <tr><td>المدفوع</td><td class="rnum">${n(p)} جنيه</td></tr>
+     <tr><td>المتبقي عن الشهر</td><td class="rnum ${rest>0?'rno':'rok'}">${n(rest)} جنيه</td></tr>
+     ${arr>0?`<tr><td>متأخرات شهور سابقة</td><td class="rnum rno">${n(arr)} جنيه</td></tr>`:''}
+   </table>
+   ${(s.note||s.rating)?`<h3 class="rh">ملاحظة المدرس</h3>${s.rating?`<div class="rstars">${stars(s.rating)}</div>`:''}${s.note?`<div class="rnote">${esc(s.note)}</div>`:''}`:''}
+   <div class="rfoot"><span>اتعمل بواسطة تطبيق طلابي</span><span>${fmtD(ymd(new Date()))}</span></div>
+  </section>`;
+}
+function viewRp(){
+  const s=S.students.find(x=>x.id===S.repSid);
+  if(!s)return `<div class="empty">اختار طالب من تبويب التقارير الأول، وبعدها تقدر تشوف تقرير الشهر وتحفظه PDF.</div>`;
+  const m=S.repM||S.month;
+  return `<div class="mbar noprint"><button data-act="repMv" data-args="${AJ([-1])}">الشهر اللي فات</button><b>${mlabel(m)}</b><button data-act="repMv" data-args="${AJ([1])}">الشهر الجاي</button></div>
+  <div class="noprint" style="display:flex;gap:8px;margin:0 0 10px"><button class="pri" style="flex:1;margin:0" data-act="repPrint" data-args="${AJ([])}">احفظ PDF / اطبع</button><button class="sec" style="flex:1;margin:0" data-act="repBack" data-args="${AJ([])}">رجوع</button></div>
+  ${repHTML(s,m)}`;
+}
+function repPick(sid){if(!sid)return;S.repSid=sid;S.repM=S.month;setTab('rp')}
+function repMv(k){S.repM=shift(S.repM||S.month,k);render();window.scrollTo(0,0)}
+function repBack(){setTab('r')}
+function repPrint(){document.body.classList.add('printing');setTimeout(function(){try{window.print()}catch(e){};setTimeout(function(){document.body.classList.remove('printing')},500)},80)}
+function repPicker(){
+  const opts=S.groups.map(g=>{const st=inG(g).filter(s=>!s.paused).sort((a,b)=>a.name.localeCompare(b.name,'ar'));if(!st.length)return'';return `<optgroup label="${esc(g.name)}">`+st.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')+`</optgroup>`}).join('');
+  if(!opts)return '';
+  return `<section class="card" style="padding:12px 14px;margin-bottom:10px"><b>تقرير الشهر لولي الأمر (PDF)</b><p class="mut" style="margin:6px 0 8px">اختار الطالب، راجع التقرير، وبعدها احفظه PDF أو اطبعه.</p><select data-act="repPick" data-on="change" data-args="${AJ(['@@value'])}"><option value="">اختار طالب…</option>${opts}</select></section>`;
+}
