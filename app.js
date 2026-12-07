@@ -930,9 +930,10 @@ async function pushEnable(){
     await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(VAPID_PUBLIC)});
-    const ok=await pushSave(sub);
-    M.push={on:true,at:Date.now()};saveM();
-    toast(ok?'تم تفعيل الإشعارات':'الإشعارات اتفعلت على الجهاز، والتخزين هيتم مع أول مزامنة');
+    let ok=false;
+    for(let i=0;i<3&&!ok;i++){ok=await pushSave(sub);if(!ok)await new Promise(r=>setTimeout(r,1500*(i+1)))}
+    M.push=ok?{on:true,at:Date.now()}:{on:false,at:0};saveM();
+    toast(ok?'تم تفعيل الإشعارات':'مش قادر أحفظ الاشتراك على السيرفر. اضغط «إعادة التفعيل» تاني بعد شوية.');
     render();
   }catch(e){toast('مش قادر أفعّل الإشعارات: '+((e&&e.message)||''))}
 }
