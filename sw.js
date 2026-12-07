@@ -16,4 +16,10 @@ self.addEventListener('fetch',e=>{
     if(res&&res.ok){const cp=res.clone();caches.open(CACHE).then(c=>c.put(e.request,cp))}
     return res}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||(e.request.mode==='navigate'?caches.match('./index.html'):Response.error()))));
 });
-self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>l.length?l[0].focus():self.clients.openWindow('./')))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const u=(e.notification.data&&e.notification.data.url)||'./';e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>l.length?l[0].focus():self.clients.openWindow(u)))});
+self.addEventListener('push',e=>{
+  let d={};try{d=e.data?e.data.json():{}}catch(err){try{d={title:e.data.text()}}catch(e2){d={}}}
+  const t=d.title||'طلابي';
+  const o={body:d.body||'',tag:d.tag||'talabi',icon:'icon-192.png',badge:'icon-192.png',lang:'ar',dir:'rtl',vibrate:[300,120,300],renotify:true,data:{url:d.url||'./'}};
+  e.waitUntil(self.registration.showNotification(t,o));
+});
