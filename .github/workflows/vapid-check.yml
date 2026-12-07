@@ -1,0 +1,26 @@
+name: VAPID check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: قارن المفاتيح
+        env:
+          VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+        run: |
+          node -e '
+          const c=require("crypto");
+          const pub=process.env.VAPID_PUBLIC||"";
+          const priv=process.env.VAPID_PRIVATE||"";
+          let derived="";
+          try{const e=c.createECDH("prime256v1");e.setPrivateKey(Buffer.from(priv,"base64url"));derived=e.getPublicKey().toString("base64url");}catch(err){derived="ERR:"+err.message;}
+          const appPub="BGhwddFjCVKY-ppbU_KWNuFp35ktMMd2R-6aKjF6TT5-XQbr7BDCCGwXzIkxN4FgGOV57FhuNn1FrXCuHyskSRk";
+          console.log("hasPublic:",pub.length>0);
+          console.log("hasPrivate:",priv.length>0);
+          console.log("privateDerivesToStoredPublic:",derived===pub);
+          console.log("storedPublicEqualsAppJs:",pub===appPub);
+          '
