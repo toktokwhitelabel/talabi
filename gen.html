@@ -38,6 +38,12 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:14px 
 .card .sub{box-shadow:none;border:1px solid var(--line)}
 .av{flex:none;width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center}
 .sb{flex:1;min-width:0}.sn{display:flex;justify-content:space-between;align-items:center;gap:6px}.sn b{font-size:15px}
+#t-lic .sub{align-items:flex-start}
+#t-lic .sb{min-width:0}
+#t-lic .sn{justify-content:flex-start;flex-wrap:wrap;gap:6px 8px}
+#t-lic .sn b{font-size:14.5px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#t-lic .licsub{font-size:12px;color:var(--mut);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
+#t-lic .licn{font-size:12.5px;color:var(--mut);margin:0 4px 8px}
 .sm{font-size:12.5px;color:var(--mut);margin-top:3px}.sc{font-size:11.5px;color:#9AA5BC;margin-top:2px;text-align:right;letter-spacing:.5px}
 .sub .r{display:flex;gap:6px;margin-top:9px}
 .chip{display:inline-block;border-radius:20px;padding:3px 10px;font-size:11.5px;font-weight:800;white-space:nowrap}
@@ -417,7 +423,7 @@ try{vboot()}catch(e){}
 
 
 /* ===== تراخيص المدرسين lic/{uid} — الأدمن بس (القواعد بتمنع غيره) ===== */
-let LIC=[],DEV={},UIDS=[];
+let LIC=[],DEV={},UIDS=[],INFO={};
 var Q=String.fromCharCode(39);
 function tsMs(v){const t=Date.parse(v);return isNaN(t)?0:t}
 function licRec(uid){return LIC.find(x=>x.uid===uid)}
@@ -427,15 +433,21 @@ function licState(uid){const u=licUntil(uid);if(u){const d=Math.ceil((u-Date.now
   const tl=trialLeft(uid);if(tl>=0)return{k:'trial',d:tl,t:'تجربة · باقي '+tl+' يوم'};return{k:'none',d:0,t:'من غير ترخيص'}}
 function licChip(uid){if(!uid)return '';const s=licState(uid),c=s.k==='ok'?'c-ok':s.k==='soon'?'c-soon':s.k==='end'?'c-end':'c-gray';return '<span class="chip '+c+'">'+esc(s.t)+'</span>'}
 function licLine(uid){const r=licRec(uid);if(!r||!r.untilMs)return '<div class="sm">مفيش مستند ترخيص</div>';return '<div class="sm">مرخّص لحد <span dir="ltr">'+ymd(new Date(r.untilMs))+'</span>'+(r.plan?' · '+planName({plan:r.plan,annual:false}):'')+'</div>'}
+function licName(uid){const i=INFO[uid]||{},r=licRec(uid)||{};return i.name||i.subject||i.email||r.name||('مدرس '+String(uid).slice(0,4))}
+function licSub(uid){const i=INFO[uid]||{},p=[];if(i.phone)p.push(i.phone);if(i.email)p.push(i.email);return p.length?p.join(' · '):('uid '+String(uid).slice(0,6)+'…'+String(uid).slice(-4))}
+const LIC_ORD={ok:0,soon:1,end:2,trial:3,none:4};
 function licTarget(uid,days,custom){if(custom){return new Date(custom+'T23:59:59')}const cur=licUntil(uid),from=Math.max(Date.now(),cur||0),d=new Date(from+days*864e5);d.setHours(23,59,59,999);return d}
 async function loadLic(){try{const [l,d,u]=await Promise.all([listAll('lic'),listAll('devices'),listAll('users')]);
-  LIC=(l||[]).map(x=>{const id=x.name.split('/').pop(),f=x.fields||{},v=fv(f,'untilTs')||'';return{uid:id,plan:fv(f,'plan')||'',until:v,untilMs:tsMs(v)}});
+  LIC=(l||[]).map(x=>{const id=x.name.split('/').pop(),f=x.fields||{},v=fv(f,'untilTs')||'';return{uid:id,plan:fv(f,'plan')||'',until:v,untilMs:tsMs(v),name:fv(f,'name')||''}});
   DEV={};(d||[]).forEach(x=>{const id=x.name.split('/').pop(),f=x.fields||{};DEV[id]=fv(f,'trialStart')||''});
+  INFO={};(u||[]).forEach(x=>{const id=x.name.split('/').pop(),f=x.fields||{};INFO[id]={name:fv(f,'name')||'',subject:fv(f,'subject')||'',phone:fv(f,'phone')||'',email:fv(f,'email')||''}});
   UIDS=Array.from(new Set([...(u||[]).map(x=>x.name.split('/').pop()),...Object.keys(DEV),...LIC.map(x=>x.uid)]));
   renderLic();msg('التراخيص اتحدّثت ✓','ok')}catch(e){msg('فشل تحميل التراخيص: '+e.message,'err')}}
 function renderLic(){const box=document.getElementById('lics');if(!box)return;
   if(!UIDS.length){box.innerHTML='<div class="mut2">مفيش مدرسين على السيرفر.</div>';return}
-  box.innerHTML=UIDS.map(uid=>'<div class="sub"><div class="av">'+esc(uid.slice(0,2))+'</div><div class="sb"><div class="sn"><b dir="ltr" style="font-size:12px">'+esc(uid)+'</b>'+licChip(uid)+'</div>'+licLine(uid)+
+  const list=UIDS.slice().sort((a,b)=>{const x=LIC_ORD[licState(a).k],y=LIC_ORD[licState(b).k];return x!==y?x-y:licName(a).localeCompare(licName(b),'ar')});
+  const nLic=list.filter(u=>{const k=licState(u).k;return k==='ok'||k==='soon'}).length;
+  box.innerHTML='<div class="licn">مرخّصين: '+nLic+' من '+list.length+'</div>'+list.map(uid=>'<div class="sub" title="'+esc(uid)+'"><div class="av">'+esc(licName(uid).slice(0,2))+'</div><div class="sb"><div class="sn"><b>'+esc(licName(uid))+'</b>'+licChip(uid)+'</div><div class="licsub">'+esc(licSub(uid))+'</div>'+licLine(uid)+
    '<div class="r"><button class="ghost" onclick="openLic('+Q+uid+Q+')">تفعيل / تمديد</button>'+(licUntil(uid)?'<button class="ghost" onclick="cancelLic('+Q+uid+Q+')">إلغاء الترخيص</button>':'')+'</div>'+
    '<div id="lf-'+uid+'" style="display:none"></div></div></div>').join('')}
 function openLic(uid){const box=document.getElementById('lf-'+uid);if(!box)return;
@@ -452,7 +464,7 @@ async function saveLic(uid){try{const days=document.getElementById('ld-'+uid).va
   if(days==='custom'&&!custom){msg('اختار التاريخ','err');return}
   const d=licTarget(uid,days==='custom'?0:Number(days),days==='custom'?custom:null),iso=d.toISOString(),tok=await tokenNow();
   const r=await fetch(B+'lic/'+uid+'?key='+K,{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},
-    body:JSON.stringify({fields:{untilTs:{timestampValue:iso},plan:{stringValue:plan},at:{timestampValue:new Date().toISOString()}}})});
+    body:JSON.stringify({fields:{untilTs:{timestampValue:iso},plan:{stringValue:plan},at:{timestampValue:new Date().toISOString()},name:{stringValue:(INFO[uid]&&INFO[uid].name)||''}}})});
   if(!r.ok)throw new Error('HTTP '+r.status);
   msg('اتحفظ ✓ لحد '+ymd(d),'ok');await loadLic()}catch(e){msg('فشل الحفظ: '+e.message,'err')}}
 async function cancelLic(uid){if(!confirm('تأكيد إلغاء ترخيص '+uid+'؟'))return;
