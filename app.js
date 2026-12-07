@@ -410,7 +410,8 @@ function evalModal(id){
   <button class="pri" data-act="saveNote" data-args="${AJ([id])}">حفظ التقييم</button>
   <h4>نتائج الامتحانات</h4>${hist||'<div class="mut">لسه مفيش نتائج. سجّلها من تبويب التفوق.</div>'}
   <button class="sec" style="width:100%" data-act="payModal" data-args="${AJ([id])}">حساب المصروفات</button>
-  <button class="sec" style="width:100%" data-act="repPick" data-args="${AJ([id])}">تقرير الشهر لولي الأمر (PDF)</button>`);
+  <button class="sec" style="width:100%" data-act="repPick" data-args="${AJ([id])}">تقرير الشهر لولي الأمر (PDF)</button>
+  <button class="sec" style="width:100%" data-act="certOpen" data-args="${AJ([id])}">شهادة تقدير</button>`);
 }
 function setRating(id,v){const s=S.students.find(x=>x.id===id);s.rating=s.rating===v?0:v;save();evalModal(id);render()}
 function saveNote(id){const s=S.students.find(x=>x.id===id);s.note=$('#en').value.trim();save();closeM();render();toast('تم حفظ التقييم')}
@@ -466,7 +467,7 @@ const IC={
 };
 const SEC=[['v','جدول الأسبوع','cal','#2F6FD6','linear-gradient(160deg,#e8f0ff,#d5e4fb)'],['r','التقارير والإحصائيات','bars','#2F6FD6','linear-gradient(160deg,#eaf2ff,#d8e7fb)'],['h','الحضور والغياب','calc','#1F9D63','linear-gradient(160deg,#e7f8ee,#d3f0df)'],['m','المجموعات والطلاب','people','#7B4FD6','linear-gradient(160deg,#efe9ff,#e0d6fb)'],['o','الإجازات الرسمية','umb','#12A39A','linear-gradient(160deg,#e3f7f5,#cfeeea)'],['x','التفوق والدرجات','trophy','#D6342C','linear-gradient(160deg,#ffecec,#fbd9d6)'],['c','المصروفات والمدفوعات','bag','#E8820C','linear-gradient(160deg,#fff1e0,#fde1bf)']];
 const AI={att:['#1B9E5A',IC.chk('#fff')],pay:['#FFE3B8',IC.bag('#E8820C')],off:['#DCE9FB',IC.cal('#2F6FD6')],exam:['#FFE9A8',IC.trophy('#D9971A')],stu:['#D9F2E3',IC.people('#1B9E5A')]};
-const TT={v:'جدول الأسبوع',c:'المصروفات والمدفوعات',m:'المجموعات والطلاب',x:'التفوق والدرجات',h:'الحضور والغياب',r:'التقارير والإحصائيات',o:'الإجازات الرسمية',n:'التنبيهات',s:'الإعدادات',rp:'تقرير الشهر'};
+const TT={v:'جدول الأسبوع',c:'المصروفات والمدفوعات',m:'المجموعات والطلاب',x:'التفوق والدرجات',h:'الحضور والغياب',r:'التقارير والإحصائيات',o:'الإجازات الرسمية',n:'التنبيهات',s:'الإعدادات',rp:'تقرير الشهر',ce:'شهادة تقدير'};
 function log(k,t,key){if(key)S.log=S.log.filter(x=>x.key!==key);S.log.unshift({k,t,key:key||'',w:Date.now()});S.log=S.log.slice(0,40)}
 function ago(w){const m=Math.floor((Date.now()-w)/60000);if(m<1)return'الآن';if(m<60)return m===1?'منذ دقيقة':m===2?'منذ دقيقتين':'منذ '+m+(m<=10?' دقائق':' دقيقة');const x=Math.floor(m/60);if(x<24)return x===1?'منذ ساعة':x===2?'منذ ساعتين':'منذ '+x+(x<=10?' ساعات':' ساعة');const d=Math.floor(x/24);return d===1?'منذ يوم':d===2?'منذ يومين':'منذ '+d+(d<=10?' أيام':' يومًا')}
 function overall(){let p=0,a=0;S.students.forEach(s=>{const t=attStats(s);p+=t.p;a+=t.a});return p+a?Math.round(p/(p+a)*100):null}
@@ -533,9 +534,10 @@ function wipe(b){
   toast('تم مسح البيانات وإلغاء القفل');setTab('home')}
 const topBar=t=>`<header class="hdr sm"><button data-act="setTab" data-args="${AJ(['home'])}">رجوع</button><b>${TT[t]}</b></header>`;
 function render(){
-  const t=S.tab,V={home:viewHome,c:viewC,m:viewM,x:viewX,h:viewH,r:viewR,o:viewO,n:viewN,s:viewS,w:viewW,v:viewV,rp:viewRp};
+  const t=S.tab,V={home:viewHome,c:viewC,m:viewM,x:viewX,h:viewH,r:viewR,o:viewO,n:viewN,s:viewS,w:viewW,v:viewV,rp:viewRp,ce:viewCert};
   $('#app').innerHTML=(t==='home'?'':topBar(t))+V[t]();
   const c=alerts().n,nb=$('#nb');nb.textContent=c;nb.hidden=!c;
+  if(t==='ce')try{certFit()}catch(e){}
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t||(x.dataset.t==='home'&&'cmxhow'.includes(t))));
 }
 /* ===== v3: meta, PIN lock, backup, WhatsApp ===== */
@@ -1738,3 +1740,80 @@ function repPicker(){
   if(!opts)return '';
   return `<section class="card" style="padding:12px 14px;margin-bottom:10px"><b>تقرير الشهر لولي الأمر (PDF)</b><p class="mut" style="margin:6px 0 8px">اختار الطالب، راجع التقرير، وبعدها احفظه PDF أو اطبعه.</p><select data-act="repPick" data-on="change" data-args="${AJ(['@@value'])}"><option value="">اختار طالب…</option>${opts}</select></section>`;
 }
+
+/* ===== v11.2: شهادة تقدير (تصميمين) ===== */
+const CERT_R=['تفوق','حضور','تحسن','اجتهاد'];
+const CERT_L={'تفوق':'لتفوّقه وحصوله على أعلى الدرجات','حضور':'لانتظامه وحضوره المستمر','تحسن':'لتحسّنه الملحوظ في مستواه','اجتهاد':'لاجتهاده ومشاركته في الحصة'};
+const CERT_CORNER='<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#C9A227" stroke-linecap="round"><path d="M28 0A36 36 0 0 1 64 36" stroke-width="2"/><path d="M34 0A30 30 0 0 1 64 30" stroke-width="1.1"/><path d="M40 0A24 24 0 0 1 64 24" stroke-width="1.1" stroke-opacity=".65"/></g><circle cx="47" cy="47" r="2.4" fill="#C9A227"/></svg>';
+const CERT_SEAL='<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="gld" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6D77A"/><stop offset=".5" stop-color="#D4A62A"/><stop offset="1" stop-color="#A97C15"/></linearGradient></defs><circle cx="60" cy="60" r="52" fill="url(#gld)" stroke="#8C6510" stroke-width="2"/><circle cx="60" cy="60" r="44" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.6"/><circle cx="60" cy="60" r="36" fill="none" stroke="#8C6510" stroke-opacity=".5" stroke-width="1"/><path d="M60 30l6.5 13.5 14.8 2-10.8 10.4 2.6 14.7L60 63.4 46.9 70.6l2.6-14.7L38.7 45.5l14.8-2z" fill="#fff" fill-opacity=".92"/><text x="60" y="92" text-anchor="middle" font-size="11" font-weight="700" fill="#5C4308" font-family="Cairo,Tahoma,sans-serif">تقدير</text></svg>';
+const CERT_RIBBON='<svg viewBox="0 0 120 60" aria-hidden="true"><path d="M46 0h12l14 54-20-11-20 11z" fill="#B23A2E"/><path d="M60 0h8l6 54-14-8z" fill="#8E2C22"/></svg>';
+function certOpen(sid){S.certSid=sid;S.certReason=S.certReason||'تفوق';S.certStyle=S.certStyle||'modern';setTab('ce')}
+function certReason(r){S.certReason=r;render()}
+function certStyle(k){S.certStyle=k;render()}
+function certName(v){M.tname=String(v||'');saveM()}
+function certTitle(v){M.ttitle=String(v||'');saveM()}
+function certPrint(){document.body.classList.add('printing');setTimeout(function(){try{window.print()}catch(e){};setTimeout(function(){document.body.classList.remove('printing')},500)},80)}
+function certFit(){
+  try{
+    const f=document.getElementById('certfit'),p=document.getElementById('certpage');
+    if(!f||!p)return;
+    const w=f.clientWidth||340,k=w/702.99;
+    p.style.transform='scale('+k+')';
+    f.style.height=(994.2*k)+'px';
+    const nm=p.querySelector('.cname');
+    if(nm){
+      nm.style.fontSize='';
+      const max=nm.clientWidth||640;
+      let fs=15;
+      while(nm.scrollWidth>max&&fs>8){fs-=0.5;nm.style.fontSize=fs+'mm'}
+    }
+    const cl=p.querySelector('.cline');
+    if(cl){cl.style.fontSize='';const m2=cl.clientWidth||600;let f2=5.6;while(cl.scrollWidth>m2&&f2>4){f2-=0.2;cl.style.fontSize=f2+'mm'}}
+  }catch(e){}
+}
+function certHTML(s){
+  const g=G(s.gid)||{},r=S.certReason||'تفوق',line=CERT_L[r]||CERT_L['تفوق'];
+  const cls=S.certStyle==='modern'?'modern':'classic';
+  const nm=esc(s.name),gn=esc(g.name||''),st=esc(g.stage||''),dt=fmtD(ymd(new Date()));
+  const hasN=!!String(M.tname||'').trim(),hasT=!!String(M.ttitle||'').trim();
+  const tn=hasN?esc(M.tname):'اسم المدرس',tt=hasT?esc(M.ttitle):'المنصب';
+  const body=`<div class="clead">تُمنح هذه الشهادة إلى</div><div class="cname">${nm}</div><div class="cline">${line}${gn?` في ${gn}`:''}.</div>${st?`<div class="cstage">${st}</div>`:''}`;
+  const wish='<div class="cwish">مع أطيب التمنيات بدوام التوفيق</div>';
+  const sig=`<div class="csig${(hasN||hasT)?'':' ph'}"><div class="csigline"></div><b>${tn}</b><span>${tt}</span></div>`;
+  if(cls==='modern'){
+    return `<div class="certbox" id="certfit"><div class="cpage modern" id="certpage">
+      <div class="mhead"><img class="mlogo" src="${LOGO}" alt=""><div class="mt"><b>شهادة تقدير</b><span>تطبيق طلابي</span></div></div>
+      <div class="mwm"></div>
+      <div class="mbody">${body}</div>${wish}
+      <div class="mfoot"><div class="mseal">${CERT_SEAL}</div><div class="msigbox">${sig}<div class="mdate">${dt}</div></div></div>
+      <div class="mbar"></div>
+    </div></div>`;
+  }
+  return `<div class="certbox" id="certfit"><div class="cpage classic" id="certpage">
+    <div class="cfo"></div>
+    <div class="cwm"></div>
+    <div class="ccorner tl">${CERT_CORNER}</div><div class="ccorner tr">${CERT_CORNER}</div><div class="ccorner bl">${CERT_CORNER}</div><div class="ccorner br">${CERT_CORNER}</div>
+    <div class="ctitle"><div class="csmall">تطبيق طلابي</div><h1>شهادة تقدير</h1><div class="crule"></div></div>
+    <div class="cbody">${body}</div>
+    <div class="cseal">${CERT_SEAL}<div class="crib">${CERT_RIBBON}</div></div>
+    ${wish}
+    ${sig}
+    <div class="cdate">${dt}</div>
+  </div></div>`;
+}
+function viewCert(){
+  const s=S.students.find(x=>x.id===S.certSid);
+  if(!s)return `<div class="empty">اختار طالب من شيت الطالب، وبعدها تطلّع له شهادة تقدير.</div>`;
+  const r=S.certReason||'تفوق',st=S.certStyle||'modern';
+  return `<div class="noprint" style="display:flex;gap:8px;margin:0 0 10px"><button class="pri" style="flex:1;margin:0" data-act="certPrint" data-args="${AJ([])}">احفظ PDF / اطبع</button><button class="sec" style="flex:1;margin:0" data-act="setTab" data-args="${AJ(['home'])}">رجوع</button></div>
+   <div class="noprint card" style="padding:12px 14px;margin-bottom:10px">
+     <label style="margin-top:0">شكل الشهادة</label>
+     <div class="chips"><button class="${st==='modern'?'pri':'sec'}" style="margin:0" data-act="certStyle" data-args="${AJ(['modern'])}">حديث نضيف</button><button class="${st==='classic'?'pri':'sec'}" style="margin:0" data-act="certStyle" data-args="${AJ(['classic'])}">كلاسيكي فخم</button></div>
+     <label>سبب التقدير</label>
+     <div class="chips">${CERT_R.map(x=>`<button class="${x===r?'pri':'sec'}" style="margin:0" data-act="certReason" data-args="${AJ([x])}">${x}</button>`).join('')}</div>
+     <label>اسم المدرس</label><input value="${esc(M.tname||'')}" data-act="certName" data-args="${AJ(['@@value'])}" data-on="input" placeholder="اسمك زي ما تحب يظهر">
+     <label>المنصب</label><input value="${esc(M.ttitle||'')}" data-act="certTitle" data-args="${AJ(['@@value'])}" data-on="input" placeholder="مثال: مدرس اللغة الإنجليزية">
+   </div>
+   ${certHTML(s)}`;
+}
+try{window.addEventListener('resize',function(){try{if(S.tab==='ce')certFit()}catch(e){}})}catch(e){}
