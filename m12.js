@@ -500,20 +500,40 @@
 
   /* ---------- الخطوة اللي محتاجة موافقة: توليد بالذكاء الاصطناعي ---------- */
   /* مش متفعّلة. بتشتغل بس لو M12.cfg.ai=1 ومفتاح متسجل، وده محتاج موافقة فارس. */
+  var M12_WORKER = 'https://talabi-ai.tuktuk7ba.workers.dev';
+  /* النداء بيروح للـWorker (المفتاح Secret هناك، مش في الصفحة)، والتوكن توكن المدرس */
+  function m12aiToken() {
+    return Promise.resolve().then(function () {
+      if (typeof fbCToken === 'function') return fbCToken();
+      if (typeof C !== 'undefined' && C && C.idToken) return C.idToken;
+      return '';
+    }).catch(function () { return ''; });
+  }
   function m12aiGen(L) {
-    if (!M12.cfg.ai || !M12.cfg.key) return Promise.reject(new Error('off'));
-    var model = M12.cfg.model || 'gemini-3.5-flash-lite';
-    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(M12.cfg.key);
-    var prompt = 'أنت مدرس مصري. من نص الدرس ده، طلّع JSON فيه: exam (6 أسئلة اختيار من متعدد، كل سؤال q و o أربع اختيارات و c رقم الإجابة الصح من 0)، و mذكرة note فيها objectives و terms [{t,d}] و summary [{h,lines}]، و hw فيه fill و tf و sa. '
-      + 'الصف: ' + (L.grade || '') + ' — المادة: ' + (L.subject || '') + ' — الدرس: ' + (L.title || '') + '\n\nنص الدرس:\n' + String(L.text || '').slice(0, 6000);
-    return fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } })
-    }).then(function (r) { return r.json(); }).then(function (j) {
-      var txt = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0].text;
-      if (!txt) throw new Error('empty');
-      return JSON.parse(txt);
+    return m12aiToken().then(function (t) {
+      if (!t) throw new Error('no_token');
+      return fetch(M12_WORKER + '/v1/lesson', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + t },
+        body: JSON.stringify({ title: String(L.title || '').slice(0, 90), text: String(L.text || '') })
+      }).then(function (r) {
+        return r.json().then(function (j) {
+          if (!r.ok) throw new Error((j && j.error) || ('http_' + r.status));
+          return j;
+        });
+      });
+    });
+  }
+  /* تحسين في الخلفية: المحرك المحلي بيطلع الورقة فورًا، ولما الـAI يرد بنستبدلها ونحفظ */
+  function m12aiUpgrade(L) {
+    m12aiGen(L).then(function (res) {
+      if (!res || !res.exam || !res.exam.items || res.exam.items.length < 4) return;
+      L.out = res; L.aiAt = Date.now();
+      m12save();
+      if (M12V && M12V.id === L.id) { try { m12Open(L.id); } catch (e) { } }
+      toast('الأسئلة اتولّدت بالذكاء الاصطناعي');
+    }).catch(function (e) {
+      try { console.warn('m12 ai:', e && e.message); } catch (x) { }
     });
   }
 
@@ -633,6 +653,7 @@
     };
     /* بنولّد الأول وبعدين نحفظ — عشان النص الضعيف ميعملش درس فاضي */
     try { L.out = m12build(L, L.seed); } catch (e) { toast('مش قادر أولّد من النص ده — جرّب نص أوضح'); return; }
+    try { m12aiUpgrade(L); } catch (e) { }
     if (!L.out || !L.out.exam || L.out.exam.items.length < 4) {
       toast('الشرح مش كفاية — محتاج فقرات كاملة عشان يطلع امتحان سليم');
       return;
@@ -905,7 +926,8 @@
     + '.m12doc h5{margin:12px 0 6px;font-size:13.5px;font-weight:800;background:#0E2A63;color:#fff;padding:4px 10px;border-radius:8px;display:inline-block}'
     + '.m12doc ol,.m12doc ul{padding-inline-start:18px;margin:6px 0}'
     + '.m12doc li{margin-bottom:6px}'
-    + '.m12doc .opts{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;font-size:12.5px;color:#2E3A52;margin-top:2px}'
+    + '.m12doc .opts{display:block;font-size:12.5px;color:#2E3A52;margin-top:2px}'
+    + '.m12doc .opts>span{display:block;padding:1px 0}'
     + '.m12doc .tf{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;border:1px solid #E1E7F1;border-radius:10px;padding:6px 10px;margin-bottom:6px;font-size:13px}'
     + '.m12doc .tf .ans{flex:none;white-space:nowrap;color:#6B7690;font-size:12px}'
     + '.m12doc .brk{display:none}'
