@@ -921,7 +921,26 @@ const VAPID_PUBLIC='BPlwcECyx429aMNQCLxZCdpc7kW9EPW3t6XoIGIRbAIZgrYAQhEdB0DuNqM6
 function b64ToU8(s){var p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 function pushIdentity(){try{if(window.AUTH&&AUTH.acc&&AUTH.acc.uid)return {uid:AUTH.acc.uid,kind:'auth'}}catch(e){} return C.uid?{uid:C.uid,kind:'cloud'}:null}
 async function pushTokenFor(kind){if(kind==='auth'){try{const t=await aFreshToken();if(t)return t}catch(e){}throw new Error('NO_TOKEN_FOR_UID')}if(!C.idToken)throw new Error('NO_AUTH');if(Date.now()>C.exp)await fbRefresh();if(!C.idToken)throw new Error('NO_AUTH');return C.idToken}
-async function pushSave(sub){try{const ident=pushIdentity();if(!ident)return {ok:false,code:'NO_UID'};const t=await pushTokenFor(ident.kind);const j=sub.toJSON();const id=String(j.endpoint||'').replace(/[^a-zA-Z0-9]/g,'').slice(-40);const au=ident.uid;const du=(typeof C!=='undefined'&&C.uid)||au;const body={fields:{s:{stringValue:JSON.stringify(j)},u:{stringValue:du},ua:{stringValue:(navigator.userAgent||'').slice(0,200)},at:{timestampValue:new Date().toISOString()}}};const r=await fetch(fsDoc()+'users/'+encodeURIComponent(au)+'/push/'+id,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});if(r.ok)return {ok:true,code:''};let code='HTTP_'+r.status;try{const e=await r.json();const s=e&&e.error&&e.error.status;if(s)code=r.status+' '+s}catch(_){}return {ok:false,code}}catch(e){return {ok:false,code:(e&&e.message)||'ERR'}}}
+async function pushSave(sub){
+  const ids=[];try{if(window.AUTH&&AUTH.acc&&AUTH.acc.uid)ids.push({uid:AUTH.acc.uid,kind:'auth'})}catch(e){}
+  if(C.uid&&!ids.some(x=>x.uid===C.uid))ids.push({uid:C.uid,kind:'cloud'});
+  if(!ids.length)return {ok:false,code:'NO_UID'};
+  const codes=[];
+  for(const ident of ids){
+    try{
+      const t=await pushTokenFor(ident.kind);
+      const j=sub.toJSON();
+      const id=String(j.endpoint||'').replace(/[^a-zA-Z0-9]/g,'').slice(-40);
+      const du=(typeof C!=='undefined'&&C.uid)||ident.uid;
+      const body={fields:{s:{stringValue:JSON.stringify(j)},u:{stringValue:du},ua:{stringValue:(navigator.userAgent||'').slice(0,200)},at:{timestampValue:new Date().toISOString()}}};
+      const r=await fetch(fsDoc()+'users/'+encodeURIComponent(ident.uid)+'/push/'+id,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
+      if(r.ok)return {ok:true,code:'',uid:ident.uid,kind:ident.kind};
+      let code='HTTP_'+r.status;try{const e=await r.json();const s=e&&e.error&&e.error.status;if(s)code=r.status+' '+s}catch(_){}
+      codes.push(ident.kind+':'+code);
+    }catch(e){codes.push(ident.kind+':'+((e&&e.message)||'ERR'))}
+  }
+  return {ok:false,code:codes.join(' | ')};
+}
 function pushOn(){return !!(M.push&&M.push.on)}
 async function pushEnable(){
   try{
