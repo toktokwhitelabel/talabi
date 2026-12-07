@@ -209,27 +209,33 @@ async function main() {
     const subs = await fsList(`/users/${encodeURIComponent(uid)}/push`);
     if (!subs.length && process.env.DEBUG_SESSIONS !== '1') continue;
 
-    /* صاحب البيانات: الحقل u لو موجود، وإلا نفس uid */
-    let dataUid = uid;
+    /* صاحب البيانات: كل قيم u في الاشتراكات، وبعدها uid نفسه — بناخد أول مستند فيه بيانات فعلاً */
+    const cands = [];
     for (const s of subs) {
       const u = str(s.fields, 'u');
-      if (u) {
-        dataUid = u;
-        break;
-      }
+      if (u && !cands.includes(u)) cands.push(u);
     }
-    const dataDoc = byUid.get(dataUid);
+    if (!cands.includes(uid)) cands.push(uid);
+    let dataUid = cands[0];
     let data = null;
-    if (dataDoc) {
+    for (const c of cands) {
+      const d = byUid.get(c);
+      if (!d) continue;
+      let v = null;
       try {
-        data = JSON.parse(str(dataDoc.fields, 'data') || 'null');
+        v = JSON.parse(str(d.fields, 'data') || 'null');
       } catch (e) {
-        data = null;
+        v = null;
+      }
+      if (v) {
+        dataUid = c;
+        data = v;
+        break;
       }
     }
     if (!data && !TEST) {
       noData++;
-      log(`- ${uid.slice(0, 6)}…: ${subs.length} اشتراك بس مفيش بيانات مدرس (${dataUid.slice(0, 6)}…)`);
+      log(`- ${uid.slice(0, 6)}…: ${subs.length} اشتراك بس مفيش بيانات مدرس (${cands.map((c) => c.slice(0, 6) + '…').join(', ')})`);
       continue;
     }
 
