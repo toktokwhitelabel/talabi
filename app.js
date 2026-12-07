@@ -92,9 +92,9 @@ const shift=(m,k)=>{const[y,o]=m.split('-').map(Number);return ym(new Date(y,o-1
 const mlabel=m=>ML[+m.slice(5)-1]+' '+m.slice(0,4);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-let S={groups:[],students:[],pay:{},pays:[],charges:[],exams:{},att:{},off:[],moves:[],log:[],hw:[],del:{students:{},groups:{}},upd:{},month:ym(new Date()),tab:'home',closed:{}};
+let S={groups:[],students:[],pay:{},pays:[],charges:[],exams:{},att:{},off:[],moves:[],log:[],hw:[],del:{students:{},groups:{}},upd:{},sum:{},month:ym(new Date()),tab:'home',closed:{}};
 function migratePay(d){const pays=Array.isArray(d.pays)?d.pays.slice():[];if(!Array.isArray(d.pays)){Object.entries(d.pay||{}).forEach(([sid,mm])=>Object.entries(mm||{}).forEach(([m,v])=>{const a=Number(v)||0;if(a>0)pays.push({id:uid(),sid,m,a,d:m+'-01',t:'دفعة مسجلة قبل التحديث'})}))}return pays}
-function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);S.groups=d.groups||[];S.students=d.students||[];S.pay=d.pay||{};S.exams=d.exams||{};S.att=d.att||{};S.off=d.off||[];S.log=d.log||[];S.hw=d.hw||[];S.pays=migratePay(d);S.charges=Array.isArray(d.charges)?d.charges:[];S.moves=Array.isArray(d.moves)?d.moves:[];S.del=(d&&d.del)||{students:{},groups:{}};S.upd=(d&&d.upd)||{}}}catch(e){}}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);S.groups=d.groups||[];S.students=d.students||[];S.pay=d.pay||{};S.exams=d.exams||{};S.att=d.att||{};S.off=d.off||[];S.log=d.log||[];S.hw=d.hw||[];S.pays=migratePay(d);S.charges=Array.isArray(d.charges)?d.charges:[];S.moves=Array.isArray(d.moves)?d.moves:[];S.del=(d&&d.del)||{students:{},groups:{}};S.upd=(d&&d.upd)||{};S.sum=(d&&d.sum)||{}}}catch(e){}}
 /* v11.2: بيقارن الحالة اللي اتخزنت آخر مرة بالحالية، ويحط وقت تعديل لكل سجل وعلامة حذف لكل اللي اتشال.
    كده أي حذف أو تعديل (دفعة، مصروف، واجب، غياب، مبلغ شهري) بيفضل محفوظ ومش بيرجع بعد المزامنة. */
 let _prevCore=null;
@@ -140,7 +140,28 @@ function autoStamp(){
   });
   _prevCore=JSON.parse(JSON.stringify(cur));
 }
-function save(){try{autoStamp()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify({del:S.del||{},upd:S.upd||{},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw}))}catch(e){}cloudTouch()}
+/* v11.4: تصغير مستند السحابة — بصمات الحضور اليومية بتتحفظ لآخر ٣٠ يوم بس.
+   قبل كده كل يوم بيضيف مفتاح لكل طالب (١٢٠ طالب × ٣٠٠ يوم)، فالمستند بيوصل ١.٤ ميجا وفايرستور بيرفضه. */
+const STAMP_KEEP_DAYS=30;
+function stampCut(){return new Date(Date.now()-STAMP_KEEP_DAYS*864e5).toISOString().slice(0,10)}
+function compactStamps(){
+  const cut=stampCut();
+  if(!S.upd)S.upd={};
+  if(!S.del)S.del={};
+  if(!S.del.att)S.del.att={};
+  let n=0;
+  Object.keys(S.upd).forEach(function(k){
+    if(k.slice(0,4)==='att:'&&k.slice(4,14)<cut){delete S.upd[k];n++}
+  });
+  Object.keys(S.del.att).forEach(function(k){if(k.slice(0,10)<cut)delete S.del.att[k]});
+  if(n>0){
+    if(!S.sum)S.sum={};
+    S.sum.through=cut;
+    S.sum.pruned=(Number(S.sum.pruned)||0)+n;
+  }
+  return n;
+}
+function save(){try{autoStamp();compactStamps()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify({del:S.del||{},upd:S.upd||{},sum:S.sum||{},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw}))}catch(e){}cloudTouch()}
 
 const G=id=>S.groups.find(g=>g.id===id);
 const fee=s=>Number(s.fee||(G(s.gid)||{}).fee||0);
@@ -571,13 +592,13 @@ function viewS(){
   <section class="card" style="padding:4px 14px 14px">${bkHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${cloudSec()}</section>
   <section class="card" style="padding:14px">${subCard()}</section>
-  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" data-act="wipe" data-args="${AJ(['@@el'])}">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار '+(typeof ard==='function'?ard(window.TALABI_VERSION||''):(window.TALABI_VERSION||''))+'</div>`;
+  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" data-act="wipe" data-args="${AJ(['@@el'])}">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ${ard(window.TALABI_VERSION||'')}</div>`;
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.dp=e;if(S.tab==='s')render()});
 function installApp(){if(window.dp){window.dp.prompt();window.dp=null}}
 function wipe(b){
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='اضغط تاني لمسح كل البيانات وإلغاء القفل';return}
-  S.groups=[];S.students=[];S.pay={};S.pays=[];S.charges=[];S.moves=[];S.exams={};S.att={};S.off=[];S.log=[];S.hw=[];try{localStorage.removeItem(KEY)}catch(e){}
+  S.groups=[];S.students=[];S.pay={};S.pays=[];S.charges=[];S.moves=[];S.exams={};S.att={};S.off=[];S.log=[];S.hw=[];S.sum={};try{localStorage.removeItem(KEY)}catch(e){}try{localStorage.removeItem('talabi-auth-v1')}catch(e){}if(typeof AUTH!=='undefined'&&AUTH){AUTH.acc=null;AUTH.unlocked=false;AUTH.idToken='';AUTH.refresh='';AUTH.exp=0;}
   save();M.pin=null;M.rec=null;M.fails=0;M.until=0;saveM();try{localStorage.removeItem(CK)}catch(e){}C={email:'',uid:'',idToken:'',refresh:'',exp:0,last:0,pending:false,snooze:0};clearInterval(lockTick);lockBuf='';lockView='pin';
   toast('تم مسح البيانات وإلغاء القفل');setTab('home')}
 const topBar=t=>`<header class="hdr sm"><button data-act="setTab" data-args="${AJ(['home'])}">رجوع</button><b>${TT[t]}</b></header>`;
@@ -736,7 +757,7 @@ function lockHTML(){return M.pin?`<b>قفل التطبيق: مفعّل</b><p cla
 
 /* backup */
 const DAY=864e5;
-function snapshot(){return{app:'talabi',version:4,exportedAt:new Date().toISOString(),del:S.del||{},upd:S.upd||{},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw,settings:{lastBackup:M.lastBackup||0}}}
+function snapshot(){return{app:'talabi',version:4,exportedAt:new Date().toISOString(),del:S.del||{},upd:S.upd||{},sum:S.sum||{},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw,settings:{lastBackup:M.lastBackup||0}}}
 function bkAge(){return M.lastBackup?Math.floor((Date.now()-M.lastBackup)/DAY):null}
 const dayWord=d=>d===1?'يوم':d===2?'يومين':d<=10?d+' أيام':d+' يوم';
 function bkStale(){if(!S.groups.length&&!S.students.length)return'';const a=bkAge();if(a!==null&&a<=7)return'';return a===null?'لسه ماخدتش نسخة احتياطية من بياناتك.':'آخر نسخة احتياطية من '+dayWord(a)+'.'}
@@ -1280,7 +1301,9 @@ function mergeSnap(local,cloud){
   const logm={};[].concat(K.log||[],L.log||[]).forEach(x=>{if(x)logm[(x.k||'')+'|'+(x.key||'')+'|'+(x.w||'')]=x});
   const ex2={};Object.entries(ex).forEach(function(en){if(!gone(en[0]))ex2[en[0]]=en[1]});
   const hwOut=arrOut.hw.map(function(h){if(h&&h.sub){Object.keys(h.sub).forEach(function(sid){if(gone(sid))delete h.sub[sid]})}return h}).filter(function(h){return !(h&&dl.groups[h.gid])});
-  return {app:'talabi',version:4,exportedAt:new Date().toISOString(),del:dl,upd:U,
+  const sumA=L.sum||{},sumB=K.sum||{};
+  const sumOut={through:String(sumA.through||'')>String(sumB.through||'')?(sumA.through||''):(sumB.through||sumA.through||''),pruned:Math.max(Number(sumA.pruned)||0,Number(sumB.pruned)||0)};
+  return {app:'talabi',version:4,exportedAt:new Date().toISOString(),del:dl,upd:U,sum:sumOut,
     groups:arrOut.groups.filter(function(g){return !dl.groups[g.id]}),
     students:arrOut.students.filter(function(s){return !dl.students[s.id]&&!dl.groups[s.gid]}),
     pays:arrOut.pays.filter(function(x){return !gone(x.sid)}),
@@ -1310,7 +1333,7 @@ async function cloudSync(quiet){
     if(S.tab==='s')render();
   }catch(e){C.pending=true;saveC();if(!quiet)toast(fbErr(e.message))}finally{cBusy=false}}
 window.addEventListener('online',()=>{if(fbOn()&&C.idToken)cloudSync(true)});
-function applySnap(d){S.del=(d&&d.del)||{};S.upd=(d&&d.upd)||{};_prevCore=null;S.groups=d.groups||[];S.students=d.students||[];S.pay=d.pay||{};S.pays=migratePay(d);S.charges=Array.isArray(d.charges)?d.charges:[];S.moves=Array.isArray(d.moves)?d.moves:[];S.exams=d.exams||{};S.att=d.att||{};S.off=d.off||[];S.log=d.log||[];S.hw=d.hw||[];save();render()}
+function applySnap(d){S.del=(d&&d.del)||{};S.upd=(d&&d.upd)||{};S.sum=(d&&d.sum)||{};_prevCore=null;S.groups=d.groups||[];S.students=d.students||[];S.pay=d.pay||{};S.pays=migratePay(d);S.charges=Array.isArray(d.charges)?d.charges:[];S.moves=Array.isArray(d.moves)?d.moves:[];S.exams=d.exams||{};S.att=d.att||{};S.off=d.off||[];S.log=d.log||[];S.hw=d.hw||[];save();render()}
 function fbMsg(t){const m=document.getElementById('fbm');if(m)m.textContent=t}
 async function cloudSignUp(b){const e=(document.getElementById('fbE').value||'').trim(),p=document.getElementById('fbP').value||'';
   if(!e||!p)return fbMsg('اكتب الإيميل وكلمة السر.');b.disabled=true;fbMsg('بنجهز الحساب...');
@@ -1533,11 +1556,11 @@ function licBoot(){
   });
 }
 const PLAN_NAME=p=>p==='P'?'برو':'أساسي';
-const ard=x=>String(x).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+function ard(x){return String(x==null?'':x).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]})}
 function licMsg(t){const m=document.getElementById('licm');if(m)m.textContent=t}
 async function licClaim(raw){
   const code=String(raw||'').toUpperCase().replace(/[\s-]/g,'');
-  if(!/^[A-Z0-9]{8,20}$/.test(code))throw new Error('BAD_CODE');
+  if(!/^[A-Z0-9]{7,20}$/.test(code))throw new Error('BAD_CODE');
   await devSignIn();
   const id=deviceKey(),now=new Date().toISOString();
   const r=await fetch(fsDoc()+'lic_codes/'+code+'?key='+FB.apiKey+'&updateMask.fieldPaths=used&updateMask.fieldPaths=deviceId&updateMask.fieldPaths=claimedAt',{method:'PATCH',headers:Object.assign({'Content-Type':'application/json'},fsAuth()),body:JSON.stringify({fields:{used:{booleanValue:true},deviceId:{stringValue:id},claimedAt:{timestampValue:now}}})});

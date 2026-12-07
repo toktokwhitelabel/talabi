@@ -66,6 +66,15 @@ function aLoad() {
     if (j && j.acc && j.acc.phone) { AUTH.acc = j.acc; AUTH.fails = j.fails || 0; AUTH.until = j.until || 0; AUTH.refresh = j.refresh || ''; AUTH.exp = j.exp || 0; }
   } catch (e) { }
 }
+/* v11.4: اللي عنده بيانات محلية على المتصفح بيشوف شاشة الحساب بدل ما يتجبر يعمل حساب جديد */
+function aHasLocal() {
+  try {
+    var r = localStorage.getItem('center-ledger-v1');
+    if (!r) return false;
+    var d = JSON.parse(r) || {};
+    return !!((d.students && d.students.length) || (d.groups && d.groups.length));
+  } catch (e) { return false; }
+}
 function aSave() {
   try { localStorage.setItem(AUTH.KEY, JSON.stringify({ acc: AUTH.acc, fails: AUTH.fails, until: AUTH.until, refresh: AUTH.refresh || '', exp: AUTH.exp || 0 })); } catch (e) { }
 }
@@ -122,6 +131,7 @@ function aRenderLogin() {
   if (v === 'login') {
     h = aHead('ادخل بحسابك') +
       '<div style="max-width:310px;opacity:.85;font-size:13px;line-height:1.6;margin-bottom:6px">نفس الرقم وكلمة السر بيشتغلوا على أي موبايل.</div>' +
+      (aHasLocal() ? '<div style="max-width:310px;opacity:.9;font-size:12.5px;line-height:1.6;margin-bottom:6px;color:#F2B01E">عندك بيانات محفوظة على المتصفح ده؟ ادخل بحسابك وهنرجّعها زي ما هي.</div>' : '') +
       '<input id="ap" inputmode="numeric" autocomplete="username" maxlength="11" placeholder="01xxxxxxxxx" ' + AUTH_INP + '>' +
       '<input id="aw" type="password" autocomplete="current-password" placeholder="كلمة السر" ' + AUTH_INP + '>' +
       '<div id="am" class="lm"></div>' +
@@ -621,7 +631,7 @@ function aBoot() {
     if (aAway() > AUTH_INACT_MS) { AUTH.unlocked = false; aShowLogin('login'); }
     else { AUTH.unlocked = true; }
   }
-  else if (!document.body.classList.contains('locked')) aShowLogin('signup');
+  else if (!document.body.classList.contains('locked')) aShowLogin(aHasLocal() ? 'login' : 'signup');
   aTouch();
   /* قفل تلقائي بعد غياب ٦٠ ثانية (زي قفل التطبيق الأصلي) */
   var hid = 0;
