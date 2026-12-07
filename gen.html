@@ -107,6 +107,13 @@ a.lk b{display:block;font-size:14.5px}a.lk small{display:block;color:var(--mut);
 <input id="vph" type="tel" inputmode="numeric" dir="ltr" style="text-align:right;letter-spacing:1px;margin-top:8px" placeholder="01xxxxxxxxx">
 <button class="pri" style="margin-top:10px" data-act="vfind">دوّر على الرقم</button></div>
 <div id="vres"></div>
+<div class="sec2">نقل بيانات حساب</div>
+<div class="vbox"><div class="mut" style="font-size:12.5px">لو مدرس نسي كلمة سره وعمل حساب جديد، انقل بياناته من الحساب القديم للجديد (الـuid من صفحة users في الكونسول).</div>
+<input id="mvOld" dir="ltr" placeholder="uid القديم" style="margin-top:8px">
+<input id="mvNew" dir="ltr" placeholder="uid الجديد" style="margin-top:8px">
+<button class="pri" style="margin-top:10px" data-act="mvgo">انقل البيانات</button></div>
+<div id="mvres"></div>
+<div class="vbox" style="margin-top:10px"><div class="mut" style="font-size:12.5px"><b>ملاحظة عن صلاحيات المساعدين:</b> الصلاحيات التفصيلية (حضور/فلوس/درجات/طلاب/امتحانات/بوابة) إخفاء في واجهة التطبيق بس. القواعد بتفرّق بين «تعديل» و«مش تعديل» فقط، وأي مساعد نشِط يقدر يقرا بيانات المدرس كلها. التقسيم الحقيقي في نسخة قادمة.</div></div>
 <div class="sec2">الأقرب انتهاءً</div><div id="soon"></div>
 <button class="sec" onclick="loadAll()">تحديث من السيرفر</button>
 </div>
@@ -317,8 +324,7 @@ async function vfind(){
     box.innerHTML='<div class="vbox vres"><div class="nm"><span>'+esc(nm)+'</span><span class="badge '+(vf?'ok':'no')+'">'+(vf?'متأكد':'مش متأكد')+'</span></div><div class="sb">'+esc(sb||'من غير مادة')+'</div><div class="ph">'+esc(ph)+'</div><div class="sb">سجّل: '+(cr?new Date(cr).toLocaleDateString('ar-EG'):'—')+' · آخر ظهور: '+(ls?ago(ls):'—')+'</div><div class="r"><button class="pri" style="margin-top:0" data-act="vok" data-uid="'+uid+'"'+(vf?' disabled':'')+'>'+(vf?'الرقم متأكد':'تأكيد الرقم')+'</button><button class="sec" style="margin-top:0" data-act="vrst" data-uid="'+uid+'" data-nm="'+esc(nm)+'">تصفير الباسورد</button></div></div>';
   }catch(e){box.innerHTML='';msg('تعذّر البحث','err')}
 }
-async function vok(uid){
-  try{
+async function vok(uid){  try{
     const tok=await tokenNow();
     const r=await fetch(B+'users/'+uid+'?key='+K+'&updateMask.fieldPaths=verified',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:{verified:{booleanValue:true}}})});
     if(!r.ok){const j=await r.json().catch(()=>({}));msg('التأكيد فشل: '+((j.error&&j.error.message)||r.status),'err');return}
@@ -331,10 +337,31 @@ async function vrst(uid,nm){
     const tok=await tokenNow();
     const r=await fetch(B+'users/'+uid+'?key='+K+'&updateMask.fieldPaths=reset',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:{reset:{stringValue:code}}})});
     if(!r.ok){const j=await r.json().catch(()=>({}));msg('التصفير فشل: '+((j.error&&j.error.message)||r.status),'err');return}
-    document.getElementById('vres').insertAdjacentHTML('beforeend','<div class="vbox"><div class="mut" style="font-size:12.5px">كود تصفير لـ'+esc(nm)+' · صالح مرة واحدة · بيشتغل أول مزامنة وهو على النت.</div><div class="rcd">'+code+'</div><div class="r"><button class="sec" data-act="vcopy" data-code="'+code+'">انسخ الكود</button></div></div>');
+    document.getElementById('vres').insertAdjacentHTML('beforeend','<div class="vbox"><div class="mut" style="font-size:12.5px">كود تصفير لـ'+esc(nm)+' · صالح مرة واحدة. لو المدرس لسه مش قادر يدخل، استخدم «نقل بيانات حساب» فوق وانقل بياناته لحساب جديد.</div><div class="rcd">'+code+'</div><div class="r"><button class="sec" data-act="vcopy" data-code="'+code+'">انسخ الكود</button></div></div>');
   }catch(e){msg('التصفير فشل','err')}
 }
 function vcopy(code){copy(code);msg('اتنسخ','ok')}
+/* نقل بيانات حساب من uid قديم لـ uid جديد (لو المدرس نسي كلمة سره وعمل حساب جديد) */
+async function mvgo(){
+  const o=document.getElementById('mvOld'),n=document.getElementById('mvNew'),box=document.getElementById('mvres');
+  if(!box)return;
+  const oldU=((o&&o.value)||'').trim(),newU=((n&&n.value)||'').trim();
+  if(oldU.length<10||newU.length<10){msg('اكتب الـuid القديم والجديد','err');return}
+  if(oldU===newU){msg('نفس الحساب','err');return}
+  box.innerHTML='<div class="mut" style="margin-top:10px">بننقل…</div>';
+  try{
+    const tok=await tokenNow();
+    const r=await fetch(B+'users/'+encodeURIComponent(oldU)+'?key='+K,{headers:{Authorization:'Bearer '+tok}});
+    if(!r.ok){box.innerHTML='';msg('مش لاقي الحساب القديم','err');return}
+    const j=await r.json();const f=j.fields||{};
+    if(!f.data){box.innerHTML='';msg('الحساب القديم مفيهوش نسخة بيانات','err');return}
+    const cur=await fetch(B+'users/'+encodeURIComponent(newU)+'?key='+K,{headers:{Authorization:'Bearer '+tok}});
+    if(cur.ok){const cj=await cur.json().catch(()=>({}));if(cj.fields&&cj.fields.data){box.innerHTML='';msg('الحساب الجديد عنده بيانات بالفعل — امسحها الأول أو استخدم uid تاني','err');return}}
+    const w=await fetch(B+'users/'+encodeURIComponent(newU)+'?key='+K+'&updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=email',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:{data:f.data,updatedAt:{timestampValue:new Date().toISOString()},email:f.email||{stringValue:''}}})});
+    if(!w.ok){const ej=await w.json().catch(()=>({}));box.innerHTML='';msg('فشل النقل: '+((ej.error&&ej.error.message)||w.status),'err');return}
+    box.innerHTML='<div class="ev"><span class="d ok"></span><div class="t">اتنقلت البيانات<div class="m">المدرس يفتح التطبيق ويفتح الإعدادات → استرجاع من السحابة</div></div></div>';
+  }catch(e){box.innerHTML='';msg('تعذّر النقل','err')}
+}
 function delCode(c){PENDING=c;render()}
 async function dyes(c){
   PENDING='';render();
