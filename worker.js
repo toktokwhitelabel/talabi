@@ -201,25 +201,15 @@ async function askGeminiModel(env, model, title, text) {
     generationConfig: {
       temperature: 0.4,
       maxOutputTokens: 6144,
-      responseMimeType: 'application/json',
-      /* تعطيل التفكير الافتراضي بيقص زمن الرد كتير. لو الموديل رفض الخاصية بنرجّع الطلب من غيرها */
-      thinkingConfig: { thinkingBudget: 0 }
+      responseMimeType: 'application/json'
     }
   };
-  const send = function () {
-    return fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
-      body: JSON.stringify(payload)
-    });
-  };
-  let r = await send();
-  let bodyText = await r.text();
-  if (r.status === 400 && payload.generationConfig.thinkingConfig && /thinking/i.test(bodyText)) {
-    delete payload.generationConfig.thinkingConfig;
-    r = await send();
-    bodyText = await r.text();
-  }
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+    body: JSON.stringify(payload)
+  });
+  const bodyText = await r.text();
   if (!r.ok) throw new Error('gemini_' + r.status + ': ' + bodyText.slice(0, 180));
   const j = JSON.parse(bodyText);
   const cand = (j.candidates || [])[0];
