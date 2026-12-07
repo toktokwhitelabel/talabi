@@ -1,16 +1,23 @@
-name: Talabi — تذكير الحصص (Web Push)
+name: Talabi — إشعارات Web Push
 
 on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
     inputs:
+      test:
+        description: 'إشعار تجريبي لكل الأجهزة (1 = نعم)'
+        default: '0'
       dry:
         description: 'تجربة بدون إرسال (1 = نعم)'
         default: '0'
 
 permissions:
   contents: read
+
+concurrency:
+  group: talabi-push
+  cancel-in-progress: false
 
 jobs:
   send:
@@ -30,4 +37,5 @@ jobs:
           VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          TEST_PUSH: ${{ github.event.inputs.test || '0' }}
           DRY_RUN: ${{ github.event.inputs.dry || '0' }}
