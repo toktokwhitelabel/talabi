@@ -92,10 +92,55 @@ const shift=(m,k)=>{const[y,o]=m.split('-').map(Number);return ym(new Date(y,o-1
 const mlabel=m=>ML[+m.slice(5)-1]+' '+m.slice(0,4);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-let S={groups:[],students:[],pay:{},pays:[],charges:[],exams:{},att:{},off:[],moves:[],log:[],hw:[],del:{students:{},groups:{}},month:ym(new Date()),tab:'home',closed:{}};
+let S={groups:[],students:[],pay:{},pays:[],charges:[],exams:{},att:{},off:[],moves:[],log:[],hw:[],del:{students:{},groups:{}},upd:{},month:ym(new Date()),tab:'home',closed:{}};
 function migratePay(d){const pays=Array.isArray(d.pays)?d.pays.slice():[];if(!Array.isArray(d.pays)){Object.entries(d.pay||{}).forEach(([sid,mm])=>Object.entries(mm||{}).forEach(([m,v])=>{const a=Number(v)||0;if(a>0)pays.push({id:uid(),sid,m,a,d:m+'-01',t:'دفعة مسجلة قبل التحديث'})}))}return pays}
-function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);S.groups=d.groups||[];S.students=d.students||[];S.pay=d.pay||{};S.exams=d.exams||{};S.att=d.att||{};S.off=d.off||[];S.log=d.log||[];S.hw=d.hw||[];S.pays=migratePay(d);S.charges=Array.isArray(d.charges)?d.charges:[];S.moves=Array.isArray(d.moves)?d.moves:[];S.del=(d&&d.del)||{students:{},groups:{}}}}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({del:S.del||{students:{},groups:{}},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw}))}catch(e){}cloudTouch()}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);S.groups=d.groups||[];S.students=d.students||[];S.pay=d.pay||{};S.exams=d.exams||{};S.att=d.att||{};S.off=d.off||[];S.log=d.log||[];S.hw=d.hw||[];S.pays=migratePay(d);S.charges=Array.isArray(d.charges)?d.charges:[];S.moves=Array.isArray(d.moves)?d.moves:[];S.del=(d&&d.del)||{students:{},groups:{}};S.upd=(d&&d.upd)||{}}}catch(e){}}
+/* v11.2: بيقارن الحالة اللي اتخزنت آخر مرة بالحالية، ويحط وقت تعديل لكل سجل وعلامة حذف لكل اللي اتشال.
+   كده أي حذف أو تعديل (دفعة، مصروف، واجب، غياب، مبلغ شهري) بيفضل محفوظ ومش بيرجع بعد المزامنة. */
+let _prevCore=null;
+function coreSnap(){return {students:S.students||[],groups:S.groups||[],pays:S.pays||[],charges:S.charges||[],hw:S.hw||[],att:S.att||{},pay:S.pay||{}}}
+function autoStamp(){
+  const cur=coreSnap();
+  if(!S.upd)S.upd={};
+  if(!S.del)S.del={};
+  if(!_prevCore){_prevCore=JSON.parse(JSON.stringify(cur));return}
+  const now=new Date().toISOString();
+  const arr=['students','groups','pays','charges','hw'];
+  arr.forEach(function(k){
+    S.del[k]=S.del[k]||{};
+    const p={},c={};
+    (_prevCore[k]||[]).forEach(function(x){if(x&&x.id)p[x.id]=JSON.stringify(x)});
+    (cur[k]||[]).forEach(function(x){if(x&&x.id)c[x.id]=JSON.stringify(x)});
+    Object.keys(c).forEach(function(id){if(p[id]!==c[id])S.upd[k+':'+id]=now});
+    Object.keys(p).forEach(function(id){if(!(id in c)){S.del[k][id]=now;delete S.upd[k+':'+id]}});
+  });
+  S.del.att=S.del.att||{};
+  const adates=new Set([...Object.keys(_prevCore.att||{}),...Object.keys(cur.att||{})]);
+  adates.forEach(function(dt){
+    const pm=(_prevCore.att||{})[dt]||{},cm=(cur.att||{})[dt]||{};
+    new Set([...Object.keys(pm),...Object.keys(cm)]).forEach(function(sid){
+      const pv=pm[sid],cv=cm[sid];
+      if(pv===cv)return;
+      const id=dt+'|'+sid;
+      if(cv===undefined||cv===''){S.del.att[id]=now;delete S.upd['att:'+id]}
+      else S.upd['att:'+id]=now;
+    });
+  });
+  S.del.pay=S.del.pay||{};
+  const psids=new Set([...Object.keys(_prevCore.pay||{}),...Object.keys(cur.pay||{})]);
+  psids.forEach(function(sid){
+    const pm=(_prevCore.pay||{})[sid]||{},cm=(cur.pay||{})[sid]||{};
+    new Set([...Object.keys(pm),...Object.keys(cm)]).forEach(function(mo){
+      const pv=Number(pm[mo]||0),cv=Number(cm[mo]||0);
+      if(pv===cv)return;
+      const id=sid+'|'+mo;
+      S.upd['pay:'+id]=now;
+      if(cv===0)S.del.pay[id]=now;
+    });
+  });
+  _prevCore=JSON.parse(JSON.stringify(cur));
+}
+function save(){try{autoStamp()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify({del:S.del||{},upd:S.upd||{},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw}))}catch(e){}cloudTouch()}
 
 const G=id=>S.groups.find(g=>g.id===id);
 const fee=s=>Number(s.fee||(G(s.gid)||{}).fee||0);
@@ -521,11 +566,12 @@ function viewS(){
   const ins=window.dp?`<button class="pri" data-act="installApp" data-args="${AJ([])}">تثبيت التطبيق على الموبايل</button>`:'';
   return _th+`<section class="card" style="padding:14px"><b>تثبيت التطبيق على الموبايل</b><p class="mut" style="margin:6px 0 0">أندرويد: نزّل ملف التثبيت (APK) من talabi.waadtech.com، أو من Chrome اضغط القائمة ⋮ ثم «تثبيت التطبيق».<br>آيفون (Safari): اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».</p>${ins}</section>
   <section class="card" style="padding:14px">${remindHTML()}</section>
+  ${pushHTML()}
   <section class="card" style="padding:14px">${lockHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${bkHTML()}</section>
   <section class="card" style="padding:4px 14px 14px">${cloudSec()}</section>
   <section class="card" style="padding:14px">${subCard()}</section>
-  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" data-act="wipe" data-args="${AJ(['@@el'])}">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار ٧.١٦</div>`;
+  <section class="card" style="padding:14px"><p class="mut" style="margin:0 0 10px">ده بيمسح كل البيانات، وبيلغي القفل كمان (الرقم السري وكود الاسترجاع).</p><button class="dng" style="margin:0" data-act="wipe" data-args="${AJ(['@@el'])}">مسح كل البيانات</button></section><div class="mut" style="text-align:center">طلابي، الإصدار '+(typeof ard==='function'?ard(window.TALABI_VERSION||''):(window.TALABI_VERSION||''))+'</div>`;
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.dp=e;if(S.tab==='s')render()});
 function installApp(){if(window.dp){window.dp.prompt();window.dp=null}}
@@ -544,7 +590,7 @@ function render(){
 }
 /* ===== v3: meta, PIN lock, backup, WhatsApp ===== */
 const MK='talabi-meta-v1';
-let M={pin:null,rec:null,fails:0,until:0,lastBackup:0,remind:true,sent:[]};
+let M={pin:null,rec:null,fails:0,until:0,lastBackup:0,remind:true,sent:[],push:null};
 function loadM(){try{const r=localStorage.getItem(MK);if(r)M=Object.assign(M,JSON.parse(r))}catch(e){}}
 function saveM(){try{localStorage.setItem(MK,JSON.stringify(M))}catch(e){}}
 const sha256=m=>{const rr=(v,a)=>(v>>>a)|(v<<(32-a));const K=[],H=[];let c=0;for(let q=2;c<64;q++){let pr=1;for(let d=2;d*d<=q;d++)if(q%d===0){pr=0;break}if(pr){if(c<8)H[c]=(Math.sqrt(q)%1*4294967296)|0;K[c++]=(Math.cbrt(q)%1*4294967296)|0}}
@@ -690,7 +736,7 @@ function lockHTML(){return M.pin?`<b>قفل التطبيق: مفعّل</b><p cla
 
 /* backup */
 const DAY=864e5;
-function snapshot(){return{app:'talabi',version:4,exportedAt:new Date().toISOString(),del:S.del||{students:{},groups:{}},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw,settings:{lastBackup:M.lastBackup||0}}}
+function snapshot(){return{app:'talabi',version:4,exportedAt:new Date().toISOString(),del:S.del||{},upd:S.upd||{},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw,settings:{lastBackup:M.lastBackup||0}}}
 function bkAge(){return M.lastBackup?Math.floor((Date.now()-M.lastBackup)/DAY):null}
 const dayWord=d=>d===1?'يوم':d===2?'يومين':d<=10?d+' أيام':d+' يوم';
 function bkStale(){if(!S.groups.length&&!S.students.length)return'';const a=bkAge();if(a!==null&&a<=7)return'';return a===null?'لسه ماخدتش نسخة احتياطية من بياناتك.':'آخر نسخة احتياطية من '+dayWord(a)+'.'}
@@ -856,6 +902,30 @@ async function repModal(id){
 function repSave(){if(!repBlob)return;const u=URL.createObjectURL(repBlob),a=document.createElement('a');a.href=u;a.download=repName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('تم تنزيل الصورة')}
 async function repShare(){if(!repBlob)return;try{await navigator.share({files:[new File([repBlob],repName,{type:'image/png'})],title:'تقرير الطالب'})}catch(e){if(e&&e.name!=='AbortError')repSave()}}
 
+/* ===== v11.3: إشعارات حقيقية (Web Push) — بتوصل والتطبيق مقفول ===== */
+const VAPID_PUBLIC='BPlwcECyx429aMNQCLxZCdpc7kW9EPW3t6XoIGIRbAIZgrYAQhEdB0DuNqM6w3vTL_FY3Q6wsCM57XhH_e3wYxQ';
+function b64ToU8(s){var p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function pushSave(sub){try{const t=await fbToken(),j=sub.toJSON(),id=String(j.endpoint||'').replace(/[^a-zA-Z0-9]/g,'').slice(-40);const body={fields:{s:{stringValue:JSON.stringify(j)},ua:{stringValue:(navigator.userAgent||'').slice(0,200)},at:{timestampValue:new Date().toISOString()}}};const r=await fetch(fsDoc()+'/push/'+id,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});return r.ok}catch(e){return false}}
+function pushOn(){return !!(M.push&&M.push.on)}
+window.pushEnable=async function(){
+  try{
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast('المتصفح ده مش بيدعم الإشعارات. على الآيفون لازم تضيف التطبيق على الشاشة الرئيسية الأول.');return}
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast('الإشعارات مقفولة. فعّلها من إعدادات المتصفح');return}
+    const reg=await navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(typeof TALABI_VERSION!=='undefined'?TALABI_VERSION:''),{scope:'./',updateViaCache:'none'});
+    await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(VAPID_PUBLIC)});
+    const ok=await pushSave(sub);
+    M.push={on:true,at:Date.now()};saveM();
+    toast(ok?'تم تفعيل الإشعارات':'الإشعارات اتفعلت على الجهاز، والتخزين هيتم مع أول مزامنة');
+    render();
+  }catch(e){toast('مش قادر أفعّل الإشعارات: '+((e&&e.message)||''))}
+};
+function pushHTML(){
+  const on=pushOn();
+  return '<section class="card" style="padding:14px"><b>الإشعارات</b><p class="mut" style="margin:6px 0 10px">'+(on?'الإشعارات مفعّلة على الجهاز ده — تذكير الحصص هيوصل حتى والتطبيق مقفول.':'فعّل الإشعارات عشان تذكير الحصص يوصلك حتى والتطبيق مقفول.')+'</p><button class="'+(on?'sec':'pri')+'" style="margin:0" data-act="pushEnable" data-args="[]">'+(on?'إعادة التفعيل':'فعّل الإشعارات')+'</button></section>';
+}
 /* class reminders */
 function daySessions(ds){
   const wd=new Date(ds+'T12:00:00').getDay(),out=[];
@@ -1097,6 +1167,7 @@ function fbErr(m){const t=String(m||'');
   if(/OPERATION_NOT_ALLOWED/.test(t))return 'تسجيل الدخول بالإيميل مش مفعّل في المشروع.';
   if(/NETWORK|Failed to fetch|Load failed|HTTP 5/.test(t))return 'مفيش نت. جرّب لما النت يرجع.';
   if(/PERMISSION_DENIED|HTTP 403/.test(t))return 'السيرفر رفض العملية (قواعد الصلاحيات).';
+  if(/DATA_TOO_LARGE|maximum allowed size|exceeds the maximum|too large|entity too large/i.test(t))return 'البيانات كبرت عن حد السحابة (مستند واحد ليه حد أقصى). خد نسخة احتياطية من الإعدادات، وامسح الطلاب القدامى أو الصور القديمة اللي مش محتاجها، وبعدين جرّب تاني.';
   return 'حصلت مشكلة، جرّب تاني.'}
 async function fbPost(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));return j}
 async function fbAuth(kind,email,pass){const j=await fbPost('https://identitytoolkit.googleapis.com/v1/accounts:'+kind+'?key='+FB.apiKey,{email:email,password:pass,returnSecureToken:true});
@@ -1109,6 +1180,7 @@ async function fbToken(){try{if(window.AUTH&&AUTH.acc&&AUTH.acc.uid&&typeof aFre
 async function fbCToken(){if(!C.idToken)throw new Error('NO_AUTH');if(Date.now()>C.exp)await fbRefresh();return C.idToken}
 const fbDoc=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/users/'+encodeURIComponent(fbUid());
 async function fbPush(payload){const t=await fbToken();const now=new Date().toISOString();
+  try{const raw=JSON.stringify(payload||snapshot());const bytes=(new TextEncoder().encode(raw)).length;if(bytes>900000)throw new Error('DATA_TOO_LARGE')}catch(e){if(String(e&&e.message)==='DATA_TOO_LARGE')throw e}
   try{localStorage.setItem('talabi-presync-v1',JSON.stringify(snapshot()))}catch(e){}
   const body={fields:{data:{stringValue:JSON.stringify(payload||snapshot())},updatedAt:{timestampValue:now},email:{stringValue:C.email||''}}};
   const r=await fetch(fbDoc()+'?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=email',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
@@ -1144,28 +1216,78 @@ function snapWeight(d){if(!d)return 0;const n=a=>Array.isArray(a)?a.length:0;
 function mergeById(a,b){const out=[],seen={};[].concat(a||[],b||[]).forEach(x=>{if(!x||!x.id||seen[x.id])return;seen[x.id]=1;out.push(x)});return out}
 function mergeSnap(local,cloud){
   const L=local||{},K=cloud||{};
-  /* v9.9: الحذف بيسيب علامة (del) محفوظة على الجهاز وفي السحابة — أي دمج أو سحب بيحترمها فمش بيرجّع المحذوف */
-  const dl={students:{},groups:{}};
-  [K.del||{},L.del||{}].forEach(function(src){['students','groups'].forEach(function(k){Object.entries((src&&src[k])||{}).forEach(function(en){const id=en[0],ts=en[1];if(!dl[k][id]||String(ts)>String(dl[k][id]))dl[k][id]=ts})})});
-  const gone=function(id){return !!(dl.students[id]||dl.groups[id])};
+  /* v11.2: دمج بالأحدث — علامة حذف لكل نوع + وقت تعديل لكل سجل.
+     الحذف (دفعة/مصروف/واجب/غياب/مبلغ شهري) بيسيب علامة، فمش بيرجع بعد المزامنة. */
+  const KINDS=['students','groups','pays','charges','hw'];
+  const dl={};KINDS.forEach(k=>dl[k]={});dl.att={};dl.pay={};
+  const take=(dst,src)=>{Object.entries(src||{}).forEach(([k,ts])=>{if(!dst[k]||String(ts)>String(dst[k]))dst[k]=ts})};
+  [K.del||{},L.del||{}].forEach(src=>{KINDS.forEach(k=>take(dl[k],src[k]));take(dl.att,src.att);take(dl.pay,src.pay)});
+  const UL=L.upd||{},UK=K.upd||{};
+  const U={};[UL,UK].forEach(src=>{Object.entries(src).forEach(([k,ts])=>{if(!U[k]||String(ts)>String(U[k]))U[k]=ts})});
+  const tsOf=(m,k,id)=>String((m||{})[k+':'+id]||'');
+  /* يختار النسخة الأحدث بين الاتنين لنفس السجل */
+  const pick=(k,id,aRec,bRec)=>{
+    const tl=tsOf(UL,k,id),tk=tsOf(UK,k,id);
+    if(aRec&&bRec)return tl>tk?aRec:(tk>tl?bRec:aRec);
+    return aRec||bRec;
+  };
+  const dead=(k,id)=>{
+    const t=dl[k][id];if(!t)return false;
+    const newest=String(tsOf(UL,k,id))>String(tsOf(UK,k,id))?tsOf(UL,k,id):tsOf(UK,k,id);
+    return !newest||String(t)>=String(newest);
+  };
+  const arrOut={};
+  KINDS.forEach(k=>{
+    const m={};
+    (K[k]||[]).forEach(x=>{if(x&&x.id)m[x.id]=x});
+    (L[k]||[]).forEach(x=>{if(x&&x.id)m[x.id]=pick(k,x.id,x,m[x.id])});
+    arrOut[k]=Object.values(m).filter(x=>!dead(k,x.id));
+  });
+  /* الحضور: لكل (يوم، طالب) القيمة الأحدث، والغياب المحذوف بيفضل محذوف */
+  const attOut={};
+  const adates=new Set([...Object.keys(L.att||{}),...Object.keys(K.att||{})]);
+  adates.forEach(dt=>{
+    const pm=(L.att||{})[dt]||{},km=(K.att||{})[dt]||{};
+    const o={};
+    new Set([...Object.keys(pm),...Object.keys(km)]).forEach(sid=>{
+      const id=dt+'|'+sid;
+      if(dead('att',id))return;
+      const v=pick('att',id,pm[sid],km[sid]);
+      if(v!==undefined&&v!=='')o[sid]=v;
+    });
+    if(Object.keys(o).length)attOut[dt]=o;
+  });
+  /* المدفوع الشهري: الأحدث بيفوز، وتخفيض المبلغ مش بيرجع للأعلى */
+  const payOut={};
+  const psids=new Set([...Object.keys(L.pay||{}),...Object.keys(K.pay||{})]);
+  psids.forEach(sid=>{
+    const pm=(L.pay||{})[sid]||{},km=(K.pay||{})[sid]||{};
+    const o={};
+    new Set([...Object.keys(pm),...Object.keys(km)]).forEach(mo=>{
+      const id=sid+'|'+mo;
+      if(dead('pay',id))return;
+      const v=pick('pay',id,pm[mo],km[mo]);
+      const n=Number(v||0);
+      if(n>0)o[mo]=n;
+    });
+    if(Object.keys(o).length)payOut[sid]=o;
+  });
+  const gone=(id)=>!!(dl.students[id]||dl.groups[id]);
   const ex={},exKeys=new Set([...Object.keys(L.exams||{}),...Object.keys(K.exams||{})]);
   exKeys.forEach(sid=>{const m={};(K.exams&&K.exams[sid]||[]).forEach(e=>{if(e&&e.d)m[e.d]=e});(L.exams&&L.exams[sid]||[]).forEach(e=>{if(e&&e.d)m[e.d]=e});
     const arr=Object.values(m).sort((x,y)=>x.d<y.d?-1:1);if(arr.length)ex[sid]=arr});
-  const att={},dates=new Set([...Object.keys(L.att||{}),...Object.keys(K.att||{})]);
-  dates.forEach(dt=>{const m=Object.assign({},(K.att&&K.att[dt])||{},(L.att&&L.att[dt])||{});if(Object.keys(m).length)att[dt]=m});
   const offm={};[].concat(K.off||[],L.off||[]).forEach(o=>{if(o&&o.d)offm[o.d+'|'+(o.g||'')]=o});
-  const hwm={};(K.hw||[]).forEach(h=>{if(h&&h.id)hwm[h.id]=Object.assign({},h,{sub:Object.assign({},h.sub||{})})});
-  (L.hw||[]).forEach(h=>{if(!h||!h.id)return;const b=hwm[h.id]||{};hwm[h.id]=Object.assign({},b,h,{sub:Object.assign({},b.sub||{},h.sub||{})})});
   const logm={};[].concat(K.log||[],L.log||[]).forEach(x=>{if(x)logm[(x.k||'')+'|'+(x.key||'')+'|'+(x.w||'')]=x});
-  const pay={};[K.pay||{},L.pay||{}].forEach(src=>Object.entries(src).forEach(([sid,mm])=>Object.entries(mm||{}).forEach(([mo,v])=>{pay[sid]=pay[sid]||{};pay[sid][mo]=Math.max(Number(pay[sid][mo]||0),Number(v)||0)})));
-  const att2={};Object.entries(att).forEach(function(en){const dt=en[0],m=en[1],o={};Object.entries(m||{}).forEach(function(e2){if(!gone(e2[0]))o[e2[0]]=e2[1]});if(Object.keys(o).length)att2[dt]=o});
   const ex2={};Object.entries(ex).forEach(function(en){if(!gone(en[0]))ex2[en[0]]=en[1]});
-  const pay2={};Object.entries(pay).forEach(function(en){if(!gone(en[0]))pay2[en[0]]=en[1]});
-  const hw2=Object.values(hwm).map(function(h){if(h&&h.sub){Object.keys(h.sub).forEach(function(sid){if(gone(sid))delete h.sub[sid]})}return h}).filter(function(h){return !(h&&dl.groups[h.gid])});
-  return {app:'talabi',version:4,exportedAt:new Date().toISOString(),del:dl,
-    groups:mergeById(L.groups,K.groups).filter(function(g){return !dl.groups[g.id]}),students:mergeById(L.students,K.students).filter(function(s){return !dl.students[s.id]&&!dl.groups[s.gid]}),pays:mergeById(L.pays,K.pays).filter(function(p){return !gone(p.sid)}),
-    charges:mergeById(L.charges,K.charges).filter(function(c){return !gone(c.sid)}),moves:mergeById(L.moves,K.moves),exams:ex2,att:att2,
-    off:Object.values(offm).filter(function(o){return !gone(o.sid)}),hw:hw2,log:Object.values(logm).sort((a,b)=>String(a.w||0)<String(b.w||0)?1:-1),pay:pay2};
+  const hwOut=arrOut.hw.map(function(h){if(h&&h.sub){Object.keys(h.sub).forEach(function(sid){if(gone(sid))delete h.sub[sid]})}return h}).filter(function(h){return !(h&&dl.groups[h.gid])});
+  return {app:'talabi',version:4,exportedAt:new Date().toISOString(),del:dl,upd:U,
+    groups:arrOut.groups.filter(function(g){return !dl.groups[g.id]}),
+    students:arrOut.students.filter(function(s){return !dl.students[s.id]&&!dl.groups[s.gid]}),
+    pays:arrOut.pays.filter(function(x){return !gone(x.sid)}),
+    charges:arrOut.charges.filter(function(x){return !gone(x.sid)}),
+    moves:mergeById(L.moves,K.moves),exams:ex2,att:attOut,
+    off:Object.values(offm).filter(function(o){return !gone(o.sid)}),hw:hwOut,
+    log:Object.values(logm).sort((a,b)=>String(a.w||0)<String(b.w||0)?1:-1),pay:payOut};
 }
 function applyMerged(d){cMuteTouch=true;try{applySnap(d)}finally{cMuteTouch=false}}
 function cloudAllowed(){try{if(!licOk())return trialLeft()>0;if(M.lic.plan==='P')return true;let x={};try{x=JSON.parse(localStorage.getItem('talabi-x9-v1')||'{}')||{}}catch(e){}if(!x.cg){if(!(C.idToken||C.email))return false;x.cg=Date.now()+7*864e5;try{localStorage.setItem('talabi-x9-v1',JSON.stringify(x))}catch(e){}}return Date.now()<x.cg}catch(e){return true}}
@@ -1188,7 +1310,7 @@ async function cloudSync(quiet){
     if(S.tab==='s')render();
   }catch(e){C.pending=true;saveC();if(!quiet)toast(fbErr(e.message))}finally{cBusy=false}}
 window.addEventListener('online',()=>{if(fbOn()&&C.idToken)cloudSync(true)});
-function applySnap(d){S.del=(d&&d.del)||{students:{},groups:{}};S.groups=d.groups||[];S.students=d.students||[];S.pay=d.pay||{};S.pays=migratePay(d);S.charges=Array.isArray(d.charges)?d.charges:[];S.moves=Array.isArray(d.moves)?d.moves:[];S.exams=d.exams||{};S.att=d.att||{};S.off=d.off||[];S.log=d.log||[];S.hw=d.hw||[];save();render()}
+function applySnap(d){S.del=(d&&d.del)||{};S.upd=(d&&d.upd)||{};_prevCore=null;S.groups=d.groups||[];S.students=d.students||[];S.pay=d.pay||{};S.pays=migratePay(d);S.charges=Array.isArray(d.charges)?d.charges:[];S.moves=Array.isArray(d.moves)?d.moves:[];S.exams=d.exams||{};S.att=d.att||{};S.off=d.off||[];S.log=d.log||[];S.hw=d.hw||[];save();render()}
 function fbMsg(t){const m=document.getElementById('fbm');if(m)m.textContent=t}
 async function cloudSignUp(b){const e=(document.getElementById('fbE').value||'').trim(),p=document.getElementById('fbP').value||'';
   if(!e||!p)return fbMsg('اكتب الإيميل وكلمة السر.');b.disabled=true;fbMsg('بنجهز الحساب...');
