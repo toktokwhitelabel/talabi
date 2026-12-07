@@ -1,0 +1,317 @@
+/* طلابي — إرسال إشعارات Web Push
+   ============================================================
+   بيشتغل من GitHub Actions كل ١٠ دقايق، أو يدوي بإشعار تجريبي.
+
+   مفيش أي سر مكتوب في الملف ده. كل المفاتيح بتيجي من GitHub Secrets:
+     FIREBASE_SA    ملف service account بتاع فايربيز (JSON كامل)
+     VAPID_PUBLIC   المفتاح العام (نفس اللي في app.js)
+     VAPID_PRIVATE  المفتاح الخاص
+     VAPID_SUBJECT  mailto:... أو https://...
+
+   الاشتراكات بتتخزن في Firestore على users/{uid}/push/{id} من التطبيق نفسه.
+   كل مستند فيه: s (الاشتراك JSON)، u (صاحب البيانات)، ua، at.
+
+   متغيرات اختيارية: DRY_RUN=1 (مفيش إرسال)، TEST_PUSH=1 (إشعار تجريبي)،
+   WINDOW_MIN (افتراضي ١٢ دقيقة قبل الحصة).
+   ============================================================ */
+import crypto from 'node:crypto';
+import webpush from 'web-push';
+
+const PROJECT = 'talabi-app-49ab7';
+const TZ = 'Africa/Cairo';
+const WINDOW_MIN = Number(process.env.WINDOW_MIN || 12);
+const DRY = String(process.env.DRY_RUN || '0') === '1';
+const TEST = String(process.env.TEST_PUSH || '0') === '1';
+
+const log = (...a) => console.log(...a);
+function die(msg) {
+  console.error('خطأ: ' + msg);
+  process.exit(1);
+}
+
+const sa = (() => {
+  try {
+    return JSON.parse(process.env.FIREBASE_SA || '{}');
+  } catch (e) {
+    return {};
+  }
+})();
+if (!sa.client_email || !sa.private_key) die('FIREBASE_SA مش موجود أو مش JSON صالح');
+const VPUB = process.env.VAPID_PUBLIC || '';
+const VPRIV = process.env.VAPID_PRIVATE || '';
+const VSUBJ = process.env.VAPID_SUBJECT || 'mailto:noreply@talabi.app';
+if (!VPUB || !VPRIV) die('VAPID_PUBLIC أو VAPID_PRIVATE مش موجودين');
+webpush.setVapidDetails(VSUBJ, VPUB, VPRIV);
+
+/* ---------- فايربيز (REST + توكن من الـservice account) ---------- */
+const b64u = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
+let TOKEN = '';
+let TOKEN_EXP = 0;
+async function fsToken() {
+  const now = Math.floor(Date.now() / 1000);
+  if (TOKEN && now < TOKEN_EXP - 60) return TOKEN;
+  const unsigned =
+    b64u({ alg: 'RS256', typ: 'JWT' }) +
+    '.' +
+    b64u({
+      iss: sa.client_email,
+      scope: 'https://www.googleapis.com/auth/datastore',
+      aud: 'https://oauth2.googleapis.com/token',
+      iat: now,
+      exp: now + 3600,
+    });
+  const sig = crypto.createSign('RSA-SHA256').update(unsigned).sign(sa.private_key).toString('base64url');
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: unsigned + '.' + sig,
+    }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token) die('مش قادر أجيب توكن من فايربيز: ' + String(j.error_description || j.error || r.status).slice(0, 160));
+  TOKEN = j.access_token;
+  TOKEN_EXP = now + Number(j.expires_in || 3600);
+  return TOKEN;
+}
+
+const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
+async function fsFetch(path, init = {}) {
+  const t = await fsToken();
+  return fetch(BASE + path, {
+    ...init,
+    headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', ...(init.headers || {}) },
+  });
+}
+
+async function fsList(path) {
+  const out = [];
+  let page = '';
+  for (let i = 0; i < 20; i++) {
+    const sep = path.includes('?') ? '&' : '?';
+    const r = await fsFetch(path + sep + 'pageSize=200' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+    if (!r.ok) {
+      log('! فشل قراءة ' + path + ': HTTP ' + r.status);
+      return out;
+    }
+    const j = await r.json().catch(() => ({}));
+    out.push(...(j.documents || []));
+    page = j.nextPageToken || '';
+    if (!page) break;
+  }
+  return out;
+}
+
+const docId = (d) => d.name.split('/').pop();
+const str = (f, k) => (f && f[k] && f[k].stringValue) || '';
+
+/* ---------- وقت القاهرة ---------- */
+const DTF = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TZ,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+  weekday: 'short',
+});
+const WD = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+function cairo(d) {
+  const p = {};
+  for (const x of DTF.formatToParts(d)) p[x.type] = x.value;
+  return {
+    date: `${p.year}-${p.month}-${p.day}`,
+    minutes: Number(p.hour) * 60 + Number(p.minute),
+    wd: WD[p.weekday],
+  };
+}
+function t12(hhmm) {
+  const [h, m] = String(hhmm || '').split(':').map(Number);
+  if (Number.isNaN(h)) return hhmm;
+  const suf = h < 12 ? 'ص' : 'م';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return h12 + (m ? ':' + String(m).padStart(2, '0') : '') + ' ' + suf;
+}
+
+/* ---------- حصص اليوم (نفس منطق التطبيق: daySessions) ---------- */
+function sessionsOn(data, date, wd) {
+  const groups = Array.isArray(data && data.groups) ? data.groups : [];
+  const moves = Array.isArray(data && data.moves) ? data.moves : [];
+  const off = Array.isArray(data && data.off) ? data.off : [];
+  const isOff = (gid) => off.some((o) => o && o.d === date && (!o.g || o.g === gid));
+  const out = [];
+  for (const g of groups) {
+    const s = g && g.sched;
+    if (!s || !Array.isArray(s.days) || !s.days.length || !s.time) continue;
+    if (!s.days.includes(wd)) continue;
+    if (moves.some((m) => m && m.gid === g.id && m.from === date)) continue;
+    if (isOff(g.id)) continue;
+    out.push({ gid: g.id, name: g.name || 'مجموعة', time: s.time });
+  }
+  for (const m of moves) {
+    if (!m || m.to !== date) continue;
+    const g = groups.find((x) => x && x.id === m.gid);
+    if (!g || isOff(m.gid)) continue;
+    out.push({ gid: m.gid, name: g.name || 'مجموعة', time: m.time || (g.sched && g.sched.time) || '16:00' });
+  }
+  return out;
+}
+
+/* ---------- منع التكرار: علامة لكل حصة في push_log ---------- */
+const markerId = (uid, date, gid, time) => `${uid}_${date}_${gid}_${time}`.replace(/[^A-Za-z0-9_.-]/g, '');
+async function alreadySent(id) {
+  const r = await fsFetch('/push_log/' + encodeURIComponent(id));
+  return r.ok;
+}
+async function markSent(id, uid, gid, date, time) {
+  await fsFetch('/push_log/' + encodeURIComponent(id), {
+    method: 'PATCH',
+    body: JSON.stringify({
+      fields: {
+        uid: { stringValue: uid },
+        gid: { stringValue: String(gid || '') },
+        date: { stringValue: date },
+        time: { stringValue: String(time || '') },
+        at: { timestampValue: new Date().toISOString() },
+      },
+    }),
+  });
+}
+
+/* ---------- الإرسال ---------- */
+async function send(sub, payload) {
+  return webpush.sendNotification(sub, JSON.stringify(payload), { TTL: 1800, urgency: 'high' });
+}
+
+async function main() {
+  const nowC = cairo(new Date());
+  log(`التشغيل: ${new Date().toISOString()} (القاهرة ${nowC.date} ${String(Math.floor(nowC.minutes / 60)).padStart(2, '0')}:${String(nowC.minutes % 60).padStart(2, '0')})`);
+  log(`الوضع: ${TEST ? 'إشعار تجريبي' : 'تذكير حصص'}${DRY ? ' — تجربة بدون إرسال' : ''} — نافذة ${WINDOW_MIN} دقيقة`);
+
+  const users = await fsList('/users');
+  log('مدرسين في فايربيز: ' + users.length);
+
+  const byUid = new Map();
+  for (const u of users) byUid.set(docId(u), u);
+
+  let subsTotal = 0;
+  let sentOk = 0;
+  let sentFail = 0;
+  let removed = 0;
+  let noData = 0;
+  let notDue = 0;
+
+  for (const udoc of users) {
+    const uid = docId(udoc);
+    const subs = await fsList(`/users/${encodeURIComponent(uid)}/push`);
+    if (!subs.length && process.env.DEBUG_SESSIONS !== '1') continue;
+
+    /* صاحب البيانات: الحقل u لو موجود، وإلا نفس uid */
+    let dataUid = uid;
+    for (const s of subs) {
+      const u = str(s.fields, 'u');
+      if (u) {
+        dataUid = u;
+        break;
+      }
+    }
+    const dataDoc = byUid.get(dataUid);
+    let data = null;
+    if (dataDoc) {
+      try {
+        data = JSON.parse(str(dataDoc.fields, 'data') || 'null');
+      } catch (e) {
+        data = null;
+      }
+    }
+    if (!data && !TEST) {
+      noData++;
+      log(`- ${uid.slice(0, 6)}…: ${subs.length} اشتراك بس مفيش بيانات مدرس (${dataUid.slice(0, 6)}…)`);
+      continue;
+    }
+
+    /* الرسائل المطلوبة */
+    const payloads = [];
+    if (TEST) {
+      payloads.push({ title: 'طلابي', body: 'إشعار تجريبي — الإشعارات شغالة ✅', tag: 'talabi-test', url: './' });
+    } else {
+      for (const s of sessionsOn(data, nowC.date, nowC.wd)) {
+        const [h, m] = String(s.time).split(':').map(Number);
+        if (Number.isNaN(h)) continue;
+        const diff = h * 60 + m - nowC.minutes;
+        if (diff <= 0 || diff > WINDOW_MIN) {
+          notDue++;
+          continue;
+        }
+        const id = markerId(dataUid, nowC.date, s.gid, s.time);
+        if (!DRY && (await alreadySent(id))) {
+          log(`- ${s.name}: اتبعت قبل كده`);
+          continue;
+        }
+        payloads.push({
+          title: 'تذكير بالحصة: ' + s.name,
+          body: 'الحصة الساعة ' + t12(s.time) + ' (بعد ' + Math.round(diff) + ' دقيقة)',
+          tag: 'talabi-' + id,
+          url: './',
+          _marker: id,
+          _gid: s.gid,
+          _time: s.time,
+        });
+      }
+    }
+
+    if (process.env.DEBUG_SESSIONS === '1') {
+      const ss = sessionsOn(data, nowC.date, nowC.wd);
+      log(`  [debug] ${uid.slice(0, 6)}… حصص النهاردة: ${ss.length ? ss.map((x) => x.name + ' ' + x.time + ' (بعد ' + (Number(String(x.time).split(':')[0]) * 60 + Number(String(x.time).split(':')[1] || 0) - nowC.minutes) + ' د)').join(' | ') : 'مفيش'}`);
+    }
+
+    if (!payloads.length) continue;
+
+    for (const sdoc of subs) {
+      subsTotal++;
+      const f = sdoc.fields || {};
+      let sub = null;
+      try {
+        sub = JSON.parse(str(f, 's') || 'null');
+      } catch (e) {
+        sub = null;
+      }
+      if (!sub || !sub.endpoint || !sub.keys) {
+        log(`- ${uid.slice(0, 6)}…: اشتراك تالف، اتجاهل`);
+        continue;
+      }
+      const subId = docId(sdoc);
+      for (const p of payloads) {
+        if (DRY) {
+          log(`[تجربة] ${uid.slice(0, 6)}… → ${p.title} | ${p.body}`);
+          continue;
+        }
+        try {
+          const r = await send(sub, p);
+          sentOk++;
+          log(`✓ ${uid.slice(0, 6)}… ${r.statusCode} — ${p.title}`);
+          if (p._marker) await markSent(p._marker, dataUid, p._gid, nowC.date, p._time);
+        } catch (e) {
+          const code = e && e.statusCode;
+          if (code === 404 || code === 410) {
+            await fsFetch(`/users/${encodeURIComponent(uid)}/push/${encodeURIComponent(subId)}`, { method: 'DELETE' });
+            removed++;
+            log(`✗ ${uid.slice(0, 6)}…: الاشتراك انتهى (${code}) واتمسح`);
+          } else {
+            sentFail++;
+            log(`✗ ${uid.slice(0, 6)}…: ${code || ''} ${String((e && e.body) || (e && e.message) || e).slice(0, 140)}`);
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  log(`النتيجة: اتبعت ${sentOk} | فشل ${sentFail} | اشتراكات ميتة اتمسحت ${removed} | اشتراكات اتفحصت ${subsTotal} | مدرسين من غير بيانات ${noData} | حصص مش في النافذة ${notDue}`);
+  if (!DRY && !TEST && sentOk === 0 && sentFail > 0) process.exit(1);
+}
+
+main().catch((e) => die(String((e && e.stack) || e)));
