@@ -724,22 +724,30 @@
   function m12head(L, kind, sub) {
     var tn = m12tname();
     var g = m12gname(L.gid);
-    var right = [L.subject, L.grade, g].filter(Boolean).join(' · ');
-    return '<div class="dhead"><div><b>' + esc(kind) + '</b><span>' + esc(L.title || '') + '</span></div>'
-      + '<div style="text-align:left;font-size:12px;color:#6B7690">' + esc(right) + '<br>' + m12date() + '</div></div>'
-      + (tn ? '<div class="dteach">المدرس: ' + esc(tn) + '</div>' : '')
+    var label = kind === 'exam' ? 'ورقة امتحان' : (kind === 'note' ? 'مذكرة الدرس' : 'ورقة واجب');
+    var marks = kind === 'exam' ? String(((L.out && L.out.exam && L.out.exam.items) || []).length) : '—';
+    return '<header class="dh">'
+      + '<div class="brand"><b>طلابي</b><i>مذاكرتي</i></div>'
+      + '<div class="htitle"><b>' + esc(label) + '</b><span>' + esc(L.title || '') + '</span></div>'
+      + (kind === 'note' ? '' : '<div class="marks"><b>' + esc(marks) + '</b>الدرجة</div>')
+      + '</header>'
+      + '<div class="dh-meta">'
+      + '<span>المادة: ' + esc(L.subject || '—') + '</span>'
+      + '<span>الصف: ' + esc(L.grade || '—') + '</span>'
+      + (g ? '<span>المجموعة: ' + esc(g) + '</span>' : '')
+      + '<span>التاريخ: ' + m12date() + '</span>'
+      + '<span>المدرس: ' + esc(tn || '—') + '</span>'
+      + '</div>'
       + (sub || '');
   }
-  function m12nameLine(marks) {
-    return '<div class="dmeta"><span>الاسم: ...........................................</span>'
-      + (marks ? '<span>الدرجة: ....... / ' + marks + '</span>' : '<span>التاريخ: ................</span>') + '</div>';
+  function m12nameLine() {
+    return '<div class="nameline"><span>الاسم: .......................................</span><span>الفصل: ....................</span></div>';
   }
 
   var ORD = ['الأول', 'الثاني', 'الثالث', 'الرابع'];
   function m12docExam(L) {
     var it = (L.out.exam && L.out.exam.items) || [];
-    var marks = it.length;
-    var h = '<div class="m12doc">' + m12head(L, 'امتحان', m12nameLine(marks));
+    var h = '<div class="m12doc">' + m12head(L, 'exam', m12nameLine());
     var defs = [], fills = [], tfs = [];
     it.forEach(function (q) {
       if (q.type !== 'mcq') tfs.push(q);
@@ -748,65 +756,79 @@
     });
     var n = 0, sec = 0;
     function optsHtml(q) {
-      return '<div class="opts">' + q.o.map(function (o, i) { return '<span>' + ABC[i] + ') ' + esc(o) + '</span>'; }).join('') + '</div>';
+      return '<div class="opts">' + q.o.map(function (o, i) {
+        return '<div class="opt"><i>' + ABC[i] + '</i><span>' + esc(o) + '</span></div>';
+      }).join('') + '</div>';
     }
     function block(title, items, render) {
       if (!items.length) return '';
-      var start = n + 1;
-      n += items.length;
-      return '<h5>السؤال ' + (ORD[sec++] || (sec)) + ': ' + title + '</h5><ol start="' + start + '">'
-        + items.map(render).join('') + '</ol>';
+      sec++;
+      return '<div class="secbar">السؤال ' + (ORD[sec - 1] || sec) + ': ' + title + '</div>'
+        + items.map(function (q) { n++; return render(q, n); }).join('');
     }
-    h += block('اختر الإجابة الصحيحة', defs, function (q) { return '<li>' + esc(q.q) + optsHtml(q) + '</li>'; });
-    h += block('أكمل الفراغ', fills, function (q) { return '<li>' + esc(String(q.q).replace(/^أكمل:\s*/, '')) + optsHtml(q) + '</li>'; });
-    h += block('ضع علامة صح أو خطأ', tfs, function (q) {
-      return '<li class="tfli"><div class="tfrow"><span>' + esc(q.q) + '</span><span class="ans">( صح / خطأ )</span></div></li>';
+    h += block('اختر الإجابة الصحيحة', defs, function (q, i) {
+      return '<div class="q"><span class="qn">' + i + '</span><div class="qb"><p class="qt">' + esc(q.q) + '</p>' + optsHtml(q) + '</div></div>';
     });
-    h += '<div class="brk"></div>' + m12key(L, 'exam') + '</div>';
-    return h;
+    h += block('أكمل الفراغ', fills, function (q, i) {
+      return '<div class="q"><span class="qn">' + i + '</span><div class="qb"><p class="qt">' + esc(String(q.q).replace(/^أكمل:\s*/, '')) + '</p>' + optsHtml(q) + '</div></div>';
+    });
+    h += block('ضع علامة صح أو خطأ', tfs, function (q, i) {
+      return '<div class="q"><span class="qn">' + i + '</span><div class="qb"><div class="tfrow"><span class="qt">' + esc(q.q) + '</span><span class="tfbox">صح / خطأ</span></div></div></div>';
+    });
+    h += m12key(L, 'exam') + m12foot();
+    return h + '</div>';
+  }
+
+  function m12foot() {
+    var tn = m12tname();
+    return '<div class="dfoot"><span>' + (tn ? 'إعداد: ' + esc(tn) : '') + '</span><span>تطبيق طلابي — مذاكرتي</span></div>';
   }
 
   function m12key(L, kind) {
-    var rows = [], n = 0;
+    var cells = [], n = 0;
     if (kind === 'exam') {
       (L.out.exam.items || []).forEach(function (q) {
         n++;
-        if (q.type === 'mcq') rows.push(n + ') ' + ABC[q.c]);
-        else rows.push(n + ') ' + (q.a ? 'صح' : 'خطأ'));
+        var v = q.type === 'mcq' ? ABC[q.c] : (q.a ? 'صح' : 'خطأ');
+        cells.push('<div class="ki"><b>' + n + '</b>' + v + '</div>');
       });
     } else {
-      (L.out.hw.fill || []).forEach(function (q) { n++; rows.push(n + ') ' + q.k); });
-      (L.out.hw.tf || []).forEach(function (q) { n++; rows.push(n + ') ' + (q.a ? 'صح' : 'خطأ')); });
+      (L.out.hw.fill || []).forEach(function (q) { n++; cells.push('<div class="ki"><b>' + n + '</b>' + esc(q.k || '') + '</div>'); });
+      (L.out.hw.tf || []).forEach(function (q) { n++; cells.push('<div class="ki"><b>' + n + '</b>' + (q.a ? 'صح' : 'خطأ') + '</div>'); });
     }
-    if (!rows.length) return '';
-    return '<div class="key"><b>مفتاح الإجابة (للمدرس):</b><div class="kgrid">'
-      + rows.map(function (r) { return '<span class="ki">' + esc(r) + '</span>'; }).join('') + '</div></div>';
+    if (!cells.length) return '';
+    return '<div class="keybox"><div class="kh">مفتاح الإجابة (للمدرس)<span>نسخة المدرس</span></div>'
+      + '<div class="kgrid">' + cells.join('') + '</div></div>';
   }
 
   function m12docNote(L) {
     var o = L.out.note || {};
-    var h = '<div class="m12doc">' + m12head(L, 'مذكرة', '');
+    var h = '<div class="m12doc">' + m12head(L, 'note', '');
     if (o.objectives && o.objectives.length) {
-      h += '<h5>أهداف الدرس</h5><ul class="obj">' + o.objectives.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+      h += '<div class="card"><div class="secbar" style="margin:0 0 8px">١ · أهداف الدرس</div>'
+        + '<ul class="obj">' + o.objectives.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
     }
     if (o.terms && o.terms.length) {
-      h += '<h5>المصطلحات والمفاهيم</h5><table class="t"><tr><th style="width:32%">المصطلح</th><th>المعنى</th></tr>'
+      h += '<div class="card"><div class="secbar" style="margin:0 0 8px">٢ · المصطلحات والمفاهيم</div>'
+        + '<table class="t"><tr><th style="width:30%">المصطلح</th><th>المعنى</th></tr>'
         + o.terms.map(function (x) { return '<tr><td><b>' + esc(x.t) + '</b></td><td>' + esc(x.d || '—') + '</td></tr>'; }).join('')
-        + '</table>';
+        + '</table></div>';
     }
     if (o.summary && o.summary.length) {
-      h += '<h5>ملخص الدرس</h5>';
-      o.summary.forEach(function (s) {
-        h += '<div class="sec"><b>' + esc(s.h) + '</b><ul>' + s.lines.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+      h += '<div class="card"><div class="secbar" style="margin:0 0 8px">٣ · ملخص الدرس</div>';
+      o.summary.forEach(function (x) {
+        h += '<div class="nsec"><h6>' + esc(x.h) + '</h6><ul>' + x.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></div>';
       });
+      h += '</div>';
     }
     if (o.numbers && o.numbers.length >= 2) {
-      h += '<h5>أرقام ومعلومات مهمة</h5><ul>' + o.numbers.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+      h += '<div class="card"><div class="secbar" style="margin:0 0 8px">٤ · أرقام ومعلومات مهمة</div>'
+        + '<ul class="obj">' + o.numbers.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
     }
     if (o.review && o.review.length) {
-      h += '<h5>راجع نفسك</h5><ol>' + o.review.slice(0, 8).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>';
+      h += '<div class="review"><h6>راجع نفسك</h6><ol>' + o.review.slice(0, 8).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>';
     }
-    h += '<div class="dfoot">' + esc(m12tname() || '') + (m12tname() ? ' — ' : '') + 'طلابي</div>';
+    h += m12foot();
     return h + '</div>';
   }
 
@@ -817,21 +839,21 @@
       h += '<div class="bank"><b>الكلمات للمساعدة:</b> ' + w.bank.map(esc).join(' — ') + '</div>';
     }
     if (w.fill && w.fill.length) {
-      h += '<h5>السؤال الأول: أكمل بما يناسب</h5><ol>'
-        + w.fill.map(function (q) { return '<li>' + esc(String(q.q).replace('أكمل: ', '')) + '</li>'; }).join('') + '</ol>';
+      h += '<div class="secbar">السؤال الأول: أكمل بما يناسب</div>'
+        + w.fill.map(function (q, i) { return '<div class="q"><span class="qn">' + (i + 1) + '</span><div class="qb"><p class="qt">' + esc(String(q.q).replace('أكمل: ', '')) + '</p></div></div>'; }).join('');
     }
     var n = (w.fill || []).length;
     if (w.tf && w.tf.length) {
-      h += '<h5>السؤال الثاني: صح أو خطأ</h5><ol start="' + (n + 1) + '">'
-        + w.tf.map(function (q) { return '<li class="tfli"><div class="tfrow"><span>' + esc(q.q) + '</span><span class="ans">( صح / خطأ )</span></div></li>'; }).join('') + '</ol>';
+      h += '<div class="secbar">السؤال الثاني: ضع علامة صح أو خطأ</div>'
+        + w.tf.map(function (q, i) { return '<div class="q"><span class="qn">' + (n + 1 + i) + '</span><div class="qb"><div class="tfrow"><span class="qt">' + esc(q.q) + '</span><span class="tfbox">صح / خطأ</span></div></div></div>'; }).join('');
       n += w.tf.length;
     }
     if (w.sa && w.sa.length) {
-      h += '<h5>السؤال الثالث: أجب</h5><ol start="' + (n + 1) + '">' + w.sa.map(function (q) {
-        return '<li>' + esc(q.q) + '<div class="lines"></div></li>';
-      }).join('') + '</ol>';
+      h += '<div class="secbar">السؤال الثالث: أجب</div>' + w.sa.map(function (q, i) {
+        return '<div class="q"><span class="qn">' + (n + 1 + i) + '</span><div class="qb"><p class="qt">' + esc(q.q) + '</p><div class="lines"></div></div></div>';
+      }).join('');
     }
-    h += m12key(L, 'hw');
+    h += m12key(L, 'hw') + m12foot();
     return h + '</div>';
   }
 
@@ -953,6 +975,61 @@
     + '#m12print .m12doc .brk{display:block;break-before:page}'
     + '@page{size:A4;margin:12mm}}';
   document.head.appendChild(st);
+
+  var st2 = document.createElement('style');
+  st2.textContent =
+    '.m12doc{--t:#0F5B4A;--t2:#0B4638;--tint:#F1F7F5;--gold:#C8963E;--ln:#DDE6E3;--ink:#132A26;--mut:#5C6F6A;direction:rtl;color:var(--ink);font-size:12.5px;line-height:1.8}'
+    + '.m12doc *{box-sizing:border-box}'
+    + '.m12doc .dh{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:9px;border-bottom:3px solid var(--t)}'
+    + '.m12doc .brand{display:flex;flex-direction:column;gap:3px;flex:none}'
+    + '.m12doc .brand b{font-size:19px;font-weight:800;color:var(--t);letter-spacing:.2px}'
+    + '.m12doc .brand i{font-style:normal;background:var(--t);color:#fff;border-radius:7px;padding:1px 8px;font-size:10.5px;align-self:flex-start}'
+    + '.m12doc .htitle{flex:1;text-align:center}'
+    + '.m12doc .htitle b{display:block;font-size:16.5px;font-weight:800;color:var(--ink)}'
+    + '.m12doc .htitle span{display:block;font-size:12px;color:var(--mut);margin-top:3px}'
+    + '.m12doc .marks{flex:none;border:2px solid var(--t);border-radius:10px;padding:5px 12px;text-align:center;color:var(--t);font-size:10.5px;font-weight:800;min-width:82px}'
+    + '.m12doc .marks b{display:block;font-size:17px;line-height:1.25}'
+    + '.m12doc .dh-meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11px;color:var(--mut);margin-top:8px}'
+    + '.m12doc .dh-meta span{position:relative}'
+    + '.m12doc .nameline{display:flex;gap:18px;margin:10px 0 4px;background:var(--tint);border:1px solid var(--ln);border-radius:10px;padding:8px 12px;font-size:11.5px}'
+    + '.m12doc .nameline span{flex:1}'
+    + '.m12doc .secbar{display:block;overflow:hidden;text-align:right;background:var(--t);color:#fff;border-radius:10px;padding:6px 12px;font-size:12.5px;font-weight:800;margin:14px 0 10px}'
+    + '.m12doc .secbar .sn{float:right;display:inline-flex;align-items:center;justify-content:center;background:#fff;color:var(--t);border-radius:50%;width:19px;height:19px;font-size:11px;font-weight:800;margin-left:8px;vertical-align:middle}'
+    + '.m12doc .q{display:flex;gap:9px;margin:0 0 11px;break-inside:avoid;page-break-inside:avoid}'
+    + '.m12doc .qn{flex:none;width:21px;height:21px;border-radius:50%;background:var(--tint);color:var(--t);border:1px solid #C9DBD5;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}'
+    + '.m12doc .qb{flex:1;min-width:0}'
+    + '.m12doc .qt{margin:0 0 6px;font-size:12px;font-weight:700;line-height:1.75}'
+    + '.m12doc .opts{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px}'
+    + '.m12doc .opt{display:flex;gap:6px;align-items:flex-start;font-size:11.5px;line-height:1.7;color:#233833}'
+    + '.m12doc .opt i{flex:none;width:17px;height:17px;border-radius:6px;background:var(--tint);border:1px solid #C9DBD5;color:var(--t);font-style:normal;font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:2px}'
+    + '.m12doc .tfrow{display:block}'
+    + '.m12doc .tfbox{display:inline-block;white-space:nowrap;font-size:10.5px;color:var(--mut);border:1px dashed #C9DBD5;border-radius:8px;padding:1px 8px;margin-inline-start:8px;vertical-align:middle}'
+    + '.m12doc .keybox{margin-top:16px;border:2px solid var(--t);border-radius:12px;padding:10px 12px;background:#F7FBFA;break-inside:avoid;page-break-inside:avoid}'
+    + '.m12doc .kh{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:800;color:var(--t);margin-bottom:8px}'
+    + '.m12doc .kh span{font-weight:600;color:var(--mut);font-size:10.5px}'
+    + '.m12doc .kgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}'
+    + '.m12doc .ki{border:1px solid #C9DBD5;border-radius:8px;background:#fff;text-align:center;padding:5px 4px;font-size:11px}'
+    + '.m12doc .ki b{display:block;font-size:9.5px;color:var(--t);margin-bottom:2px;font-weight:800}'
+    + '.m12doc .card{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin-bottom:11px;background:#fff;break-inside:avoid;page-break-inside:avoid}'
+    + '.m12doc .obj{margin:0;padding:0;list-style:none}'
+    + '.m12doc .obj li{position:relative;padding-right:20px;margin:4px 0;font-size:11.5px;line-height:1.75}'
+    + '.m12doc .obj li:before{content:"\\2713";position:absolute;right:0;top:0;color:var(--t);font-weight:800}'
+    + '.m12doc table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:11.5px;border:1px solid var(--ln);border-radius:10px;overflow:hidden}'
+    + '.m12doc table.t th{background:var(--t);color:#fff;font-size:11px;padding:6px 10px;text-align:right;font-weight:700}'
+    + '.m12doc table.t td{padding:6px 10px;border-top:1px solid #EAF0EE;vertical-align:top;line-height:1.7}'
+    + '.m12doc table.t tr:nth-child(even) td{background:#F7FBFA}'
+    + '.m12doc table.t td b{color:var(--t)}'
+    + '.m12doc .nsec{margin:0 0 9px;break-inside:avoid;page-break-inside:avoid}'
+    + '.m12doc .nsec h6{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--t);background:var(--tint);border-right:4px solid var(--t);border-radius:6px;padding:4px 10px;margin:0 0 5px;font-weight:800}'
+    + '.m12doc .nsec ul{margin:0;padding-right:16px;font-size:11.5px;line-height:1.8}'
+    + '.m12doc .review{border:2px dashed var(--gold);background:#FFFCF5;border-radius:12px;padding:10px 12px;margin-top:10px;break-inside:avoid}'
+    + '.m12doc .review h6{color:#8A5F1E;font-size:12px;margin:0 0 6px;font-weight:800}'
+    + '.m12doc .review ol{margin:0;padding-right:16px;font-size:11.5px;line-height:1.85}'
+    + '.m12doc .bank{border:1px dashed var(--gold);background:#FFFCF5;border-radius:10px;padding:6px 10px;font-size:11.5px;margin:8px 0}'
+    + '.m12doc .lines{height:22px;border-bottom:1px dashed #C8D3E6;margin-top:5px}'
+    + '.m12doc .dfoot{margin-top:14px;border-top:1px solid var(--ln);padding-top:6px;font-size:10px;color:var(--mut);display:flex;justify-content:space-between}'
+    + '@media print{#m12print .m12doc{width:186mm;font-size:11.5pt;line-height:1.7}#m12print .m12doc .qt{font-size:11.5pt}}';
+  document.head.appendChild(st2);
 
   try {
     IC.m12 = function (c) {
