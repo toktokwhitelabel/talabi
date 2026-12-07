@@ -15,7 +15,7 @@ for (const src of sources) {
 const missing = [];
 for (const n of names) {
   const decl = new RegExp(
-    '(function\\s+' + n + '\\b|(?:const|let|var)\\s+' + n + '\\s*=|\\b' + n + '\\s*=\\s*function)'
+    '(function\\s+' + n + '\\b|(?:const|let|var)\\s+' + n + '\\s*=|\\b' + n + '\\s*=\\s*(?:async\\s+)?function)'
   );
   if (!decl.test(all)) missing.push(n);
 }
