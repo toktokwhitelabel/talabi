@@ -209,7 +209,7 @@ async function main() {
     const subs = await fsList(`/users/${encodeURIComponent(uid)}/push`);
     if (!subs.length && process.env.DEBUG_SESSIONS !== '1') continue;
 
-    /* صاحب البيانات: كل قيم u في الاشتراكات، وبعدها uid نفسه — بناخد أول مستند فيه بيانات فعلاً */
+    /* صاحب البيانات: كل قيم u في الاشتراكات، وبعدها uid نفسه — بناخد أحدث مستند فيه بيانات فعلًا */
     const cands = [];
     for (const s of subs) {
       const u = str(s.fields, 'u');
@@ -218,6 +218,7 @@ async function main() {
     if (!cands.includes(uid)) cands.push(uid);
     let dataUid = cands[0];
     let data = null;
+    let dataAt = '';
     for (const c of cands) {
       const d = byUid.get(c);
       if (!d) continue;
@@ -227,10 +228,13 @@ async function main() {
       } catch (e) {
         v = null;
       }
-      if (v) {
-        dataUid = c;
+      if (!v) continue;
+      const f = d.fields || {};
+      const at = (f.updatedAt && (f.updatedAt.timestampValue || f.updatedAt.stringValue)) || '';
+      if (!data || at > dataAt) {
         data = v;
-        break;
+        dataUid = c;
+        dataAt = at;
       }
     }
     if (!data && !TEST) {
