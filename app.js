@@ -917,7 +917,7 @@ function repSave(){if(!repBlob)return;const u=URL.createObjectURL(repBlob),a=doc
 async function repShare(){if(!repBlob)return;try{await navigator.share({files:[new File([repBlob],repName,{type:'image/png'})],title:'تقرير الطالب'})}catch(e){if(e&&e.name!=='AbortError')repSave()}}
 
 /* ===== v11.3: إشعارات حقيقية (Web Push) — بتوصل والتطبيق مقفول ===== */
-const VAPID_PUBLIC='BGhwddFjCVKY-ppbU_KWNuFp35ktMMd2R-6aKjF6TT5-XQbr7BDCCGwXzIkxN4FgGOV57FhuNn1FrXCuHyskSRk';
+const VAPID_PUBLIC='BPlwcECyx429aMNQCLxZCdpc7kW9EPW3t6XoIGIRbAIZgrYAQhEdB0DuNqM6w3vTL_FY3Q6wsCM57XhH_e3wYxQ';
 function b64ToU8(s){var p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 async function pushSave(sub){try{const t=await fbToken(),j=sub.toJSON(),id=String(j.endpoint||'').replace(/[^a-zA-Z0-9]/g,'').slice(-40),au=fbUid(),du=(typeof C!=='undefined'&&C.uid)||au;if(!au)return false;const body={fields:{s:{stringValue:JSON.stringify(j)},u:{stringValue:du},ua:{stringValue:(navigator.userAgent||'').slice(0,200)},at:{timestampValue:new Date().toISOString()}}};const r=await fetch(fsDoc()+'users/'+encodeURIComponent(au)+'/push/'+id,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});return r.ok}catch(e){return false}}
 function pushOn(){return !!(M.push&&M.push.on)}
