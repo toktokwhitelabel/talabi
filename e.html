@@ -112,7 +112,12 @@ async function submitExam(){
     const r=await fetch(base+'exam_sub?key='+KEY+'&documentId='+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(r.ok){done('تم تسليم الامتحان','الدرجة هتتحسب عند المدرس وتظهر في بوابة ولي الأمر.');return}
     const tx=await r.text();
-    if(r.status===409||/ALREADY_EXISTS|already exists/i.test(tx)){done('سبق إنك سلّمت الامتحان ده','كل امتحان بيتسلّم مرة واحدة. الدرجة بتظهر عند المدرس وولي الأمر.');return}
+    if(r.status===409||/ALREADY_EXISTS|already exists/i.test(tx)){
+      /* سبق التسليم: نستبدل التسليم القديم بدل ما نرفضه */
+      const r2=await fetch(base+'exam_sub/'+encodeURIComponent(id)+'?key='+KEY,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      if(r2.ok){done('تم تحديث تسليمك','التسليم الجديد استبدل القديم. الدرجة هتتحسب عند المدرس وتظهر في بوابة ولي الأمر.');return}
+      done('مش قادر أسلّم دلوقتي','جرّب تاني بعد شوية، أو كلّم المدرس.');return;
+    }
     done('مش قادر أسلّم دلوقتي','جرّب تاني بعد شوية، أو كلّم المدرس.');
   }catch(e){done('مفيش نت','جرّب لما النت يرجع.')}
 }
