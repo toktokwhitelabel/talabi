@@ -1,8 +1,9 @@
 name: Talabi — إشعارات Web Push
 
 on:
+  # أُعيدت كتابة الـschedule في 2026-12-07 لأن النسخة الأولى (*/10) ما شغّلتش ولا مرة
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       test:
