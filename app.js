@@ -143,24 +143,28 @@ function autoStamp(){
 /* v11.4: تصغير مستند السحابة — بصمات الحضور اليومية بتتحفظ لآخر ٣٠ يوم بس.
    قبل كده كل يوم بيضيف مفتاح لكل طالب (١٢٠ طالب × ٣٠٠ يوم)، فالمستند بيوصل ١.٤ ميجا وفايرستور بيرفضه. */
 const STAMP_KEEP_DAYS=30;
-function stampCut(){return new Date(Date.now()-STAMP_KEEP_DAYS*864e5).toISOString().slice(0,10)}
-function compactStamps(){
+function stampCut(){return new Date(Date.now()-STAMP_KEEP_DAYS*864e5).toISOString()}
+/* v11.4.1: بنقارن وقت التغيير نفسه مش يوم الحضور، عشان إلغاء حضور ليوم قديم ما يتمسحش قبل ما يوصل
+   لباقي الأجهزة. وكمان الدمج بيرجّع بصمات السحابة القديمة، فلازم نضغط النسخة المدمجة قبل رفعها. */
+function compactSnap(d){
+  if(!d)return d;
   const cut=stampCut();
-  if(!S.upd)S.upd={};
-  if(!S.del)S.del={};
-  if(!S.del.att)S.del.att={};
+  if(!d.upd)d.upd={};
+  if(!d.del)d.del={};
+  if(!d.del.att)d.del.att={};
   let n=0;
-  Object.keys(S.upd).forEach(function(k){
-    if(k.slice(0,4)==='att:'&&k.slice(4,14)<cut){delete S.upd[k];n++}
+  Object.keys(d.upd).forEach(function(k){
+    if(k.slice(0,4)==='att:'&&String(d.upd[k])<cut){delete d.upd[k];n++}
   });
-  Object.keys(S.del.att).forEach(function(k){if(k.slice(0,10)<cut)delete S.del.att[k]});
+  Object.keys(d.del.att).forEach(function(k){if(String(d.del.att[k])<cut)delete d.del.att[k]});
   if(n>0){
-    if(!S.sum)S.sum={};
-    S.sum.through=cut;
-    S.sum.pruned=(Number(S.sum.pruned)||0)+n;
+    if(!d.sum)d.sum={};
+    d.sum.through=cut.slice(0,10);
+    d.sum.pruned=(Number(d.sum.pruned)||0)+n;
   }
-  return n;
+  return d;
 }
+function compactStamps(){compactSnap(S)}
 function save(){try{autoStamp();compactStamps()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify({del:S.del||{},upd:S.upd||{},sum:S.sum||{},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw}))}catch(e){}cloudTouch()}
 
 const G=id=>S.groups.find(g=>g.id===id);
@@ -1323,13 +1327,13 @@ async function cloudSync(quiet){
   try{
     let cloud=null;try{cloud=await fbPull()}catch(e){cloud=null}
     if(cloud){
-      const local=snapshot(),merged=mergeSnap(local,cloud);
+      const local=snapshot(),merged=compactSnap(mergeSnap(local,cloud));
       if(snapWeight(local)<snapWeight(cloud)){
         applyMerged(merged);
         if(!quiet)toast('النسخة السحابية أكبر، رجّعناها وضفنا عليها اللي عندك');
       }else if(!quiet)toast('اتحفظت نسخة في السحابة');
       await fbPush(merged);
-    }else{await fbPush(snapshot());if(!quiet)toast('اتحفظت نسخة في السحابة')}
+    }else{await fbPush(compactSnap(snapshot()));if(!quiet)toast('اتحفظت نسخة في السحابة')}
     if(S.tab==='s')render();
   }catch(e){C.pending=true;saveC();if(!quiet)toast(fbErr(e.message))}finally{cBusy=false}}
 window.addEventListener('online',()=>{if(fbOn()&&C.idToken)cloudSync(true)});
