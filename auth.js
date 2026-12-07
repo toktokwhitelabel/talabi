@@ -103,10 +103,29 @@ function aTick() {
 }
 
 /* ---------- الشاشة ---------- */
+var _aHeadCSS = false;
+function aHeadCSS() {
+  if (_aHeadCSS) return;
+  _aHeadCSS = true;
+  var st = document.createElement('style');
+  st.textContent = '#lock .ahead{display:flex;flex-direction:column;align-items:center;width:100%}'
+    + '#lock .alogo{width:clamp(104px,30vw,128px);height:clamp(104px,30vw,128px);object-fit:contain;border-radius:28%;background:#0A1F52;box-shadow:0 16px 34px rgba(0,0,0,.4),0 0 0 3px rgba(242,176,30,.92),0 0 0 10px rgba(255,255,255,.05)}'
+    + '#lock .aname{font-size:30px;font-weight:800;line-height:1.2;margin:16px 0 2px;letter-spacing:.4px}'
+    + '#lock .atag{font-size:13.5px;color:rgba(255,255,255,.72);margin-bottom:14px}'
+    + '#lock .aprompt{font-size:14px;color:rgba(255,255,255,.92)}'
+    + '@media (max-height:720px){#lock .alogo{width:92px;height:92px;border-radius:26%}#lock .aname{font-size:25px;margin:10px 0 2px}#lock .atag{font-size:12px;margin-bottom:10px}#lock .aprompt{font-size:13px}}'
+    + '#modal.on~#afab,#sheet.on~#afab{display:none!important}'+ '@media (max-height:680px){#lock .alogo{width:78px;height:78px;border-radius:24%}#lock .aname{font-size:23px;margin:8px 0 1px}#lock .atag{font-size:11.5px;margin-bottom:8px}#lock input{padding:9px 12px!important;font-size:15px!important;margin:4px 0!important}#lock button{padding:10px!important}}';
+  document.head.appendChild(st);
+}
 function aHead(t) {
-  return '<img src="' + AUTH_LOGO + '" alt="" style="width:84px;height:84px;border-radius:22px;box-shadow:0 0 0 3px rgba(242,176,30,.9)">' +
-    '<b style="font-size:30px;margin-top:10px">طلابي</b>' +
-    '<div style="opacity:.85;margin:4px 0 14px">' + aes(t) + '</div>';
+  aHeadCSS();
+  var src = (typeof LOGO !== 'undefined' && LOGO) ? LOGO : AUTH_LOGO;
+  return '<div class="ahead">' +
+    '<img class="alogo" src="' + src + '" alt="طلابي">' +
+    '<b class="aname">طلابي</b>' +
+    '<div class="atag">إدارة شاملة للطلاب</div>' +
+    '<div class="aprompt">' + aes(t) + '</div>' +
+    '</div>';
 }
 var AUTH_INP = 'style="direction:ltr;text-align:center;font-size:17px;max-width:300px;width:100%;margin:6px 0;padding:12px 14px;border-radius:12px;border:0;background:#fff;color:#0A1F52"';
 var AUTH_INP_R = 'style="text-align:right;font-size:16px;max-width:300px;width:100%;margin:6px 0;padding:12px 14px;border-radius:12px;border:0;background:#fff;color:#0A1F52"';
