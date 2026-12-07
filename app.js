@@ -919,7 +919,9 @@ async function repShare(){if(!repBlob)return;try{await navigator.share({files:[n
 /* ===== v11.3: إشعارات حقيقية (Web Push) — بتوصل والتطبيق مقفول ===== */
 const VAPID_PUBLIC='BPlwcECyx429aMNQCLxZCdpc7kW9EPW3t6XoIGIRbAIZgrYAQhEdB0DuNqM6w3vTL_FY3Q6wsCM57XhH_e3wYxQ';
 function b64ToU8(s){var p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
-async function pushSave(sub){try{const t=await fbToken(),j=sub.toJSON(),id=String(j.endpoint||'').replace(/[^a-zA-Z0-9]/g,'').slice(-40),au=fbUid(),du=(typeof C!=='undefined'&&C.uid)||au;if(!au)return false;const body={fields:{s:{stringValue:JSON.stringify(j)},u:{stringValue:du},ua:{stringValue:(navigator.userAgent||'').slice(0,200)},at:{timestampValue:new Date().toISOString()}}};const r=await fetch(fsDoc()+'users/'+encodeURIComponent(au)+'/push/'+id,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});return r.ok}catch(e){return false}}
+function pushIdentity(){try{if(window.AUTH&&AUTH.acc&&AUTH.acc.uid)return {uid:AUTH.acc.uid,kind:'auth'}}catch(e){} return C.uid?{uid:C.uid,kind:'cloud'}:null}
+async function pushTokenFor(kind){if(kind==='auth'){try{const t=await aFreshToken();if(t)return t}catch(e){}throw new Error('NO_TOKEN_FOR_UID')}if(!C.idToken)throw new Error('NO_AUTH');if(Date.now()>C.exp)await fbRefresh();if(!C.idToken)throw new Error('NO_AUTH');return C.idToken}
+async function pushSave(sub){try{const ident=pushIdentity();if(!ident)return {ok:false,code:'NO_UID'};const t=await pushTokenFor(ident.kind);const j=sub.toJSON();const id=String(j.endpoint||'').replace(/[^a-zA-Z0-9]/g,'').slice(-40);const au=ident.uid;const du=(typeof C!=='undefined'&&C.uid)||au;const body={fields:{s:{stringValue:JSON.stringify(j)},u:{stringValue:du},ua:{stringValue:(navigator.userAgent||'').slice(0,200)},at:{timestampValue:new Date().toISOString()}}};const r=await fetch(fsDoc()+'users/'+encodeURIComponent(au)+'/push/'+id,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});if(r.ok)return {ok:true,code:''};let code='HTTP_'+r.status;try{const e=await r.json();const s=e&&e.error&&e.error.status;if(s)code=r.status+' '+s}catch(_){}return {ok:false,code}}catch(e){return {ok:false,code:(e&&e.message)||'ERR'}}}
 function pushOn(){return !!(M.push&&M.push.on)}
 async function pushEnable(){
   try{
@@ -930,10 +932,10 @@ async function pushEnable(){
     await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(VAPID_PUBLIC)});
-    let ok=false;
-    for(let i=0;i<3&&!ok;i++){ok=await pushSave(sub);if(!ok)await new Promise(r=>setTimeout(r,1500*(i+1)))}
-    M.push=ok?{on:true,at:Date.now()}:{on:false,at:0};saveM();
-    toast(ok?'تم تفعيل الإشعارات':'مش قادر أحفظ الاشتراك على السيرفر. اضغط «إعادة التفعيل» تاني بعد شوية.');
+    let res={ok:false,code:'?'};
+    for(let i=0;i<3&&!res.ok;i++){res=await pushSave(sub);if(!res.ok&&i<2)await new Promise(r=>setTimeout(r,1500*(i+1)))}
+    M.push=res.ok?{on:true,at:Date.now()}:{on:false,at:0};saveM();
+    toast(res.ok?'تم تفعيل الإشعارات':('مش قادر أحفظ الاشتراك: '+(res.code||'?')+' — اضغط «إعادة التفعيل» تاني'));
     render();
   }catch(e){toast('مش قادر أفعّل الإشعارات: '+((e&&e.message)||''))}
 }
