@@ -931,7 +931,7 @@ async function pushSave(sub){
       const t=await pushTokenFor(ident.kind);
       const j=sub.toJSON();
       const id=String(j.endpoint||'').replace(/[^a-zA-Z0-9]/g,'').slice(-40);
-      const du=(typeof C!=='undefined'&&C.uid)||ident.uid;
+      const du=(typeof fbUid==='function')?fbUid():((typeof C!=='undefined'&&C.uid)||ident.uid);
       const body={fields:{s:{stringValue:JSON.stringify(j)},u:{stringValue:du},ua:{stringValue:(navigator.userAgent||'').slice(0,200)},at:{timestampValue:new Date().toISOString()}}};
       const r=await fetch(fsDoc()+'users/'+encodeURIComponent(ident.uid)+'/push/'+id,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
       if(r.ok)return {ok:true,code:'',uid:ident.uid,kind:ident.kind};
