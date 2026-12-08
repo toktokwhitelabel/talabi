@@ -962,8 +962,15 @@ function exGrade(eid,manual){
   }).catch(function(e){var em=String(e&&e.message||e);if(manual)toast('مش قادر أكمّل: '+v8err(e));return {err:'net',msg:em}});
 }
 /* ---------- تبويب الامتحانات ---------- */
+function v8proCardEx(){
+  return '<section class="card" style="padding:16px;text-align:center;margin-top:8px">'
+  +'<div style="font-size:30px;line-height:1">🏆</div>'
+  +'<b style="display:block;font-size:17px;margin-top:6px">الامتحانات أونلاين في خطة برو</b>'
+  +'<p class="mut" style="margin:6px 0 12px">اعمل امتحان اختيار من متعدد، الطالب يفتحه بلينكه، والتصحيح والدرجة بيتحسبوا لوحدهم وتظهر في بوابة ولي الأمر.</p>'
+  +'<button class="pri" style="width:100%" data-act="showSub" data-args="[]">شوف خطة برو</button></section>';
+}
 function viewE(){
-  if(!v8pro())return v8proCard();
+  if(!v8pro())return v8proCardEx();
   var h='<div class="two" style="margin:6px 0 10px"><button class="pri" style="margin:0" data-act="exForm" data-args="[]" '+(S.groups.length?'':'disabled style="opacity:.5"')+'>امتحان جديد</button><button class="sec" style="margin:0" data-act="exGrade" data-args="[null, true]">تحديث التسليمات</button></div>';
   if(!C.uid){
     h+='<section class="card" style="padding:14px;background:var(--warnbg);border:0"><b>الامتحانات محتاجة حساب</b>'
