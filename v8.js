@@ -21,8 +21,9 @@ function v8load(){
 function v8save(){V8S.at=Date.now();try{localStorage.setItem(V8KEY,JSON.stringify(V8S))}catch(e){}}
 
 /* ---------- خطة برو ---------- */
+function v8uid(){try{if(window.AUTH&&AUTH.acc&&AUTH.acc.uid)return String(AUTH.acc.uid)}catch(e){}return String(C.uid||'')}
 function v8pro(){
-  try{return !!(licOk()&&((M.lic&&M.lic.plan==='P')||(M.licDoc&&M.licDoc.plan==='P')))}catch(e){return false}
+  try{return !!(licOk()&&M.lic&&M.lic.plan==='P')}catch(e){return false}
 }
 function v8proCard(){
   return '<section class="card" style="padding:16px;text-align:center;margin-top:8px">'
@@ -69,7 +70,7 @@ function v8studentPayload(sid){
   var py=[];
   try{py=(S.pays||[]).filter(function(p){return p.sid===sid}).sort(function(x,y){return x.d<y.d?1:-1}).slice(0,12).map(function(p){return p.d+'|'+(Math.round(Number(p.a))||0)})}catch(e){}
   return {
-    owner:String(C.uid||''),
+    owner:v8uid(),
     n:String(s.name||'').slice(0,80),
     g:String(g.name||'').slice(0,80),
     tn:String(V8S.tname||'').slice(0,80),
@@ -749,7 +750,7 @@ function exFsPut(e){
     if(!fbOn())return res({err:'nofb'});
     if(!C.uid)return res({err:'noauth'});
     var qs=(e.qs||[]).map(function(q){return JSON.stringify({q:String(q.q||''),o:(q.o||[]).map(function(x){return String(x||'')})})});
-    var body={fields:{owner:{stringValue:String(C.uid)},t:{stringValue:String(e.title||'').slice(0,120)},gid:{stringValue:String(e.gid||'')},q:{arrayValue:{values:qs.map(function(s){return {stringValue:s}})}},at:{integerValue:String(Math.round(+e.at||Date.now()))}}};
+    var body={fields:{owner:{stringValue:v8uid()},t:{stringValue:String(e.title||'').slice(0,120)},gid:{stringValue:String(e.gid||'')},q:{arrayValue:{values:qs.map(function(s){return {stringValue:s}})}},at:{integerValue:String(Math.round(+e.at||Date.now()))}}};
     var url='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/exam/'+encodeURIComponent(e.id);
     fbToken().then(function(t){
       return fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
@@ -903,7 +904,7 @@ function exGrade(eid,manual){
   if(!v8pro())return Promise.resolve({err:'nopro'});
   var url='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents';
   var TOK='';
-  var body={structuredQuery:{from:[{collectionId:'exam_sub'}],where:{fieldFilter:{field:{fieldPath:'owner'},op:'EQUAL',value:{stringValue:C.uid}}},limit:200}};
+  var body={structuredQuery:{from:[{collectionId:'exam_sub'}],where:{fieldFilter:{field:{fieldPath:'owner'},op:'EQUAL',value:{stringValue:v8uid()}}},limit:200}};
   return fbToken().then(function(t){
     TOK=t;
     return fetch(url+':runQuery?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
