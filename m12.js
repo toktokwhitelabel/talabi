@@ -498,9 +498,10 @@
     return b;
   }
 
-  /* ---------- الخطوة اللي محتاجة موافقة: توليد بالذكاء الاصطناعي ---------- */
-  /* مش متفعّلة. بتشتغل بس لو M12.cfg.ai=1 ومفتاح متسجل، وده محتاج موافقة فارس. */
+  /* ---------- التحسين بالذكاء الاصطناعي (مقسّم لدروس طويلة) ---------- */
   var M12_WORKER = 'https://talabi-ai.tuktuk7ba.workers.dev';
+  var M12_CHUNK = 600;      /* حروف لكل جزء */
+  var M12_MAX_CHUNKS = 6;   /* سقف الأجزاء — الزيادة بتفضل على المحرك المحلي */
   /* النداء بيروح للـWorker (المفتاح Secret هناك، مش في الصفحة)، والتوكن توكن المدرس */
   function m12aiToken() {
     return Promise.resolve().then(function () {
@@ -509,13 +510,43 @@
       return '';
     }).catch(function () { return ''; });
   }
-  function m12aiGen(L) {
+
+  /* تقسيم نص الدرس عند حدود الجمل لأجزاء ~M12_CHUNK حرف */
+  function m12split(text) {
+    var t = String(text || '').replace(/\r/g, ' ').replace(/\s+/g, ' ').trim();
+    var sents = [], buf = '';
+    for (var i = 0; i < t.length; i++) {
+      var ch = t.charAt(i);
+      buf += ch;
+      if (ch === '.' || ch === '!' || ch === '?' || ch === '؟' || ch === '؛') {
+        if (buf.trim()) sents.push(buf.trim());
+        buf = '';
+      }
+    }
+    if (buf.trim()) sents.push(buf.trim());
+    var out = [], cur = '';
+    function flush() { if (cur) { out.push(cur); cur = ''; } }
+    sents.forEach(function (s) {
+      while (s.length > M12_CHUNK) { flush(); out.push(s.slice(0, M12_CHUNK)); s = s.slice(M12_CHUNK); }
+      if (cur && (cur.length + 1 + s.length) > M12_CHUNK) flush();
+      cur = cur ? (cur + ' ' + s) : s;
+    });
+    flush();
+    /* آخر جزء أقصر من ١٤٠ حرف نضمّه للي قبله (الـWorker بيرفض أقل من ١٢٠) */
+    if (out.length > 1 && out[out.length - 1].length < 140) {
+      var tail = out.pop();
+      out[out.length - 1] = out[out.length - 1] + ' ' + tail;
+    }
+    return out;
+  }
+
+  function m12aiGen(title, text) {
     return m12aiToken().then(function (t) {
       if (!t) throw new Error('no_token');
       return fetch(M12_WORKER + '/v1/lesson', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + t },
-        body: JSON.stringify({ title: String(L.title || '').slice(0, 90), text: String(L.text || '') })
+        body: JSON.stringify({ title: String(title || '').slice(0, 90), text: String(text || '') })
       }).then(function (r) {
         return r.json().then(function (j) {
           if (!r.ok) throw new Error((j && j.error) || ('http_' + r.status));
@@ -524,16 +555,92 @@
       });
     });
   }
+
+  /* رسالة واضحة للمدرس حسب سبب الفشل */
+  function m12aiMsg(code) {
+    var c = String(code || '');
+    if (c === 'no_token') return 'سجّل دخول بحسابك عشان التحسين الذكي';
+    if (c === 'too_long') return 'الدرس أطول من ٦ أجزاء — الورقة اتعملت بالمحرك المحلي';
+    if (c === 'user_daily_cap' || c === 'app_daily_cap') return 'حصّة التحسين الذكي خلصت النهاردة — الورقة اتعملت بالمحرك المحلي';
+    return 'التحسين الذكي مش متاح دلوقتي — الورقة اتعملت بالمحرك المحلي';
+  }
+
+  /* دمج نتائج الأجزاء: من غير أسئلة أو خيارات أو مصطلحات مكرّرة، وبنفس شكل رد الـWorker */
+  function m12merge(parts) {
+    var items = [], seenQ = {}, seenOpt = {}, objectives = [], terms = [], summary = [], numbers = [],
+      fill = [], tf = [], sa = [], bank = [], review = [];
+    function addTerm(x) {
+      var k = m12n(x && x.t);
+      if (!k || terms.some(function (y) { return m12n(y.t) === k; })) return;
+      terms.push(x);
+    }
+    parts.forEach(function (r) {
+      var ex = (r && r.exam) || {}, nt = (r && r.note) || {}, hw = (r && r.hw) || {};
+      (ex.items || []).forEach(function (it) {
+        var k = m12n(it && it.q);
+        if (!k || seenQ[k]) return;
+        if (it.type === 'mcq') {
+          var dup = false;
+          (it.o || []).forEach(function (o) { if (seenOpt[m12n(o)]) dup = true; });
+          if (dup) return;
+          (it.o || []).forEach(function (o) { seenOpt[m12n(o)] = 1; });
+        }
+        seenQ[k] = 1;
+        items.push(it);
+      });
+      objectives = m12uniq(objectives.concat(nt.objectives || []));
+      (nt.terms || []).forEach(addTerm);
+      summary = summary.concat(nt.summary || []);
+      numbers = m12uniq(numbers.concat(nt.numbers || []));
+      review = m12uniq(review.concat(nt.review || []));
+      fill = fill.concat(hw.fill || []);
+      tf = tf.concat(hw.tf || []);
+      sa = sa.concat(hw.sa || []);
+      bank = m12uniq(bank.concat(hw.bank || []));
+    });
+    items = items.slice(0, 12);
+    fill = fill.slice(0, 6); tf = tf.slice(0, 4); sa = sa.slice(0, 3);
+    bank = m12uniq(fill.map(function (q) { return q.k; }).concat(bank)).slice(0, 12);
+    return {
+      source: 'ai', at: Date.now(),
+      exam: { items: items, marks: items.length },
+      note: {
+        objectives: objectives.slice(0, 5), terms: terms.slice(0, 8),
+        summary: summary.slice(0, 7), numbers: numbers.slice(0, 5), review: review.slice(0, 5)
+      },
+      hw: { fill: fill, tf: tf, sa: sa, bank: bank }
+    };
+  }
+
+  function m12aiRun(L) {
+    var chunks = m12split(L.text);
+    if (chunks.length > M12_MAX_CHUNKS) return Promise.reject(new Error('too_long'));
+    var parts = [], chain = Promise.resolve();
+    chunks.forEach(function (c, i) {
+      chain = chain.then(function () {
+        L.aiProg = (i + 1) + '/' + chunks.length;
+        return m12aiGen(L.title, c).then(function (r) { parts.push(r); });
+      });
+    });
+    return chain.then(function () { L.aiProg = ''; return m12merge(parts); });
+  }
+
   /* تحسين في الخلفية: المحرك المحلي بيطلع الورقة فورًا، ولما الـAI يرد بنستبدلها ونحفظ */
   function m12aiUpgrade(L) {
-    m12aiGen(L).then(function (res) {
-      if (!res || !res.exam || !res.exam.items || res.exam.items.length < 4) return;
-      L.out = res; L.aiAt = Date.now();
+    L.aiState = 'run'; L.aiMsg = ''; L.aiErr = '';
+    m12aiRun(L).then(function (res) {
+      if (!res || !res.exam || !res.exam.items || res.exam.items.length < 4) throw new Error('weak_output');
+      L.out = res; L.aiAt = Date.now(); L.aiState = 'ok'; L.aiProg = '';
       m12save();
       if (M12V && M12V.id === L.id) { try { m12Open(L.id); } catch (e) { } }
-      toast('الأسئلة اتولّدت بالذكاء الاصطناعي');
+      toast('الأسئلة اتولّدت بالذكاء الاصطناعي (' + res.exam.items.length + ' سؤال)');
     }).catch(function (e) {
+      L.aiState = 'off'; L.aiProg = '';
+      L.aiMsg = m12aiMsg(e && e.message);
       try { console.warn('m12 ai:', e && e.message); } catch (x) { }
+      m12save();
+      toast(L.aiMsg);
+      if (M12V && M12V.id === L.id) { try { render(); } catch (x) { } }
     });
   }
 
@@ -686,6 +793,7 @@
       return '<button class="' + (k === t[0] ? 'on' : '') + '" data-act="m12kind" data-args="' + AJ([t[0]]) + '">' + t[1] + '</button>';
     }).join('');
     var h = '<div class="m12seg">' + tabs + '</div>';
+    if (L.aiMsg) { h += '<div class="m12ai">🤖 ' + L.aiMsg + '</div>'; }
     if (((L.out.exam && L.out.exam.items) || []).length < 3) {
       h += '<div class="m12ai">⚠️ الورقة طلعت قصيرة لأن نص الدرس مش كفاية. زوّد فقرة أو اتنين من الكتاب وولّد تاني.</div>';
     }
