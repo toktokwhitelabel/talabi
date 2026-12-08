@@ -77,7 +77,15 @@
     } catch (e) {}
   }
 
-  function boot() { setTimeout(send, 700); }
+  function boot() {
+    /* إعادة تحميل مفروضة من service worker بعد تحديث: مش فتحة جديدة */
+    try {
+      var k = 'talabi-visit-' + pageName(), last = +(sessionStorage.getItem(k) || 0);
+      if (last && (Date.now() - last) < 20000) return;
+      sessionStorage.setItem(k, String(Date.now()));
+    } catch (e) {}
+    setTimeout(send, 700);
+  }
   try {
     if (document.readyState === 'complete') boot();
     else window.addEventListener('load', boot);
