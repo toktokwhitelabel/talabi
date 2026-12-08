@@ -59,6 +59,7 @@
       if (s.fbclid) fields.fbclid = { stringValue: s.fbclid };
       var d = deviceId();
       if (d) fields.dev = { stringValue: d };
+      try { if (navigator.language) fields.lang = { stringValue: String(navigator.language).slice(0, 10) }; } catch (e) {}
       try { if (window.TALABI_VERSION) fields.v = { stringValue: String(window.TALABI_VERSION) }; } catch (e) {}
       var id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       var body = {
