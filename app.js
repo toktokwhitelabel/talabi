@@ -1543,8 +1543,12 @@ async function licSyncLic(){
 async function licDocSync(){
   const u=fbUid();if(!u)return true;
   try{
-    const d=await fsGetDoc('lic/'+u);
-    if(!d){M.licDoc=null;saveM();return true}
+    let h=fsAuth();
+    try{ const t=await fbToken(); if(t)h={Authorization:'Bearer '+t}; }catch(e){}
+    const r=await fetch(fsDoc()+'lic/'+encodeURIComponent(u)+'?key='+FB.apiKey,{headers:h});
+    if(r.status===404){M.licDoc=null;saveM();return true}
+    if(!r.ok)return false;
+    const d=await r.json().catch(()=>({}));
     const f=d.fields||{},until=sVal(f,'untilTs')||'',plan=sVal(f,'plan')||'B';
     M.licDoc={until:String(until).slice(0,10),plan,checkedAt:Date.now()};saveM();
     return true;
