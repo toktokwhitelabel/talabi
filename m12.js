@@ -1,5 +1,5 @@
 /* ============================================================
-   طلابي v11.6 — «مذاكرتي»
+   طلابي v11.8 — «مذاكرتي»
    المدرس يكتب/يلزق نص الدرس (أو عنوانه) فيطلع:
    امتحان + مذكرة + واجب جاهزين للطباعة أو الواتساب.
    كله بيشتغل بدون إنترنت ومن غير أي خدمة مدفوعة.
@@ -103,6 +103,23 @@
     return out;
   }
 
+  /* نص ملزوق من غير نقط خالص (فقرة واحدة طويلة): بنقسّمها عند «و» على حدود الكلام
+     عشان المحرك يلاقي جمل يطلّع منها أسئلة. الجمل العادية زي ما هي. */
+  function m12splitLong(s) {
+    s = String(s || '').trim();
+    if (s.length <= 200) return [s];
+    var out = [], rest = s;
+    while (rest.length > 200) {
+      var cut = -1, i = rest.indexOf(' و', 100);
+      while (i > 0 && i < 200) { cut = i; i = rest.indexOf(' و', i + 2); }
+      if (cut < 0) { cut = rest.indexOf(' و', 160); if (cut < 0) break; }
+      out.push(rest.slice(0, cut).trim());
+      rest = rest.slice(cut + 1).trim();
+    }
+    if (rest) out.push(rest);
+    return out.length ? out : [s];
+  }
+
   function m12parse(text) {
     var lines = String(text || '').replace(/\r/g, '').split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
     var sents = [], heads = [];
@@ -112,9 +129,11 @@
         return;
       }
       m12splitSents(ln.replace(/^[\u2022\-\*]\s*/, '')).forEach(function (s) {
-        if (s.replace(/\s/g, '').length >= 20) {
-          sents.push({ t: s, h: heads.length ? heads[heads.length - 1] : '' });
-        }
+        m12splitLong(s).forEach(function (piece) {
+          if (piece.replace(/\s/g, '').length >= 20) {
+            sents.push({ t: piece, h: heads.length ? heads[heads.length - 1] : '' });
+          }
+        });
       });
     });
     /* المصطلحات: كلمات ومجموعات من كلمتين متكررة أو طويلة */
@@ -199,7 +218,43 @@
     t = String(t || '').trim();
     if (t.length < 28) return false;
     if (/^[\u2022\-\*\u2013\u2014•]/.test(t)) return false;
-    return !BAD_START[m12n(t.split(/\s+/)[0])];
+    var ws = t.split(/\s+/);
+    if (!BAD_START[m12n(ws[0])]) return true;
+    /* جملة بادئة برابط (ثم / في / بعد / أما...) دي طبيعة الشرح المتصل مش عيب.
+       زمان كانت بتترمي، وكان النص المترابط بيطلع منه سؤال أو اتنين. بنقبلها لو طويلة
+       وفيها كلام كفاية بعد الرابط. */
+    if (ws.length < 6 || t.length < 45) return false;
+    return !BAD_START[m12n(ws[1])];
+  }
+
+  /* البوابة: النص بيتقبل لو فيه كلام معقول. مش بنشترط عدد أسئلة معين —
+     لو النص طلع سؤالين أو تلاتة بناخدهم وبنكمّل. */
+  var M12_MIN_WORDS = 40;   /* أقل عدد كلمات يعتبر شرح */
+  var M12_MIN_SENTS = 2;    /* أقل عدد جمل كاملة */
+  function m12gate(text) {
+    var txt = String(text || '').replace(/\s+/g, ' ').trim();
+    var words = txt.split(/\s+/).filter(function (w) { return /[\u0621-\u064Aa-zA-Z0-9]/.test(w); }).length;
+    if (words < M12_MIN_WORDS) {
+      return {
+        ok: false, words: words, sents: 0,
+        msg: 'النص قصير أوي — محتاج ' + M12_MIN_WORDS + ' كلمة على الأقل. الصق فقرة كاملة من الدرس (٤ أو ٥ سطور) وجرّب تاني.'
+      };
+    }
+    var A;
+    try { A = m12parse(txt); } catch (e) { A = { sents: [] }; }
+    var usable = (A.sents || []).filter(function (s) { return m12okLine(s.t); }).length;
+    if (usable < M12_MIN_SENTS) {
+      return {
+        ok: false, words: words, sents: usable,
+        msg: 'الكلام ده مش شرح — محتاج جملتين كاملتين على الأقل. الصق فقرة من الكتاب فيها جمل كاملة، مش عنوان ولا كام كلمة.'
+      };
+    }
+    return { ok: true, words: words, sents: usable, A: A };
+  }
+  function m12qcount(n) {
+    if (n === 1) return 'سؤال واحد';
+    if (n === 2) return 'سؤالين';
+    return n + ' أسئلة';
   }
   function m12kindOf(t) {
     t = String(t || '');
@@ -214,8 +269,9 @@
   function m12numPool(head) {
     var k = m12n(head);
     if (/^[0-9]+$/.test(k)) return ['3', '4', '5', '6', '7', '8', '9'];
-    if (/ين$/.test(k)) return ['عشرين', 'ثلاثين', 'أربعين', 'خمسين', 'ستين'];
+    /* المثنى قبل «ين»: «ساعتين» كانت بتتحوّل لـ«ستين» والجملة تطلع مكسورة */
     if (/(تين|تان)$/.test(k)) return ['ساعتين', 'دقيقتين', 'يومين', 'أسبوعين', 'شهرين', 'سنتين'];
+    if (/ين$/.test(k)) return ['عشرين', 'ثلاثين', 'أربعين', 'خمسين', 'ستين'];
     return ['ثلاث', 'أربع', 'خمس', 'ست', 'سبع', 'ثمان', 'تسع', 'عشر'];
   }
   var NUMVAL = { 'ثلاث': 3, 'أربع': 4, 'خمس': 5, 'ست': 6, 'سبع': 7, 'ثمان': 8, 'تسع': 9, 'عشر': 10, 'عشرين': 20, 'ثلاثين': 30, 'أربعين': 40, 'خمسين': 50, 'ستين': 60 };
@@ -331,7 +387,19 @@
   /* صح/خطأ: الجملة الصح بتتاخد زي ما هي، والغلط بيتعمل بطريقتين آمنتين بس:
      تغيير رقم، أو تبديل التعريف نفسه (مش تبديل كلمة جوه الجملة) */
   var NUMRE = /(?:^|\s)([٠-٩\d]+|ساعتين|ساعتان|دقيقتين|يومين|أسبوعين|شهرين|سنتين|ثلاث|أربع|خمس|ست|سبع|ثمان|تسع|عشر|عشرين|ثلاثين|أربعين|خمسين)(?=\s|$|[.،])/;
+  /* الأعداد المركبة (ثمانية عشر / ثلاثة عشر): بنبدّل الجزء الأول بس،
+     عشان الجملة تفضل عربية سليمة بدل «ثمانية ثلاث» */
+  var NUMTEN = /(?:^|\s)(اثنا|اثني|ثلاثة|أربعة|خمسة|ستة|سبعة|ثمانية|تسعة)\s+عشر(?=\s|$|[.،])/;
   function m12falseOf(s, A, reg, rnd, bk) {
+    var t10 = NUMTEN.exec(s);
+    if (t10) {
+      var units = ['ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
+      var cur = m12n(t10[1]);
+      var alts = units.filter(function (u) { return m12n(u) !== cur; });
+      var pick = alts[Math.floor(rnd() * alts.length)];
+      var s10 = s.replace(t10[0], t10[0].replace(t10[1], pick));
+      if (s10 && s10 !== s) return { q: s10, sk: m12n(s), s2: m12n(s10), bk: bk };
+    }
     var m = NUMRE.exec(s);
     if (m) {
       var nw = m12numSwap(m[1]);
@@ -629,7 +697,7 @@
   function m12aiUpgrade(L) {
     L.aiState = 'run'; L.aiMsg = ''; L.aiErr = '';
     m12aiRun(L).then(function (res) {
-      if (!res || !res.exam || !res.exam.items || res.exam.items.length < 4) throw new Error('weak_output');
+      if (!res || !res.exam || !res.exam.items || res.exam.items.length < 2) throw new Error('weak_output');
       L.out = res; L.aiAt = Date.now(); L.aiState = 'ok'; L.aiProg = '';
       m12save();
       if (M12V && M12V.id === L.id) { try { m12Open(L.id); } catch (e) { } }
@@ -751,7 +819,8 @@
     var grade = (document.getElementById('m12gr') || {}).value || '';
     title = title.trim();
     if (!title) { toast('اكتب عنوان الدرس'); return; }
-    if (text.replace(/\s/g, '').length < 120) { toast('نص الدرس قصير — الصق فقرة أو أكتر'); return; }
+    var gate = m12gate(text);
+    if (!gate.ok) { toast(gate.msg); return; }
     var old = id ? m12byId(id) : null;
     var L = {
       id: old ? old.id : m12newId(), seed: old ? (old.seed || 1) : 1, at: Date.now(),
@@ -761,8 +830,10 @@
     /* بنولّد الأول وبعدين نحفظ — عشان النص الضعيف ميعملش درس فاضي */
     try { L.out = m12build(L, L.seed); } catch (e) { toast('مش قادر أولّد من النص ده — جرّب نص أوضح'); return; }
     try { m12aiUpgrade(L); } catch (e) { }
-    if (!L.out || !L.out.exam || L.out.exam.items.length < 4) {
-      toast('الشرح مش كفاية — محتاج فقرات كاملة عشان يطلع امتحان سليم');
+    /* مش بنرفض لو الأسئلة قليلة — بناخد اللي النص يديه. الرفض بس لو مطلعش ولا سؤال. */
+    var nq = (L.out && L.out.exam && L.out.exam.items) ? L.out.exam.items.length : 0;
+    if (!nq) {
+      toast('مقدرتش أطلع أسئلة من النص ده — اتأكد إنه شرح فيه جمل كاملة وجرّب تاني');
       return;
     }
     if (old) { for (var kk in L) old[kk] = L[kk]; L = old; }
@@ -771,7 +842,8 @@
     closeM();
     render();
     m12Open(L.id);
-    toast('جاهز: امتحان ومذكرة وواجب');
+    toast(nq >= 4 ? 'جاهز: امتحان ومذكرة وواجب'
+      : 'جاهز: امتحان ومذكرة وواجب — الورقة فيها ' + m12qcount(nq) + '. زوّد نص الدرس لو عايز أسئلة أكتر');
   }
 
   /* ---------- شاشة الدرس ---------- */
@@ -1173,7 +1245,7 @@
   window.m12del = m12del; window.m12delGo = m12delGo;
   window.m12print = m12print; window.m12wa = m12wa; window.m12toExam = m12toExam;
   window.m12back = function () { window.__m12id = ''; render(); };
-  window.__m12 = { build: m12build, parse: m12parse, doc: m12doc, state: M12 };
+  window.__m12 = { build: m12build, parse: m12parse, doc: m12doc, state: M12, gate: m12gate, okLine: m12okLine };
 
   /* ---------- تشغيل ---------- */
   m12load();
