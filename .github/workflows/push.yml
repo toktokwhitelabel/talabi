@@ -31,6 +31,12 @@ jobs:
           node-version: '20'
       - name: تثبيت web-push
         run: npm install web-push@3 --no-save --no-audit --no-fund
+      - name: فحص تطابق مفاتيح VAPID
+        run: node .github/scripts/check-vapid.mjs
+        env:
+          VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          APP_URL: https://toktokwhitelabel.github.io/talabi/app.js
       - name: إرسال التذكيرات
         run: node .github/scripts/send-push.mjs
         env:

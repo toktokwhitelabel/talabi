@@ -306,13 +306,17 @@ async function main() {
           if (p._marker) await markSent(p._marker, dataUid, p._gid, nowC.date, p._time);
         } catch (e) {
           const code = e && e.statusCode;
-          if (code === 404 || code === 410) {
+          const body = String((e && e.body) || (e && e.message) || e);
+          const vapidMismatch = code === 403 && /VAPID credentials/i.test(body);
+          if (code === 404 || code === 410 || vapidMismatch) {
             await fsFetch(`/users/${encodeURIComponent(uid)}/push/${encodeURIComponent(subId)}`, { method: 'DELETE' });
             removed++;
-            log(`✗ ${uid.slice(0, 6)}…: الاشتراك انتهى (${code}) واتمسح`);
+            log(vapidMismatch
+              ? `✗ ${uid.slice(0, 6)}…: مفتاح VAPID مختلف عن اللي اتعمل بيه الاشتراك (403) — الاشتراك اتمسح، لازم يتعمل من جديد من التطبيق`
+              : `✗ ${uid.slice(0, 6)}…: الاشتراك انتهى (${code}) واتمسح`);
           } else {
             sentFail++;
-            log(`✗ ${uid.slice(0, 6)}…: ${code || ''} ${String((e && e.body) || (e && e.message) || e).slice(0, 140)}`);
+            log(`✗ ${uid.slice(0, 6)}…: ${code || ''} ${body.slice(0, 140)}`);
           }
           break;
         }

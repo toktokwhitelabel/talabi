@@ -325,7 +325,10 @@ function saveGroup(id){
 }
 
 function studentForm(id){
-  const s=id?S.students.find(x=>x.id===id):{name:'',phone:'',gid:S.groups[0].id,fee:'',start:S.month};
+  const s=id?S.students.find(x=>x.id===id):{name:'',phone:'',gid:(S.groups[0]||{}).id||'',fee:'',start:S.month};
+  if(!s)return;
+  if(!/^\d{4}-\d{2}$/.test(String(s.start||'')))s.start=S.month; /* v11.6.1: طالب قديم من غير شهر بداية */
+  if(!s.startDay)s.startDay=s.start+'-01';
   const opts=S.groups.map(g=>`<option value="${g.id}" ${g.id===s.gid?'selected':''}>${esc(g.name)}</option>`).join('');
   openM(`<h3>${id?'تعديل الطالب':'طالب جديد'}</h3>
   <label>اسم الطالب</label><input id="sn" value="${esc(s.name)}">
@@ -950,6 +953,16 @@ async function pushEnable(){
     const reg=await navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(typeof TALABI_VERSION!=='undefined'?TALABI_VERSION:''),{scope:'./',updateViaCache:'none'});
     await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
+    /* لو الاشتراك القديم اتعمل بمفتاح VAPID تاني، لازم يتلغى ويتعمل من جديد —
+       الاشتراك القديم مستحيل يتوقّع بالمفتاح الحالي وكل إرسال هيرجع 403 */
+    if(sub){
+      const want=b64ToU8(VAPID_PUBLIC);
+      let cur=null;
+      try{const k=sub.options&&sub.options.applicationServerKey;if(k)cur=new Uint8Array(k)}catch(e){}
+      let same=!!(cur&&cur.length===want.length);
+      if(same)for(let i=0;i<want.length;i++){if(cur[i]!==want[i]){same=false;break}}
+      if(!same&&cur){try{await sub.unsubscribe()}catch(e){}sub=null}
+    }
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(VAPID_PUBLIC)});
     let res={ok:false,code:'?'};
     for(let i=0;i<3&&!res.ok;i++){res=await pushSave(sub);if(!res.ok&&i<2)await new Promise(r=>setTimeout(r,1500*(i+1)))}
@@ -1530,8 +1543,12 @@ async function licSyncLic(){
 async function licDocSync(){
   const u=fbUid();if(!u)return true;
   try{
-    const d=await fsGetDoc('lic/'+u);
-    if(!d){M.licDoc=null;saveM();return true}
+    let h=fsAuth();
+    try{ const t=await fbToken(); if(t)h={Authorization:'Bearer '+t}; }catch(e){}
+    const r=await fetch(fsDoc()+'lic/'+encodeURIComponent(u)+'?key='+FB.apiKey,{headers:h});
+    if(r.status===404){M.licDoc=null;saveM();return true}
+    if(!r.ok)return false;
+    const d=await r.json().catch(()=>({}));
     const f=d.fields||{},until=sVal(f,'untilTs')||'',plan=sVal(f,'plan')||'B';
     M.licDoc={until:String(until).slice(0,10),plan,checkedAt:Date.now()};saveM();
     return true;
