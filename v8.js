@@ -22,7 +22,7 @@ function v8save(){V8S.at=Date.now();try{localStorage.setItem(V8KEY,JSON.stringif
 
 /* ---------- خطة برو ---------- */
 function v8pro(){
-  try{return !!(licOk()&&M.lic&&M.lic.plan==='P')}catch(e){return false}
+  try{return !!(licOk()&&((M.lic&&M.lic.plan==='P')||(M.licDoc&&M.licDoc.plan==='P')))}catch(e){return false}
 }
 function v8proCard(){
   return '<section class="card" style="padding:16px;text-align:center;margin-top:8px">'
