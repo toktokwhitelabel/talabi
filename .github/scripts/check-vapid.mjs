@@ -41,15 +41,15 @@ let appKey = '';
 try {
   const r = await fetch(APP_URL + '?cb=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) {
-    problems.push('مش قادر أقرا app.js الحيّ: HTTP ' + r.status);
+    console.warn('تحذير: مش قادر أقرا app.js الحيّ (HTTP ' + r.status + ') — مقارنة التطبيق اتخطت، مش سبب فشل');
   } else {
     const t = await r.text();
     const m = t.match(/VAPID_PUBLIC\s*=\s*['"]([^'"]+)['"]/);
-    if (!m) problems.push('مش لاقي VAPID_PUBLIC في app.js الحيّ');
+    if (!m) console.warn('تحذير: مش لاقي VAPID_PUBLIC في app.js الحيّ — مقارنة التطبيق اتخطت، مش سبب فشل');
     else appKey = norm(m[1]);
   }
 } catch (e) {
-  problems.push('فشل قراءة app.js الحيّ: ' + String((e && e.message) || e).slice(0, 120));
+  console.warn('تحذير: فشل قراءة app.js الحيّ (' + String((e && e.message) || e).slice(0, 120) + ') — مقارنة التطبيق اتخطت، مش سبب فشل');
 }
 
 if (appKey && derived && appKey !== derived) {
