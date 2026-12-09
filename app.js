@@ -1651,7 +1651,9 @@ function licBoot(){
   setTimeout(function(){const s3=gateState();if(s3!=='open'&&s3!=='locked')showGate('محتاجين نت مرة واحدة عشان نتأكد من حسابك واشتراكك. افتح النت واضغط «جرّب تاني».');},15000);
   licSync().then(()=>{
     const st=gateState();
-    if(st==='open'){const s2=document.getElementById('sub');if(s2)s2.classList.remove('on');document.body.classList.remove('locked');if(S.tab==='s')render()}
+    /* v11.9.7: بعد التحقق بنعيد الرسم دايمًا — البانر مبقى يترسم قبل الحكم،
+       فلازم يتعاد رسمه أول ما الحكم يوصل وإلا يفضل مخفي. */
+    if(st==='open'){const s2=document.getElementById('sub');if(s2)s2.classList.remove('on');document.body.classList.remove('locked');render()}
     else if(st==='locked')showSub();
     else showGate('محتاجين نت مرة واحدة عشان نتأكد من حسابك واشتراكك. افتح النت واضغط «جرّب تاني».');
   });
