@@ -1587,6 +1587,9 @@ async function licDocSync(){
   }catch(e){return false}
 }
 let licSyncing=false;
+/* v11.9.6: مفيش أي حكم تجربة/اشتراك على الشاشة قبل ما التحقق من السيرفر يخلص —
+   شاشة التحقق هي اللي تظهر، مش بانر بحكم قديم. */
+let gateSynced=false;
 async function licSync(){
   if(licSyncing)return;licSyncing=true;
   try{if(fbOn()){
@@ -1611,7 +1614,7 @@ async function licSync(){
        كده، وإلا شاشة الاشتراك تقول «خلصت» والرئيسية تقول «باقي ١٤ يوم». */
     const shownLeft=trialLeftSrv>0?trialLeftSrv:(!hasAcct?devLeft:0);
     const shownStart=accTrial||(!hasAcct?devStart:'');
-    M.gate={ok:gateOk,at:Date.now(),licUntil:licUntil,plan:plan,trialStart:shownStart,trialLeft:shownLeft,noAcct:!hasAcct};saveM();
+    M.gate={ok:gateOk,at:Date.now(),licUntil:licUntil,plan:plan,trialStart:shownStart,trialLeft:shownLeft,noAcct:!hasAcct};saveM();gateSynced=true;
   }}finally{licSyncing=false}
 }
 /* v11.9: الترخيص بقى على الحساب (lic/{uid}) — والكود القديم لسه بيشتغل كرجوع */
@@ -1749,6 +1752,7 @@ function renewLink(d){
   return 'https://wa.me/'+SUB_WA+'?text='+encodeURIComponent(t);
 }
 function trialNote(){
+  if(!gateSynced)return '';
   if(licOk()){
     const d=daysTo(licInfo().until);
     if(d!==null&&d<=7){
