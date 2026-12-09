@@ -103,6 +103,24 @@ async function fsList(path) {
   return out;
 }
 
+/* v11.9.15: كل اشتراكات البوش بـcollection group query.
+   قبل كده كنا بندور جوه users/{uid}/push لكل مستخدم في users، وأي اشتراك متخزن
+   تحت مستند أب مش موجود في users كان بيضيع (وكانت النتيجة دايمًا: اشتراكات اتفحصت 0). */
+async function fsQueryGroup(collId) {
+  const t = await fsToken();
+  const r = await fetch(BASE + ':runQuery', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collId, allDescendants: true }], limit: 1000 } }),
+  });
+  if (!r.ok) {
+    log('! فشل قراءة اشتراكات البوش: HTTP ' + r.status);
+    return [];
+  }
+  const j = await r.json().catch(() => []);
+  return (Array.isArray(j) ? j : []).map((x) => x && x.document).filter(Boolean);
+}
+
 const docId = (d) => d.name.split('/').pop();
 const str = (f, k) => (f && f[k] && f[k].stringValue) || '';
 
@@ -204,10 +222,20 @@ async function main() {
   let noData = 0;
   let notDue = 0;
 
-  for (const udoc of users) {
-    const uid = docId(udoc);
-    const subs = await fsList(`/users/${encodeURIComponent(uid)}/push`);
-    if (!subs.length && process.env.DEBUG_SESSIONS !== '1') continue;
+  const allSubs = await fsQueryGroup('push');
+  const subsByUid = new Map();
+  for (const sd of allSubs) {
+    const parts = String(sd.name || '').split('/');
+    const i = parts.lastIndexOf('push');
+    const parentUid = i > 0 ? parts[i - 1] : '';
+    if (!parentUid) continue;
+    if (!subsByUid.has(parentUid)) subsByUid.set(parentUid, []);
+    subsByUid.get(parentUid).push(sd);
+  }
+  log('اشتراكات البوش في فايربيز: ' + allSubs.length + ' (لـ ' + subsByUid.size + ' حساب)');
+
+  for (const [uid, subs] of subsByUid) {
+    if (!subs.length) continue;
 
     /* صاحب البيانات: كل قيم u في الاشتراكات، وبعدها uid نفسه — بناخد أحدث مستند فيه بيانات فعلًا */
     const cands = [];
