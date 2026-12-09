@@ -133,7 +133,8 @@ function v8pushPortal(sid){
     var p=v8p(sid);
     if(!p||!p.on)return res({skip:1});
     if(!fbOn())return res({err:'nofb'});
-    if(!C.uid||(!C.refresh&&!C.idToken))return res({err:'noauth'});
+    /* v11.9.12: حساب المدرس (AUTH) كفاية — قبل كده كان بيطلب جلسة C القديمة بس */
+    if(!v8hasAcct())return res({err:'noacct'});
     var d=v8studentPayload(sid);
     if(!d)return res({err:'nostudent'});
     fbToken().then(function(t){
@@ -159,7 +160,7 @@ function v8pushPortal(sid){
 }
 function v8delPortal(sid){
   var p=v8p(sid);if(!p)return Promise.resolve();
-  if(!C.uid||!C.idToken)return Promise.resolve();
+  if(!v8hasAcct())return Promise.resolve();
   var url='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/portal/'+encodeURIComponent(p.c);
   return fbToken().then(function(t){return fetch(url,{method:'DELETE',headers:{Authorization:'Bearer '+t}})}).catch(function(){});
 }
