@@ -340,6 +340,7 @@ function studentForm(id){
   <label>بدأ من يوم (اتركه أول الشهر لو دخل من البداية)</label><input id="sd" type="date" value="${esc(s.startDay||(s.start+'-01'))}"><div class="mut" style="font-size:12px;margin-top:2px">لو دخل في نص الشهر، اشتراك أول شهر بيتحسب بالتناسب على عدد الحصص.</div>
   ${id?`<button class="sec" style="width:100%" data-act="togglePause" data-args="${AJ([id])}">${s.paused?'رجّع الطالب للدراسة':'إيقاف الطالب مؤقتًا'}</button>`:''}
   ${id?`<button class="sec" style="width:100%" data-act="pkgForm" data-args="${AJ([id])}">باقة الحصص${curPkg(s)?' (الحالية: '+curPkg(s).n+' حصة)':''}</button>`:`<label>باقة حصص (اختياري، اتركها فاضية للنظام الشهري)</label><div class="two"><input id="pkn" type="number" inputmode="numeric" min="1" placeholder="عدد الحصص"><input id="pkp" type="number" inputmode="numeric" min="0" placeholder="السعر"></div>`}
+  <div id="sterr" class="mut" style="display:none;color:#B93A30;font-weight:700;margin:8px 0"></div>
   <button class="pri" data-act="saveStudent" data-args="${AJ([id||''])}">حفظ</button>
   ${id?`<button class="dng" data-act="del" data-args="${AJ(['@@el','s',id])}">حذف الطالب وكل مدفوعاته</button>`:''}`);
 }
@@ -349,7 +350,9 @@ function saveStudent(id){
   const o={name,phone:$('#sp').value.trim(),gphone:$('#sgp').value.trim(),gid:$('#sg').value,fee:Number($('#sf').value)||0,start:st,startDay:sd&&sd.slice(0,7)===st?sd:st+'-01'};
   if(id){const st0=S.students.find(x=>x.id===id),oldG=st0.gid;Object.assign(st0,o);
     if(oldG!==o.gid){const nm=(G(o.gid)||{}).name||'';log('stu','تم نقل الطالب '+name+' إلى مجموعة '+nm,null);setTimeout(()=>toast('اتنقل لمجموعة '+nm+'، تاريخه معاه'),250)}}
-  else{const ns={id:uid(),...o},pk=Math.floor(Number($('#pkn')&&$('#pkn').value)||0);if(pk>0)ns.pkgs=[{n:pk,price:Math.max(0,Number($('#pkp').value)||0),from:ymd(new Date())}];S.students.push(ns);log('stu','تم إضافة الطالب: '+name)}
+  else{const cap=stCap();
+    if(S.students.length>=cap){const e=$('#sterr');if(e){e.style.display='block';e.textContent='الخطة الأساسية لحد '+cap+' طالب. عشان تضيف أكتر من كده رقّي لبرو.'}toast('الخطة الأساسية لحد '+cap+' طالب — رقّي لبرو عشان تضيف أكتر');return}
+    const ns={id:uid(),...o},pk=Math.floor(Number($('#pkn')&&$('#pkn').value)||0);if(pk>0)ns.pkgs=[{n:pk,price:Math.max(0,Number($('#pkp').value)||0),from:ymd(new Date())}];S.students.push(ns);log('stu','تم إضافة الطالب: '+name)}
   save();closeM();render();
 }
 function del(b,k,id){
@@ -921,6 +924,16 @@ async function repShare(){if(!repBlob)return;try{await navigator.share({files:[n
 
 /* ===== v11.3: إشعارات حقيقية (Web Push) — بتوصل والتطبيق مقفول ===== */
 const VAPID_PUBLIC='BPlwcECyx429aMNQCLxZCdpc7kW9EPW3t6XoIGIRbAIZgrYAQhEdB0DuNqM6w3vTL_FY3Q6wsCM57XhH_e3wYxQ';
+/* v11.9.13: تشخيص أوضح للإشعارات — على الآيفون البوش مبيشتغلش غير بعد «إضافة للشاشة الرئيسية»،
+   وأي فشل بيظهر برسالة مفهومة بدل كود المتصفح. */
+function pushIsIOS(){try{return /iPad|iPhone|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}catch(e){return false}}
+function pushStandalone(){try{return !!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}catch(e){return false}}
+function pushWhy(e){const m=String((e&&e.message)||e||'');
+  if(/permission denied|NotAllowed/i.test(m))return 'المتصفح رفض إذن الإشعارات';
+  if(/push service|Registration failed/i.test(m))return 'المتصفح مش قادر يسجّل مع خدمة الإشعارات';
+  if(/NO_TOKEN_FOR_UID|USER_NOT_FOUND|NO_AUTH/i.test(m))return 'جلسة الحساب محتاجة تسجيل دخول تاني';
+  if(/AbortError/i.test(m))return 'الإذن اتلغى';
+  return (m.slice(0,80)||'خطأ غير معروف')}
 function b64ToU8(s){var p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 async function pushTokenFor(kind){if(kind==='auth'){try{const t=await aFreshToken();if(t)return t}catch(e){}throw new Error('NO_TOKEN_FOR_UID')}if(!C.idToken)throw new Error('NO_AUTH');if(Date.now()>C.exp)await fbRefresh();if(!C.idToken)throw new Error('NO_AUTH');return C.idToken}
 async function pushSave(sub){
@@ -946,6 +959,7 @@ async function pushSave(sub){
 function pushOn(){return !!(M.push&&M.push.on)}
 async function pushEnable(){
   try{
+    if(pushIsIOS()&&!pushStandalone()){toast('على الآيفون: الإشعارات والتطبيق مقفول بتشتغل بس بعد ما تضيف التطبيق للشاشة الرئيسية (زرار المشاركة في Safari ← إضافة إلى الشاشة الرئيسية).');return}
     if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast('المتصفح ده مش بيدعم الإشعارات. على الآيفون لازم تضيف التطبيق على الشاشة الرئيسية الأول.');return}
     const perm=await Notification.requestPermission();
     if(perm!=='granted'){toast('الإشعارات مقفولة. فعّلها من إعدادات المتصفح');return}
@@ -965,15 +979,30 @@ async function pushEnable(){
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToU8(VAPID_PUBLIC)});
     let res={ok:false,code:'?'};
     for(let i=0;i<3&&!res.ok;i++){res=await pushSave(sub);if(!res.ok&&i<2)await new Promise(r=>setTimeout(r,1500*(i+1)))}
-    M.push=res.ok?{on:true,at:Date.now()}:{on:false,at:0};saveM();
-    toast(res.ok?'تم تفعيل الإشعارات':('مش قادر أحفظ الاشتراك: '+(res.code||'?')+' — اضغط «إعادة التفعيل» تاني'));
+    /* v11.9.13: نتأكد إن الاشتراك اتسجل فعلًا على السيرفر قبل ما نقول «مفعّل» */
+    if(res.ok&&res.uid){try{const t2=await pushTokenFor(res.kind);const sid=String(sub.toJSON().endpoint||'').replace(/[^a-zA-Z0-9]/g,'').slice(-40);const chk=await fetch(fsDoc()+'users/'+encodeURIComponent(res.uid)+'/push/'+sid+'?key='+FB.apiKey,{headers:{Authorization:'Bearer '+t2}});if(!chk.ok)res={ok:false,code:'CHK_'+chk.status}}catch(e){res={ok:false,code:'CHK_ERR'}}}
+    M.push=res.ok?{on:true,at:Date.now(),err:''}:{on:false,at:0,err:(res.code||'?')};saveM();
+    toast(res.ok?'تم تفعيل الإشعارات — تذكير الحصص هيوصلك والتطبيق مقفول':('مش قادر أحفظ الاشتراك: '+(res.code||'?')+' — اضغط «إعادة التفعيل» تاني'));
     render();
-  }catch(e){toast('مش قادر أفعّل الإشعارات: '+((e&&e.message)||''))}
+  }catch(e){const w=pushWhy(e);M.push={on:false,at:0,err:w};saveM();toast('مش قادر أفعّل الإشعارات: '+w);render()}
+}
+/* v11.9.13: إصلاح ذاتي — لو الإشعارات مفعّلة والاشتراك اتغيّر أو ضاع، بنسجله تاني في كل فتحة للتطبيق */
+async function pushHeal(){
+  try{
+    if(!pushOn())return;
+    if(!('serviceWorker' in navigator)||!('PushManager' in window))return;
+    const reg=await navigator.serviceWorker.getRegistration();if(!reg)return;
+    const sub=await reg.pushManager.getSubscription();if(!sub)return;
+    const r=await pushSave(sub);
+    if(!r.ok){M.push=Object.assign({},M.push||{},{err:(r.code||'?')});saveM()}
+  }catch(e){}
 }
 window.pushEnable=pushEnable;
 function pushHTML(){
-  const on=pushOn();
-  return '<section class="card" style="padding:14px"><b>الإشعارات</b><p class="mut" style="margin:6px 0 10px">'+(on?'الإشعارات مفعّلة على الجهاز ده — تذكير الحصص هيوصل حتى والتطبيق مقفول.':'فعّل الإشعارات عشان تذكير الحصص يوصلك حتى والتطبيق مقفول.')+'</p><button class="'+(on?'sec':'pri')+'" style="margin:0" data-act="pushEnable" data-args="[]">'+(on?'إعادة التفعيل':'فعّل الإشعارات')+'</button></section>';
+  const on=pushOn(),err=(M.push&&M.push.err)||'',ios=pushIsIOS()&&!pushStandalone();
+  const tip=ios?'<p class="mut" style="margin:6px 0 0;color:#B93A30">على الآيفون: الإشعارات والتطبيق مقفول بتشتغل بس بعد ما تضيف التطبيق للشاشة الرئيسية (زرار المشاركة في Safari ← إضافة إلى الشاشة الرئيسية).</p>':'';
+  const bad=err?'<p class="mut" style="margin:6px 0 0;color:#B93A30">آخر محاولة: '+esc(err)+'</p>':'';
+  return '<section class="card" style="padding:14px"><b>الإشعارات</b><p class="mut" style="margin:6px 0 10px">'+(on?'الإشعارات مفعّلة على الجهاز ده — تذكير الحصص هيوصل حتى والتطبيق مقفول.':'فعّل الإشعارات عشان تذكير الحصص يوصلك حتى والتطبيق مقفول.')+'</p>'+tip+bad+'<button class="'+(on?'sec':'pri')+'" style="margin:0" data-act="pushEnable" data-args="[]">'+(on?'إعادة التفعيل':'فعّل الإشعارات')+'</button></section>';
 }
 /* class reminders */
 function daySessions(ds){
@@ -1198,7 +1227,7 @@ function fbErr(m){const t=String(m||'');
   if(/TOO_MANY_ATTEMPTS/.test(t))return 'محاولات كتير، استنى شوية وجرّب تاني.';
   if(/OPERATION_NOT_ALLOWED/.test(t))return 'تسجيل الدخول بالإيميل مش مفعّل في المشروع.';
   if(/NETWORK|Failed to fetch|Load failed|HTTP 5/.test(t))return 'مفيش نت. جرّب لما النت يرجع.';
-  if(/PERMISSION_DENIED|HTTP 403/.test(t))return 'السيرفر رفض العملية (قواعد الصلاحيات).';
+  if(/PERMISSION_DENIED|HTTP 403/.test(t)){let lk=true;try{lk=licOk()}catch(e){}return lk?'السيرفر رفض العملية (قواعد الصلاحيات).':'التجربة خلصت أو الاشتراك انتهى — الرفع للسحابة متوقف. بياناتك على الجهاز زي ما هي، وجدّد من صفحة الاشتراك عشان الرفع يرجع.'}
   if(/IDENTITY_MISMATCH/.test(t))return 'الحساب محتاج تسجيل دخول تاني عشان نزامن بياناتك (الإعدادات ← الحساب).';
   if(/DATA_TOO_LARGE|maximum allowed size|exceeds the maximum|too large|entity too large/i.test(t))return 'البيانات كبرت عن حد السحابة (مستند واحد ليه حد أقصى). خد نسخة احتياطية من الإعدادات، وامسح الطلاب القدامى أو الصور القديمة اللي مش محتاجها، وبعدين جرّب تاني.';
   return 'حصلت مشكلة، جرّب تاني.'}
@@ -1220,8 +1249,10 @@ const fbDoc=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/d
 async function fbPush(payload){const t=await fbToken();const now=new Date().toISOString();
   try{const raw=JSON.stringify(payload||snapshot());const bytes=(new TextEncoder().encode(raw)).length;if(bytes>900000)throw new Error('DATA_TOO_LARGE')}catch(e){if(String(e&&e.message)==='DATA_TOO_LARGE')throw e}
   try{localStorage.setItem('talabi-presync-v1',JSON.stringify(snapshot()))}catch(e){}
-  const body={fields:{data:{stringValue:JSON.stringify(payload||snapshot())},updatedAt:{timestampValue:now},email:{stringValue:C.email||''}}};
-  const r=await fetch(fbDoc()+'?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=email',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
+  /* v11.9.13: بنبعت عدد الطلاب كمان عشان السيرفر يقدر يفرض حد الخطة الأساسية */
+  const _pl=payload||snapshot();
+  const body={fields:{data:{stringValue:JSON.stringify(_pl)},updatedAt:{timestampValue:now},email:{stringValue:C.email||''},studentsCount:{integerValue:String((_pl&&_pl.students?_pl.students.length:(S.students||[]).length))}}};
+  const r=await fetch(fbDoc()+'?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=email&updateMask.fieldPaths=studentsCount',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});
   if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error((j.error&&j.error.message)||('HTTP '+r.status))}
   C.last=Date.now();C.pending=false;saveC()}
 async function fbPull(){const t=await fbToken();const r=await fetch(fbDoc(),{headers:{Authorization:'Bearer '+t}});
@@ -1502,6 +1533,9 @@ function trialLeftEff(){
   const g=M.gate;
   return (g&&g.at&&typeof g.trialLeft==='number')?g.trialLeft:trialLeft();
 }
+/* v11.9.13: حد طلاب الخطة الأساسية — برو بلا حد، وغير برو ١٠٠ طالب */
+const BASIC_MAX=100;
+function stCap(){try{if(licOk()&&licInfo()&&licInfo().plan==='P')return Infinity}catch(e){}return BASIC_MAX}
 function licOk(){
   const _d=M.licDoc;if(_d&&_d.until&&_d.until>=ymd(new Date()))return true;
   const l=M.lic;if(!l||!l.code||!l.until)return false;
@@ -1714,7 +1748,7 @@ function subSteps(){
   </div></div>`;
 }
 function subPlans(){
-  return `<div class="plan best"><b>⭐ أساسي</b><div class="pr">99 جنيه / شهر</div><div class="ft">لحد 50 طالب · حضور وغياب ودرجات وفلوس وواجبات · إرسال نتيجة الامتحان للجروب · شغل كامل أوفلاين وقفل برقم سري</div></div>
+  return `<div class="plan best"><b>⭐ أساسي</b><div class="pr">99 جنيه / شهر</div><div class="ft">لحد 100 طالب · حضور وغياب ودرجات وفلوس وواجبات · إرسال نتيجة الامتحان للجروب · شغل كامل أوفلاين وقفل برقم سري</div></div>
   <div class="plan"><b>✦ برو</b><div class="pr">199 جنيه / شهر</div><div class="ft">طلاب غير محدودين · كل مميزات أساسي + التقارير والنسخ الاحتياطي السحابي · دعم بأولوية</div></div>
   <div class="plan" style="border:2px solid #1F9D63"><b>📅 سنوي — وفّر شهرين</b><div class="pr">أساسي 990 جنيه / سنة · برو 1990 جنيه / سنة</div><div class="ft">نفس المميزات بسعر 10 شهور بدل 12 — وده اللي بننصح بيه لو المدرس مستمر.</div></div>`;
 }
@@ -1934,13 +1968,15 @@ function prevImport(){
 function importGo(){
   const list=parseStudents($('#itxt')?$('#itxt').value:''),gid=$('#ig')?$('#ig').value:'';
   if(!list.length){toast('مفيش طلاب في النص');return}
-  const g=G(gid);let added=0;
-  list.forEach(x=>{S.students.push({id:uid(),name:x.name,phone:x.phone,gphone:x.gphone,gid,fee:x.fee||0,start:S.month,startDay:S.month+'-01'});added++});
+  const g=G(gid);let added=0;const cap=stCap(),room=Math.max(0,cap-S.students.length);
+  list.forEach(x=>{if(added>=room)return;S.students.push({id:uid(),name:x.name,phone:x.phone,gphone:x.gphone,gid,fee:x.fee||0,start:S.month,startDay:S.month+'-01'});added++});
+  const skipped=list.length-added;
   log('stu','تم استيراد '+added+' طالب لمجموعة '+((g&&g.name)||''),null);
-  save();closeM();render();toast('تم استيراد '+added+' طالب');
+  save();closeM();render();
+  toast(skipped>0?('اتضاف '+added+' طالب، و'+skipped+' مااتضافوش — الخطة الأساسية لحد '+cap+' طالب'):('تم استيراد '+added+' طالب'));
 }
 
-loadM();loadC();load();licBoot();if(fbOn()&&C.idToken)cloudSync(true);setTimeout(function(){try{fbMigrateLegacy()}catch(e){}},4000);
+loadM();loadC();load();licBoot();setTimeout(function(){try{pushHeal()}catch(e){}},7000);if(fbOn()&&C.idToken)cloudSync(true);setTimeout(function(){try{fbMigrateLegacy()}catch(e){}},4000);
 
 /* ===== مساعدين تحويل الهاندلرز (CSP من غير inline) ===== */
 function modalBackdrop(el,ev){if(ev&&ev.target===el&&!window.stickyM)closeM()}
