@@ -1806,9 +1806,9 @@ function renderSub(){
   ${subSteps()}${subPlans()}
   <a class="pri" style="display:block;text-decoration:none;margin-top:14px;padding:14px;border-radius:14px;background:#1F9D63;color:#fff;font-weight:800" href="https://wa.me/${SUB_WA}?text=${encodeURIComponent('عايز أشترك في تطبيق طلابي')}" target="_blank" rel="noopener">للاشتراك على واتساب ${SUB_PHONE}</a>
   <div class="mut" style="margin-top:8px;font-size:13px;line-height:1.8">ادفع وابعت صورة إثبات الدفع على الرقم ده، وهنفعّل اشتراكك على حسابك على طول.</div>
-  <a style="display:block;text-decoration:none;margin-top:10px;padding:12px;border-radius:14px;background:#EEF3FA;color:#14213D;font-weight:700;font-size:14px;text-align:center" href="https://wa.me/${SUB_WA}?text=${encodeURIComponent('عندي مشكلة في تفعيل تطبيق طلابي')}" target="_blank" rel="noopener">عندي مشكلة في التفعيل — كلمنا واتساب</a>
+
   <div class="mut" style="margin-top:14px;font-size:13px;line-height:1.9">الاشتراك بيتفعّل على حسابك من الإدارة — مفيش كود بتكتبه. عندك كود قديم من قبل التحديث؟ <u data-act="licForm" data-args="${AJ([])}" style="cursor:pointer">فعّله من هنا</u>.</div>
-  <button class="sec" style="width:100%;margin-top:10px" data-act="exportBk" data-args="${AJ([])}">نزّل نسخة احتياطية من بياناتي</button>`;
+  <button class="sec" style="width:100%;margin-top:14px;font-weight:800;background:var(--card);border:1.5px solid var(--line);color:var(--ink)" data-act="exportBk" data-args="${AJ([])}">نزّل نسخة احتياطية من بياناتي</button>`;
 }
 function showSub(){renderSub();const s2=document.getElementById('sub');if(s2)s2.classList.add('on');document.body.classList.add('locked');closeM()}
 function subCard(){
