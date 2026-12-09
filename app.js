@@ -1607,7 +1607,11 @@ async function licSync(){
     /* v11.9.2: جهاز جديد لسه مالهوش حساب = باب التسجيل مفتوح (مفيش مستند users لسه).
        ولو مفيش حساب خالص، التجربة بتحسب من تاريخ الجهاز زي الأول. */
     const gateOk=!!(licActive||trialLeftSrv>0||(!hasAcct&&(devLeft>0||!devStart)));
-    M.gate={ok:gateOk,at:Date.now(),licUntil:licUntil,plan:plan,trialStart:accTrial,trialLeft:trialLeftSrv,noAcct:!hasAcct};saveM();
+    /* v11.9.4: لسه مفيش حساب = التجربة محسوبة من تاريخ الجهاز، فلازم تتسجّل في الحكم
+       كده، وإلا شاشة الاشتراك تقول «خلصت» والرئيسية تقول «باقي ١٤ يوم». */
+    const shownLeft=trialLeftSrv>0?trialLeftSrv:(!hasAcct?devLeft:0);
+    const shownStart=accTrial||(!hasAcct?devStart:'');
+    M.gate={ok:gateOk,at:Date.now(),licUntil:licUntil,plan:plan,trialStart:shownStart,trialLeft:shownLeft,noAcct:!hasAcct};saveM();
   }}finally{licSyncing=false}
 }
 /* v11.9: الترخيص بقى على الحساب (lic/{uid}) — والكود القديم لسه بيشتغل كرجوع */
