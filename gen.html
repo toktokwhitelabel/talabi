@@ -94,7 +94,10 @@ a.lk b{display:block;font-size:14.5px}a.lk small{display:block;color:var(--mut);
 .cf .yes{background:#B3261E;color:#fff}
 .cf .no2{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
 .sub .r{flex-wrap:wrap}
-.sub .r button{flex:1 1 30%;white-space:nowrap}
+.sub .r button{flex:1 1 42%;white-space:nowrap}
+.ghost:disabled{opacity:.55}
+.subl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mut);margin-top:6px;line-height:1.6}
+.subl2{font-size:11.5px;color:var(--mut);white-space:nowrap}
 </style></head><body>
 <div class="hero"><div class="row"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#F2B01E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></svg></div><div><h1>لوحة إدارة طلابي</h1><p>خاصة بصاحب التطبيق فقط</p></div></div><div class="ptitle" id="ptitle" style="display:none">الملخص</div><span id="st">بيتأكد من الاتصال بالسيرفر…</span></div>
 <div class="wrap">
@@ -204,7 +207,7 @@ async function loadAll(){try{
   const [c,n,d]=await Promise.all([listAll('lic_codes'),listAll('admin_notes'),listAll('devices')]);
   const notes={};n.forEach(x=>{const id=x.name.split('/').pop();notes[id]={name:fv(x.fields,'name')||'',phone:fv(x.fields,'phone')||'',annual:fv(x.fields,'annual')===true}});
   DATA=c.map(x=>{const id=x.name.split('/').pop(),f=x.fields||{},nt=notes[id]||{};return{code:id,plan:fv(f,'plan')||'B',until:fv(f,'until')||'',used:fv(f,'used')===true,claimedAt:fv(f,'claimedAt')||'',createdAt:fv(f,'createdAt')||'',name:nt.name||'',phone:nt.phone||'',annual:nt.annual||false}}).sort((a,b)=>a.until<b.until?-1:a.until>b.until?1:0);
-  DATA.devCount=d.length;render();loadUsers()}catch(e){msg('فشل التحميل من السيرفر: '+((e&&e.message)||''),'err')}}
+  DATA.devCount=d.length;render();loadUsers();if(!UIDS.length)loadLic(true)}catch(e){msg('فشل التحميل من السيرفر: '+((e&&e.message)||''),'err')}}
 function daysLeft(u){return Math.ceil((new Date(u+'T23:59:59')-Date.now())/86400000)}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function chip(r){const d=daysLeft(r.until);if(!r.used)return d<0?'<span class="chip c-end">كود منتهي</span>':'<span class="chip c-gray">لسه ما اتفعّلش</span>';return d<0?'<span class="chip c-end">خلص من '+(-d)+' يوم</span>':d<=7?'<span class="chip c-soon">باقي '+d+' يوم</span>':'<span class="chip c-ok">شغال · باقي '+d+' يوم</span>'}
@@ -214,9 +217,9 @@ function render(){
   const act=DATAV.filter(r=>r.used&&daysLeft(r.until)>=0),soon=act.filter(r=>daysLeft(r.until)<=7),exp=DATAV.filter(r=>r.used&&daysLeft(r.until)<0),un=DATAV.filter(r=>!r.used&&daysLeft(r.until)>=0);
   document.getElementById('tiles').innerHTML=[[act.length,'اشتراك شغال','g'],[soon.length,'بينتهي خلال ٧ أيام','o'],[exp.length,'اشتراك خلص','r'],[un.length,'كود لسه ما اتفعّلش','b'],[DATA.devCount,'جهاز بدأ التجربة','p']].map((t,i)=>'<div class="tile t-'+t[2]+(i===4?' wide':'')+'"><b>'+t[0]+'</b><span>'+t[1]+'</span></div>').join('');
   const near=DATAV.filter(r=>r.used).slice(0,5);
-  document.getElementById('soon').innerHTML=near.length?near.map(rowHtml).join(''):'<div class="mut2">مفيش اشتراكات مفعّلة لسه.</div>';
-  document.getElementById('subs').innerHTML=(DATAV.length?DATAV.map(rowHtml).join(''):'<div class="mut2">مفيش أكواد لسه.</div>')+(H.length?'<div class="mut2">'+H.length+' كود مخفي · <a href="#" onclick="showHidden();return false">رجّعهم</a></div>':'')}
-function rowHtml(r){const c=esc(r.code),ini=esc((r.name||'؟').trim().charAt(0)||'؟');return '<div class="sub"><div class="av">'+ini+'</div><div class="sb"><div class="sn"><b>'+esc(r.name||'بدون اسم')+'</b>'+chip(r)+'</div><div class="sm">'+planName(r)+' · لحد <span dir="ltr">'+esc(r.until)+'</span>'+(r.phone?' · <span dir="ltr">'+esc(r.phone)+'</span>':'')+'</div><div class="sc" dir="ltr">'+c+'</div><div class="r"><button class="ghost" onclick="renewWa(\''+c+'\')">ابعت تجديد</button><button class="ghost" onclick="editNote(\''+c+'\')">اسم / رقم</button><button class="ghost" onclick="hideRec(\''+c+'\')">إخفاء</button></div></div></div>'}
+  document.getElementById('soon').innerHTML=near.length?near.map(function(r){return rowHtml(r,'h')}).join(''):'<div class="mut2">مفيش اشتراكات مفعّلة لسه.</div>';
+  document.getElementById('subs').innerHTML=(DATAV.length?DATAV.map(function(r){return rowHtml(r,'s')}).join(''):'<div class="mut2">مفيش أكواد لسه.</div>')+(H.length?'<div class="mut2">'+H.length+' كود مخفي · <a href="#" onclick="showHidden();return false">رجّعهم</a></div>':'')}
+function rowHtml(r,ctx){ctx=ctx||'s';const c=esc(r.code),ini=esc((r.name||'؟').trim().charAt(0)||'؟'),uid=uidByPhone(r.phone);return '<div class="sub"><div class="av">'+ini+'</div><div class="sb"><div class="sn"><b>'+esc(r.name||'بدون اسم')+'</b>'+chip(r)+'</div><div class="sm">'+planName(r)+' · لحد <span dir="ltr">'+esc(r.until)+'</span>'+(r.phone?' · <span dir="ltr">'+esc(r.phone)+'</span>':'')+'</div><div class="sc" dir="ltr">'+c+'</div><div class="subl">'+subLicLine(uid)+'</div><div class="r">'+subLicBtn(r,uid,ctx)+'<button class="ghost" onclick="renewWa(\''+c+'\')">ابعت تجديد</button><button class="ghost" onclick="editNote(\''+c+'\')">اسم / رقم</button><button class="ghost" onclick="hideRec(\''+c+'\')">إخفاء</button></div><div id="slf-'+ctx+'-'+c+'" style="display:none"></div></div></div>'}
 function renewWa(c){const r=DATA.find(x=>x.code===c);if(!r)return;const d=daysLeft(r.until),p=PRICES[r.plan][r.annual?1:0];
   waTo(r.phone,'أهلاً'+(r.name?' '+r.name:'')+'، اشتراكك في طلابي ('+planName(r)+') '+(d<0?'خلص بتاريخ ':'بينتهي بتاريخ ')+r.until+'.\nللتجديد: '+p+' جنيه، وبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهنفعّل اشتراكك على حسابك على طول.')}
 async function editNote(c){const r=DATA.find(x=>x.code===c);if(!r)return;const nm=prompt('اسم العميل',r.name);if(nm===null)return;const ph=prompt('رقم واتساب العميل',r.phone);if(ph===null)return;
@@ -375,14 +378,38 @@ function licChip(uid){if(!uid)return '';const s=licState(uid),c=s.k==='ok'?'c-ok
 function licLine(uid){const r=licRec(uid);if(!r||!r.untilMs)return '<div class="sm">مفيش مستند ترخيص</div>';return '<div class="sm">مرخّص لحد <span dir="ltr">'+ymd(new Date(r.untilMs))+'</span>'+(r.plan?' · '+planName({plan:r.plan,annual:false}):'')+'</div>'}
 function licName(uid){const i=INFO[uid]||{},r=licRec(uid)||{};return i.name||i.subject||i.email||r.name||('مدرس '+String(uid).slice(0,4))}
 function licSub(uid){const i=INFO[uid]||{},p=[];if(i.phone)p.push(i.phone);if(i.email)p.push(i.email);return p.length?p.join(' · '):('uid '+String(uid).slice(0,6)+'…'+String(uid).slice(-4))}
+/* v11.9.18: ربط تاب الاشتراكات بتاب التراخيص عن طريق رقم الموبايل */
+let PHIDX=null;
+function phIdx(){if(PHIDX)return PHIDX;const m={};Object.keys(INFO).forEach(function(u){const p=normPh(INFO[u].phone);if(p&&p.length>=8&&!m[p])m[p]=u});PHIDX=m;return m}
+function uidByPhone(p){const n=normPh(p);if(!n||n.length<8)return '';return phIdx()[n]||''}
+function subLic(uid){if(!uid)return null;const p=normPh((INFO[uid]||{}).phone);if(!p)return null;
+  const list=DATA.filter(function(r){return normPh(r.phone)===p});
+  if(!list.length)return null;
+  return list.slice().sort(function(a,b){const x=(b.used?1:0)-(a.used?1:0);if(x)return x;return (a.until||'')<(b.until||'')?1:-1})[0]}
+function subLicLine(uid){
+  if(!UIDS.length)return '<span class="subl2">بيدوّر على الحساب…</span>';
+  if(!uid)return '<span class="chip c-gray">مفيش حساب بالرقم ده</span>';
+  const u=licUntil(uid),r=licRec(uid),tl=trialLeft(uid);
+  if(u){const d=Math.ceil((u-Date.now())/864e5);
+    return (d<0?'<span class="chip c-end">منتهي من '+(-d)+' يوم</span>':d<=7?'<span class="chip c-soon">مرخّص · باقي '+d+' يوم</span>':'<span class="chip c-ok">مرخّص · باقي '+d+' يوم</span>')+
+      '<span class="subl2">لحد <span dir="ltr">'+ymd(new Date(u))+'</span>'+(r&&r.plan?' · '+esc(planName({plan:r.plan,annual:false})):'')+'</span>'}
+  return '<span class="chip c-gray">من غير ترخيص</span>'+(tl>=0?'<span class="subl2">تجربة باقي '+tl+' يوم</span>':'')}
+function subLicBtn(r,uid,ctx){
+  if(!UIDS.length)return '<button class="ghost" disabled>بيدوّر على الحساب…</button>';
+  if(!uid)return '<button class="ghost" disabled>مفيش حساب بالرقم ده</button>';
+  return '<button class="ghost" onclick="openSubLic('+Q+esc(r.code)+Q+','+Q+(ctx||'s')+Q+')">فعّل / مدّد</button>'}
+function licCodeLine(uid){const r=subLic(uid);if(!r)return '';
+  return '<div class="subl"><span class="subl2">كود الاشتراك:</span><span class="subl2" dir="ltr">'+esc(r.code)+'</span>'+
+    '<span class="subl2">· خطة الكود: '+esc(planName(r))+'</span>'+
+    '<span class="subl2">· لحد <span dir="ltr">'+esc(r.until||'—')+'</span></span></div>'}
 const LIC_ORD={ok:0,soon:1,end:2,trial:3,none:4};
 function licTarget(uid,days,custom){if(custom){return new Date(custom+'T23:59:59')}const cur=licUntil(uid),from=Math.max(Date.now(),cur||0),d=new Date(from+days*864e5);d.setHours(23,59,59,999);return d}
-async function loadLic(){try{const [l,d,u]=await Promise.all([listAll('lic'),listAll('devices'),listAll('users')]);
+async function loadLic(quiet){try{const [l,d,u]=await Promise.all([listAll('lic'),listAll('devices'),listAll('users')]);
   LIC=(l||[]).map(x=>{const id=x.name.split('/').pop(),f=x.fields||{},v=fv(f,'untilTs')||'';return{uid:id,plan:fv(f,'plan')||'',until:v,untilMs:tsMs(v),name:fv(f,'name')||''}});
   DEV={};(d||[]).forEach(x=>{const id=x.name.split('/').pop(),f=x.fields||{};DEV[id]=fv(f,'trialStart')||''});
   INFO={};(u||[]).forEach(x=>{const id=x.name.split('/').pop(),f=x.fields||{};INFO[id]={name:fv(f,'name')||'',subject:fv(f,'subject')||'',phone:fv(f,'phone')||'',email:fv(f,'email')||'',trialStart:fv(f,'trialStart')||''}});
   UIDS=Array.from(new Set([...(u||[]).map(x=>x.name.split('/').pop()),...Object.keys(DEV),...LIC.map(x=>x.uid)]));
-  renderLic();msg('التراخيص اتحدّثت ✓','ok')}catch(e){msg('فشل تحميل التراخيص: '+e.message,'err')}}
+  PHIDX=null;renderLic();if(DATA.length)render();if(!quiet)msg('التراخيص اتحدّثت ✓','ok')}catch(e){msg('فشل تحميل التراخيص: '+e.message,'err')}}
 let LICVIEW='acc',LICSEL={};
 function licAccounts(){return UIDS.filter(u=>INFO[u]||licRec(u))}
 function licDevices(){return UIDS.filter(u=>!INFO[u]&&!licRec(u))}
@@ -398,7 +425,7 @@ function renderLic(){const box=document.getElementById('lics');if(!box)return;
   const head='<div class="licn">مرخّصين: '+nLic+' من '+accs.length+' حساب مسجّل · أجهزة: '+licDevices().length+'</div>';
   if(!list.length){box.innerHTML=head+'<div class="mut2">مفيش صفوف في العرض ده.</div>';licSelUpd();return}
   box.innerHTML=head+list.map(uid=>{const isAcc=!!(INFO[uid]||licRec(uid));
-    return '<div class="sub" title="'+esc(uid)+'"><input type="checkbox" class="licchk" data-uid="'+esc(uid)+'"'+(LICSEL[uid]?' checked':'')+' onchange="licSel(this)"><div class="av">'+esc(licName(uid).slice(0,2))+'</div><div class="sb"><div class="sn"><b>'+esc(licName(uid))+'</b>'+licChip(uid)+'</div><div class="licsub">'+esc(licSub(uid))+'</div>'+licLine(uid)+
+    return '<div class="sub" title="'+esc(uid)+'"><input type="checkbox" class="licchk" data-uid="'+esc(uid)+'"'+(LICSEL[uid]?' checked':'')+' onchange="licSel(this)"><div class="av">'+esc(licName(uid).slice(0,2))+'</div><div class="sb"><div class="sn"><b>'+esc(licName(uid))+'</b>'+licChip(uid)+'</div><div class="licsub">'+esc(licSub(uid))+'</div>'+licLine(uid)+licCodeLine(uid)+
      (isAcc?'<div class="r"><button class="ghost" onclick="openLic('+Q+uid+Q+')">تفعيل / تمديد</button>'+(licUntil(uid)?'<button class="ghost" onclick="cancelLic('+Q+uid+Q+')">حذف الترخيص</button>':'')+'</div>':'')+
      '<div id="lf-'+uid+'" style="display:none"></div></div></div>'}).join('');
   licSelUpd()}
@@ -425,23 +452,32 @@ async function licDoDelete(){const us=Object.keys(LICSEL);if(!us.length)return;
   LICSEL={};const cf=document.getElementById('licconfirm');if(cf)cf.innerHTML='';
   await loadLic();
   msg(fail?('اتحذف '+ok+' صف · فشل '+fail+' صف'):('اتحذف '+ok+' صف'),fail?'err':'ok')}
+/* v11.9.18: نفس فورم الترخيص بيستخدم في تاب الاشتراكات وتاب التراخيص */
+function licForm(uid,key){const u=licUntil(uid),r=licRec(uid),cur=r&&r.plan==='B'?'B':'P';
+  return '<div class="vbox" style="margin-top:8px"><div class="mut" style="font-size:12.5px">'+esc(licName(uid))+' · <span dir="ltr">'+esc(String(uid).slice(0,8))+'…</span>'+(u?' · مرخّص لحد <span dir="ltr">'+ymd(new Date(u))+'</span>':'')+'</div>'+
+   '<label style="margin-top:8px">المدة</label>'+
+   '<select id="ld-'+key+'"><option value="30">شهر</option><option value="90">٣ شهور</option><option value="365">سنة</option><option value="custom">تاريخ مخصص</option></select>'+
+   '<label>الخطة</label><select id="lp-'+key+'"><option value="P"'+(cur==='P'?' selected':'')+'>برو</option><option value="B"'+(cur==='B'?' selected':'')+'>أساسي</option></select>'+
+   '<input id="lc-'+key+'" type="date" style="display:none;margin-top:8px">'+
+   '<button class="pri" style="margin-top:10px" onclick="saveLicKey('+Q+uid+Q+','+Q+key+Q+')">حفظ الترخيص</button></div>'}
+function licFormOpen(uid,key,box){box.innerHTML=licForm(uid,key);const sel=document.getElementById('ld-'+key);
+  if(sel)sel.onchange=function(){const c=document.getElementById('lc-'+key);if(c)c.style.display=this.value==='custom'?'block':'none'}}
 function openLic(uid){const box=document.getElementById('lf-'+uid);if(!box)return;
   if(box.style.display==='block'){box.style.display='none';return}
-  box.style.display='block';
-  box.innerHTML='<div class="vbox" style="margin-top:8px"><label style="margin-top:0">المدة</label>'+
-   '<select id="ld-'+uid+'"><option value="30">شهر</option><option value="90">٣ شهور</option><option value="365">سنة</option><option value="custom">تاريخ مخصص</option></select>'+
-   '<label>الخطة</label><select id="lp-'+uid+'"><option value="P">برو</option><option value="B">أساسي</option></select>'+
-   '<input id="lc-'+uid+'" type="date" style="display:none;margin-top:8px">'+
-   '<button class="pri" style="margin-top:10px" onclick="saveLic('+Q+uid+Q+')">حفظ الترخيص</button></div>';
-  const sel=document.getElementById('ld-'+uid);
-  sel.onchange=function(){document.getElementById('lc-'+uid).style.display=this.value==='custom'?'block':'none'}}
-async function saveLic(uid){try{const days=document.getElementById('ld-'+uid).value,plan=document.getElementById('lp-'+uid).value,custom=document.getElementById('lc-'+uid).value;
+  box.style.display='block';licFormOpen(uid,uid,box)}
+function openSubLic(code,ctx){ctx=ctx||'s';const r=DATA.find(function(x){return x.code===code});if(!r)return;
+  const uid=uidByPhone(r.phone),box=document.getElementById('slf-'+ctx+'-'+code);if(!box)return;
+  if(!uid){msg('مفيش حساب مسجّل بالرقم ده — اتأكد من رقم الحساب في users','err');return}
+  if(box.style.display==='block'){box.style.display='none';return}
+  box.style.display='block';licFormOpen(uid,'sc-'+ctx+'-'+code,box)}
+async function saveLicKey(uid,key){try{const days=document.getElementById('ld-'+key).value,plan=document.getElementById('lp-'+key).value,custom=document.getElementById('lc-'+key).value;
   if(days==='custom'&&!custom){msg('اختار التاريخ','err');return}
   const d=licTarget(uid,days==='custom'?0:Number(days),days==='custom'?custom:null),iso=d.toISOString(),tok=await tokenNow();
   const r=await fetch(B+'lic/'+uid+'?key='+K,{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},
     body:JSON.stringify({fields:{untilTs:{timestampValue:iso},plan:{stringValue:plan},at:{timestampValue:new Date().toISOString()}}})});
   if(!r.ok)throw new Error('HTTP '+r.status);
-  msg('اتحفظ ✓ لحد '+ymd(d),'ok');await loadLic()}catch(e){msg('فشل الحفظ: '+e.message,'err')}}
+  msg('اتحفظ ✓ لحد '+ymd(d),'ok');await loadLic(true);render()}catch(e){msg('فشل الحفظ: '+e.message,'err')}}
+function saveLic(uid){return saveLicKey(uid,uid)}
 async function cancelLic(uid){if(!confirm('حذف ترخيص '+licName(uid)+' نهائيًا؟ المستند هيتشال من السيرفر خالص.'))return;
   try{const tok=await tokenNow();const r=await fetch(B+'lic/'+uid+'?key='+K,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});
   if(!r.ok)throw new Error('HTTP '+r.status);msg('اتلغى ✓','ok');await loadLic()}catch(e){msg('فشل الإلغاء: '+e.message,'err')}}
