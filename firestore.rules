@@ -109,7 +109,10 @@ service cloud.firestore {
                     && request.resource.data.deviceId == dev
                     && request.resource.data.trialStart is timestamp
                     && request.resource.data.trialStart <= request.time;
-      allow update, delete: if false;
+      allow update: if false;
+      /* v11.9.18: الأدمن بس يقدر يمسح صف جهاز (تنضيف قايمة الأجهزة من اللوحة) */
+      allow delete: if request.auth != null
+                    && request.auth.uid == 'dRYS9Cx40uOu38i3iP7zAPPlPbw1';
     }
     function portalOk(d) {
       return d.keys().hasOnly(['owner','n','g','tn','tp','pv','pi','pw','m','due','paid','rest','tot','att','grades','pays','ex','u'])
@@ -287,7 +290,6 @@ service cloud.firestore {
     }
   }
 }
-
 
 
 
