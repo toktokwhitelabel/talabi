@@ -261,9 +261,27 @@ function aFsPatch(path, data, idToken) {
 }
 function aNowTs() { return { __ts: new Date().toISOString() }; }
 /* توكن فايربيز صالح (مع تجديد تلقائي) — بيستخدمه نسخ السحابة في app.js */
+function aForceToken() {
+  /* v11.9.10: بنجدد التوكن من كلمة السر المحفوظة على الجهاز بدل ما نطلب من المدرس يعمل دخول تاني */
+  var a = AUTH.acc;
+  if (!a || !a.phone || !a.fb || !aOnline()) return Promise.reject(new Error('NO_AUTH'));
+  return aFbSignin(a.phone, a.fb).catch(function (e) {
+    var c = (e && e.code) || '';
+    if (c === 'EMAIL_NOT_FOUND' || c === 'INVALID_LOGIN_CREDENTIALS' || c === 'INVALID_PASSWORD') return aFbSignup(a.phone, a.fb);
+    throw e;
+  }).then(function (s) {
+    if (!s || !s.idToken) throw new Error('NO_AUTH');
+    AUTH.idToken = s.idToken; AUTH.refresh = s.refresh || ''; AUTH.exp = s.exp || 0;
+    if (s.uid && AUTH.acc) AUTH.acc.uid = s.uid;
+    aSave();
+    return s.idToken;
+  });
+}
 function aFreshToken() {
-  if (AUTH.idToken && AUTH.exp && Date.now() < AUTH.exp) return Promise.resolve(AUTH.idToken);
-  if (!AUTH.refresh) return Promise.reject(new Error('NO_AUTH'));
+  /* التوكن اللي معانا بنستخدمه لو لسه صالح، ولو معندناش وقت انتهاء معروف بنجربه برضه
+     (v11.9.10) — قبل كده كان حساب من غير exp بيتعامل كأنه ميت ويفضل يطلب دخول تاني. */
+  if (AUTH.idToken && (!AUTH.exp || Date.now() < AUTH.exp)) return Promise.resolve(AUTH.idToken);
+  if (!AUTH.refresh) return aForceToken();
   return fetch('https://securetoken.googleapis.com/v1/token?key=' + AUTH_FB_KEY, {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(AUTH.refresh)
@@ -273,7 +291,7 @@ function aFreshToken() {
     AUTH.refresh = j.refresh_token || AUTH.refresh;
     AUTH.exp = Date.now() + (parseInt(j.expires_in, 10) - 60) * 1000;
     return AUTH.idToken;
-  });
+  }).catch(function () { return aForceToken(); });
 }
 function aFsGet(path, idToken) {
   var url = 'https://firestore.googleapis.com/v1/projects/' + (window.FB && FB.projectId ? FB.projectId : 'talabi-app-49ab7') +
