@@ -49,12 +49,6 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:14px 
 .sub .r{display:flex;gap:6px;margin-top:9px}
 .chip{display:inline-block;border-radius:20px;padding:3px 10px;font-size:11.5px;font-weight:800;white-space:nowrap}
 .c-ok{background:#E3F6EC;color:#16784B}.c-soon{background:#FFF0D1;color:#8A5E00}.c-end{background:#FCE8E6;color:#B3322A}.c-gray{background:#E9EEF7;color:#5A6784}
-.plans{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.pp{background:#F6F8FD;border:2px solid transparent;border-radius:16px;padding:12px 8px;text-align:center;color:var(--ink);line-height:1.5}
-.pp b{display:block;font-size:14.5px}.pp span{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}.pp i{display:inline-block;font-style:normal;font-size:10.5px;font-weight:800;background:#1F9D63;color:#fff;border-radius:10px;padding:1px 7px;margin-top:5px}
-.pp.on{border-color:var(--navy2);background:#fff;box-shadow:0 6px 16px rgba(20,54,127,.15)}
-#out{margin-top:14px;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:18px;padding:20px 12px;font-size:25px;font-weight:800;letter-spacing:3px;direction:ltr;text-align:center;word-break:break-all;display:none}
-.msgbox{white-space:pre-wrap;background:#F6F8FD;border:1px dashed #C9D6EC;border-radius:14px;padding:12px;font-size:13.5px;line-height:1.9;margin-top:10px}
 .mut2{color:var(--mut);font-size:12px;margin-top:8px;line-height:1.7}
 a.lk{display:flex;align-items:center;gap:12px;text-decoration:none;background:#fff;border-radius:18px;padding:14px;margin-bottom:10px;color:var(--ink);box-shadow:0 4px 16px rgba(10,31,82,.07)}
 a.lk .ic{flex:none;width:42px;height:42px;border-radius:13px;background:#EAF0FA;display:flex;align-items:center;justify-content:center;font-size:20px}
@@ -140,7 +134,6 @@ a.lk b{display:block;font-size:14.5px}a.lk small{display:block;color:var(--mut);
 
 const P='talabi-app-49ab7',K='AIzaSyAG5M-m8NXnYgUBKrkUs0848QzK0iFqTqQ';
 const B='https://firestore.googleapis.com/v1/projects/'+P+'/databases/(default)/documents/';
-let lastCode='';
 function pad(n){return String(n).padStart(2,'0')}
 function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function rnd(n){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';const b=new Uint8Array(n);crypto.getRandomValues(b);for(let i=0;i<n;i++)s+=a[b[i]%a.length];return s}
@@ -187,53 +180,12 @@ async function tokenNow(){
   }
   throw new Error('AUTH');
 }
-async function make(){
-  const planSel=document.getElementById('plan').value,plan=planSel.charAt(0),until=document.getElementById('until').value,b=document.getElementById('go');
-  if(!authReady()&&!AUTH.refresh){authMsg('سجّل دخول الأول عشان تولّد أكواد','err');document.getElementById('authbox').style.display='block';return}
-  if(!until){msg('اختار التاريخ اللي الكود شغال لحدّه','err');return}
-  b.disabled=true;document.getElementById('out').style.display='none';document.getElementById('copy').style.display='none';document.getElementById('send').style.display='none';
-  msg('بنسجّل الكود على السيرفر…');
-  const code='TLB'+rnd(10);
-  try{
-    const tok=await tokenNow();
-    const r=await fetch(B+'lic_codes?documentId='+code+'&key='+K,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},body:JSON.stringify({fields:{used:{booleanValue:false},plan:{stringValue:plan},until:{stringValue:until},createdAt:{timestampValue:new Date().toISOString()}}})});
-    if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();if(j&&j.error&&j.error.message)m=j.error.message}catch(e){}
-      if(r.status===403)throw new Error('السيرفر رفض (403) — سجّل دخول بحساب الإدارة الصح');
-      throw new Error(m)}
-    lastCode=code;
-    const o=document.getElementById('out');o.textContent=code;o.style.display='block';
-    document.getElementById('copy').style.display='block';document.getElementById('send').style.display='block';
-    msg('اتسجل على السيرفر. ابعته للعميل على واتساب.','ok');
-    st('متصل بالسيرفر ✓','good');
-    0;saveNote(code,{name:(document.getElementById('nm').value||'').trim(),phone:(document.getElementById('wa').value||'').replace(/[^0-9]/g,''),annual:planSel.length>1});
-  }catch(e){
-    const t=(e&&e.message)||'';
-    msg(/Failed to fetch|NetworkError|Load failed/i.test(t)?'فشل الاتصال بالسيرفر — اتأكد من النت، ولو الملف مفتوح جوه تيليجرام افتحه في كروم':'فشل: '+t,'err');
-    st('مفيش اتصال بالسيرفر','bad');
-  }
-  b.disabled=false;
-}
-function copyCode(){
-  if(!lastCode)return;
-  const done=()=>msg('اتنسخ ✓','ok');
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(lastCode).then(done).catch(fallback)}
-  else fallback();
-  function fallback(){const t=document.createElement('textarea');t.value=lastCode;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done()}catch(e){msg('علّم على الكود وانسخه يدوي','err')}document.body.removeChild(t)}
-}
 
 const PRICES={B:[99,990],P:[199,1990]},APPURL='https://toktokwhitelabel.github.io/talabi/',SITE='https://talabi.waadtech.com',SUBNUM='01287218082';
 function tab(n){msg('');['home','subs','lic','links'].forEach(x=>{document.getElementById('t-'+x).classList.toggle('on',x===n);document.getElementById('b-'+x).classList.toggle('on',x===n)});const T={home:'الملخص',subs:'الاشتراكات',lic:'تراخيص المدرسين',links:'روابط'};document.getElementById('ptitle').textContent=T[n];window.scrollTo(0,0)}
-function pickPlan(v){document.getElementById('plan').value=v;document.querySelectorAll('.pp').forEach(b=>b.classList.toggle('on',b.dataset.v===v));setUntil()}
-function payText(){const v=document.getElementById('plan').value,p=v.charAt(0),a=v.length>1,pm=(document.getElementById('paym').value||'').trim();
-  return 'اشتراك تطبيق طلابي\nالخطة: '+(p==='P'?'برو':'أساسي')+(a?' (سنوي)':' (شهري)')+'\nالسعر: '+PRICES[p][a?1:0]+' جنيه '+(a?'في السنة':'في الشهر')+(pm?'\nطريقة الدفع: '+pm:'')+'\nبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهتستلم كود التفعيل.\nرابط التطبيق: '+APPURL+'\nتحميل نسخة أندرويد (APK): '+SITE}
-function showPay(){document.getElementById('paytxt').textContent=payText()}
 function copyText(t,ok){const done=()=>msg(ok,'ok');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(fb)}else fb();
   function fb(){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){msg('علّم على النص وانسخه يدوي','err')}document.body.removeChild(a)}}
-function copyPay(){showPay();copyText(payText(),'اتنسخت رسالة الدفع ✓')}
 function waTo(raw,t){raw=(raw||'').replace(/[^0-9]/g,'');if(raw.charAt(0)==='0')raw='2'+raw;window.open((raw?'https://wa.me/'+raw:'https://wa.me/')+'?text='+encodeURIComponent(t),'_blank')}
-function sendPay(){showPay();waTo(document.getElementById('wa').value,payText())}
-function sendWa(){if(!lastCode)return;waTo(document.getElementById('wa').value,'كود تفعيل تطبيق طلابي: '+lastCode+'\nللتفعيل: افتح طلابي ← الإعدادات ← الاشتراك ← «تغيير كود التفعيل» والصق الكود (أو من شاشة الاشتراك لو التجربة خلصت). محتاج نت مرة واحدة بس.\nرابط التطبيق: '+APPURL+'\nتحميل نسخة أندرويد (APK): '+SITE)}
-function copyCode(){if(lastCode)copyText(lastCode,'اتنسخ ✓')}
 function fv(f,k){const x=f&&f[k];if(!x)return undefined;return x.stringValue!==undefined?x.stringValue:x.booleanValue!==undefined?x.booleanValue:x.timestampValue!==undefined?x.timestampValue:undefined}
 async function listAll(col){const tok=await tokenNow();let out=[],pt='';for(let i=0;i<10;i++){const r=await fetch(B+col+'?pageSize=300&key='+K+(pt?'&pageToken='+encodeURIComponent(pt):''),{headers:{Authorization:'Bearer '+tok}});if(!r.ok)throw new Error(col+' HTTP '+r.status);const j=await r.json();out=out.concat(j.documents||[]);pt=j.nextPageToken;if(!pt)break}return out}
 async function saveNote(code,n){try{const tok=await tokenNow();await fetch(B+'admin_notes?documentId='+code+'&key='+K,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:{name:{stringValue:n.name||''},phone:{stringValue:n.phone||''},annual:{booleanValue:!!n.annual}}})});loadAll()}catch(e){}}
@@ -258,11 +210,10 @@ function render(){
   document.getElementById('subs').innerHTML=(DATAV.length?DATAV.map(rowHtml).join(''):'<div class="mut2">مفيش أكواد لسه.</div>')+(H.length?'<div class="mut2">'+H.length+' كود مخفي · <a href="#" onclick="showHidden();return false">رجّعهم</a></div>':'')}
 function rowHtml(r){const c=esc(r.code),ini=esc((r.name||'؟').trim().charAt(0)||'؟');return '<div class="sub"><div class="av">'+ini+'</div><div class="sb"><div class="sn"><b>'+esc(r.name||'بدون اسم')+'</b>'+chip(r)+'</div><div class="sm">'+planName(r)+' · لحد <span dir="ltr">'+esc(r.until)+'</span>'+(r.phone?' · <span dir="ltr">'+esc(r.phone)+'</span>':'')+'</div><div class="sc" dir="ltr">'+c+'</div><div class="r"><button class="ghost" onclick="renewWa(\''+c+'\')">ابعت تجديد</button><button class="ghost" onclick="editNote(\''+c+'\')">اسم / رقم</button><button class="ghost" onclick="hideRec(\''+c+'\')">إخفاء</button></div></div></div>'}
 function renewWa(c){const r=DATA.find(x=>x.code===c);if(!r)return;const d=daysLeft(r.until),p=PRICES[r.plan][r.annual?1:0];
-  waTo(r.phone,'أهلاً'+(r.name?' '+r.name:'')+'، اشتراكك في طلابي ('+planName(r)+') '+(d<0?'خلص بتاريخ ':'بينتهي بتاريخ ')+r.until+'.\nللتجديد: '+p+' جنيه، وبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهتستلم كود جديد.')}
+  waTo(r.phone,'أهلاً'+(r.name?' '+r.name:'')+'، اشتراكك في طلابي ('+planName(r)+') '+(d<0?'خلص بتاريخ ':'بينتهي بتاريخ ')+r.until+'.\nللتجديد: '+p+' جنيه، وبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهنفعّل اشتراكك على حسابك على طول.')}
 async function editNote(c){const r=DATA.find(x=>x.code===c);if(!r)return;const nm=prompt('اسم العميل',r.name);if(nm===null)return;const ph=prompt('رقم واتساب العميل',r.phone);if(ph===null)return;
   try{const tok=await tokenNow();const x=await fetch(B+'admin_notes/'+c+'?key='+K,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:{name:{stringValue:nm.trim()},phone:{stringValue:ph.replace(/[^0-9]/g,'')},annual:{booleanValue:!!r.annual}}})});if(!x.ok)throw new Error('HTTP '+x.status);msg('اتحفظ ✓','ok');loadAll()}catch(e){msg('فشل الحفظ: '+((e&&e.message)||''),'err')}}
-function setUntil(){const d=new Date();if(document.getElementById('plan').value.length>1)d.setFullYear(d.getFullYear()+1);else d.setDate(d.getDate()+30);document.getElementById('until').value=ymd(d);showPay()}
-(function(){const _p=document.getElementById('paym');if(_p)_p.value=localStorage.getItem('genpay')||'';if(document.getElementById('plan'))try{pickPlan('B')}catch(e){}const _e=document.getElementById('em');if(_e)_e.value=localStorage.getItem('genemail')||'';ping()})();
+(function(){const _p=document.getElementById('paym');if(_p)_p.value=localStorage.getItem('genpay')||'';const _e=document.getElementById('em');if(_e)_e.value=localStorage.getItem('genemail')||'';ping()})();
 </script><script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('admin-sw.js',{scope:'./gen.html'}).catch(function(){})})}/* ===== v9.7: متابعة لحظية + تأكيد رقم + حذف كود ===== */
 let USERS=[],VLAST=0,VTIMER=null,PENDING='';
 function ago(t){const ms=Date.now()-t;if(!isFinite(ms)||ms<0)return '—';const m=Math.floor(ms/60000);if(m<1)return 'دلوقتي';if(m<60)return 'قبل '+m+' دقيقة';const h=Math.floor(m/60);if(h<24)return 'قبل '+h+' ساعة';const d=Math.floor(h/24);return 'قبل '+d+' يوم'}
@@ -327,7 +278,7 @@ async function vrst(uid,nm){
     document.getElementById('vres').insertAdjacentHTML('beforeend','<div class="vbox"><div class="mut" style="font-size:12.5px">كود تصفير لـ'+esc(nm)+' · صالح مرة واحدة. لو المدرس لسه مش قادر يدخل، استخدم «نقل بيانات حساب» فوق وانقل بياناته لحساب جديد.</div><div class="rcd">'+code+'</div><div class="r"><button class="sec" data-act="vcopy" data-code="'+code+'">انسخ الكود</button></div></div>');
   }catch(e){msg('التصفير فشل','err')}
 }
-function vcopy(code){copy(code);msg('اتنسخ','ok')}
+function vcopy(code){copyText(code,'اتنسخ')}
 /* نقل بيانات حساب من uid قديم لـ uid جديد (لو المدرس نسي كلمة سره وعمل حساب جديد) */
 async function mvgo(){
   const o=document.getElementById('mvOld'),n=document.getElementById('mvNew'),box=document.getElementById('mvres');
