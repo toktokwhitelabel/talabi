@@ -321,7 +321,8 @@ async function loadAll(){try{pbar(true);
 function daysLeft(u){return Math.ceil((new Date(u+'T23:59:59')-Date.now())/86400000)}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function chip(r){const d=daysLeft(r.until);if(!r.used)return d<0?'<span class="chip c-end">كود منتهي</span>':'<span class="chip c-gray">لسه ما اتفعّلش</span>';return d<0?'<span class="chip c-end">خلص من '+(-d)+' يوم</span>':d<=7?'<span class="chip c-soon">باقي '+d+' يوم</span>':'<span class="chip c-ok">شغال · باقي '+d+' يوم</span>'}
-function planName(r){return (r.plan==='P'?'برو':'أساسي')+(r.annual?' سنوي':'')}
+function planName(r){return r&&r.annual?'سنوي':'شهري'}
+function priceOf(a){return a?2000:200}
 function _lic(){try{return LIC||[]}catch(e){return[]}}
 function _info(u){try{return INFO[u]||{}}catch(e){return{}}}
 function codeForUid(uid){var p=normPh((_info(uid).phone)||'');if(!p)return null;return DATA.find(function(r){return normPh(r.phone)===p})||null}
@@ -344,7 +345,7 @@ function render(){
   document.getElementById('subs').innerHTML=(list.length?list.map(function(r){return rowHtml(r,'s')}).join(''):'<div class="mut2">'+(QSUB?'مفيش نتائج للبحث ده.':'مفيش اشتراكات ولا تراخيص لسه.')+'</div>')+(H.length?'<div class="mut2">'+H.length+' صف مخفي · <a href="#" onclick="showHidden();return false">رجّعهم</a></div>':'')}
 function licRowHtml(r,ctx){var ini=esc((r.name||'؟').trim().charAt(0)||'؟'),u=Q+r.uid+Q,k=Q+r.key+Q;return '<div class="sub" data-lic="1"><div class="av">'+ini+'</div><div class="sb"><div class="sn"><b>'+esc(r.name||'بدون اسم')+'</b>'+chip(r)+'</div><div class="sm">'+planName(r)+' · لحد <span dir="ltr">'+esc(r.until||'—')+'</span>'+(r.phone?' · <span dir="ltr">'+esc(r.phone)+'</span>':'')+'</div>'+(r.code?'<div class="sc" dir="ltr">'+esc(r.code)+'</div>':'<div class="sc" style="color:var(--mut)">مفيش كود مرتبط</div>')+'<div class="subl"><span class="subl2">مصدره: ترخيص من تاب التراخيص</span></div><div class="r"><button class="ghost" onclick="openLic('+u+')">فعّل / مدّد</button><button class="ghost" onclick="renewLic('+u+')">ابعت تجديد</button><button class="ghost" onclick="editNote('+u+')">اسم / رقم</button><button class="ghost" onclick="hideRec('+k+')">إخفاء</button><button class="ghost danger" onclick="delLicRow('+u+')">حذف</button></div></div></div>'}
 function rowHtml(r,ctx){ctx=ctx||'s';if(r.src==='lic')return licRowHtml(r,ctx);const c=esc(r.code),ini=esc((r.name||'؟').trim().charAt(0)||'؟'),uid=uidByPhone(r.phone);return '<div class="sub"><div class="av">'+ini+'</div><div class="sb"><div class="sn"><b>'+esc(r.name||'بدون اسم')+'</b>'+chip(r)+'</div><div class="sm">'+planName(r)+' · لحد <span dir="ltr">'+esc(r.until)+'</span>'+(r.phone?' · <span dir="ltr">'+esc(r.phone)+'</span>':'')+'</div><div class="sc" dir="ltr">'+c+'</div><div class="subl">'+subLicLine(uid)+'</div><div class="r">'+subLicBtn(r,uid,ctx)+'<button class="ghost" onclick="renewWa(\''+c+'\')">ابعت تجديد</button><button class="ghost" onclick="editNote(\''+c+'\')">اسم / رقم</button><button class="ghost" onclick="hideRec(\''+c+'\')">إخفاء</button></div><div id="slf-'+ctx+'-'+c+'" style="display:none"></div></div></div>'}
-function renewWa(c){const r=DATA.find(x=>x.code===c);if(!r)return;const d=daysLeft(r.until),p=PRICES[r.plan][r.annual?1:0];
+function renewWa(c){const r=DATA.find(x=>x.code===c);if(!r)return;const d=daysLeft(r.until),p=priceOf(r.annual);
   waTo(r.phone,'أهلاً'+(r.name?' '+r.name:'')+'، اشتراكك في طلابي ('+planName(r)+') '+(d<0?'خلص بتاريخ ':'بينتهي بتاريخ ')+r.until+'.\nللتجديد: '+p+' جنيه، وبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهنفعّل اشتراكك على حسابك على طول.')}
 async function editNote(c){const r=DATA.find(x=>x.code===c);if(!r)return;const nm=prompt('اسم العميل',r.name);if(nm===null)return;const ph=prompt('رقم واتساب العميل',r.phone);if(ph===null)return;
   try{const tok=await tokenNow();const x=await fetch(B+'admin_notes/'+c+'?key='+K,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:{name:{stringValue:nm.trim()},phone:{stringValue:ph.replace(/[^0-9]/g,'')},annual:{booleanValue:!!r.annual}}})});if(!x.ok)throw new Error('HTTP '+x.status);msg('اتحفظ ✓','ok');loadAll()}catch(e){msg('فشل الحفظ: '+((e&&e.message)||''),'err')}}
@@ -500,7 +501,7 @@ function trialLeft(uid){const s=tsMs((INFO[uid]&&INFO[uid].trialStart)||DEV[uid]
 function licState(uid){const u=licUntil(uid);if(u){const d=Math.ceil((u-Date.now())/864e5);return d<0?{k:'end',d:d,t:'منتهي من '+(-d)+' يوم'}:d<=7?{k:'soon',d:d,t:'باقي '+d+' يوم'}:{k:'ok',d:d,t:'شغال · باقي '+d+' يوم'}}
   const tl=trialLeft(uid);if(tl>=0)return{k:'trial',d:tl,t:'تجربة · باقي '+tl+' يوم'};return{k:'none',d:0,t:'من غير ترخيص'}}
 function licChip(uid){if(!uid)return '';const s=licState(uid),c=s.k==='ok'?'c-ok':s.k==='soon'?'c-soon':s.k==='end'?'c-end':'c-gray';return '<span class="chip '+c+'">'+esc(s.t)+'</span>'}
-function licLine(uid){const r=licRec(uid);if(!r||!r.untilMs)return '<div class="sm">مفيش مستند ترخيص</div>';return '<div class="sm">مرخّص لحد <span dir="ltr">'+ymd(new Date(r.untilMs))+'</span>'+(r.plan?' · '+planName({plan:r.plan,annual:false}):'')+'</div>'}
+function licLine(uid){const r=licRec(uid);if(!r||!r.untilMs)return '<div class="sm">مفيش مستند ترخيص</div>';return '<div class="sm">مرخّص لحد <span dir="ltr">'+ymd(new Date(r.untilMs))+'</span>'+''+'</div>'}
 function licName(uid){const i=INFO[uid]||{},r=licRec(uid)||{};return i.name||i.subject||i.email||r.name||('مدرس '+String(uid).slice(0,4))}
 function licSub(uid){const i=INFO[uid]||{},p=[];if(i.phone)p.push(i.phone);if(i.email)p.push(i.email);return p.length?p.join(' · '):('uid '+String(uid).slice(0,6)+'…'+String(uid).slice(-4))}
 /* v11.9.18: ربط تاب الاشتراكات بتاب التراخيص عن طريق رقم الموبايل */
@@ -518,7 +519,7 @@ function subLicLine(uid){
   const u=licUntil(uid),r=licRec(uid),tl=trialLeft(uid);
   if(u){const d=Math.ceil((u-Date.now())/864e5);
     return (d<0?'<span class="chip c-end">منتهي من '+(-d)+' يوم</span>':d<=7?'<span class="chip c-soon">مرخّص · باقي '+d+' يوم</span>':'<span class="chip c-ok">مرخّص · باقي '+d+' يوم</span>')+
-      '<span class="subl2">لحد <span dir="ltr">'+ymd(new Date(u))+'</span>'+(r&&r.plan?' · '+esc(planName({plan:r.plan,annual:false})):'')+'</span>'}
+      '<span class="subl2">لحد <span dir="ltr">'+ymd(new Date(u))+'</span>'+''+'</span>'}
   return '<span class="chip c-gray">من غير ترخيص</span>'+(tl>=0?'<span class="subl2">تجربة باقي '+tl+' يوم</span>':'')}
 function subLicBtn(r,uid,ctx){
   if(!UIDS.length)return '<button class="ghost" disabled>بيدوّر على الحساب…</button>';
@@ -583,11 +584,10 @@ async function licDoDelete(){const us=Object.keys(LICSEL);if(!us.length)return;
   await loadLic();
   msg(fail?('اتحذف '+ok+' صف · فشل '+fail+' صف'):('اتحذف '+ok+' صف'),fail?'err':'ok')}
 /* v11.9.18: نفس فورم الترخيص بيستخدم في تاب الاشتراكات وتاب التراخيص */
-function licForm(uid,key){const u=licUntil(uid),r=licRec(uid),cur=r&&r.plan==='B'?'B':'P';
+function licForm(uid,key){const u=licUntil(uid),r=licRec(uid);
   return '<div class="vbox" style="margin-top:8px"><div class="mut" style="font-size:12.5px">'+esc(licName(uid))+' · <span dir="ltr">'+esc(String(uid).slice(0,8))+'…</span>'+(u?' · مرخّص لحد <span dir="ltr">'+ymd(new Date(u))+'</span>':'')+'</div>'+
    '<label style="margin-top:8px">المدة</label>'+
    '<select id="ld-'+key+'"><option value="30">شهر</option><option value="90">٣ شهور</option><option value="365">سنة</option><option value="custom">تاريخ مخصص</option></select>'+
-   '<label>الخطة</label><select id="lp-'+key+'"><option value="P"'+(cur==='P'?' selected':'')+'>برو</option><option value="B"'+(cur==='B'?' selected':'')+'>أساسي</option></select>'+
    '<input id="lc-'+key+'" type="date" style="display:none;margin-top:8px">'+
    '<button class="pri" style="margin-top:10px" onclick="saveLicKey('+Q+uid+Q+','+Q+key+Q+')">حفظ الترخيص</button></div>'}
 function licFormOpen(uid,key,box){box.innerHTML=licForm(uid,key);const sel=document.getElementById('ld-'+key);
@@ -600,13 +600,13 @@ function openSubLic(code,ctx){ctx=ctx||'s';const r=DATA.find(function(x){return 
   if(!uid){msg('مفيش حساب مسجّل بالرقم ده — اتأكد من رقم الحساب في users','err');return}
   if(box.style.display==='block'){box.style.display='none';return}
   box.style.display='block';licFormOpen(uid,'sc-'+ctx+'-'+code,box)}
-async function saveLicKey(uid,key){try{const days=document.getElementById('ld-'+key).value,plan=document.getElementById('lp-'+key).value,custom=document.getElementById('lc-'+key).value;
+async function saveLicKey(uid,key){try{const days=document.getElementById('ld-'+key).value,plan='P',custom=document.getElementById('lc-'+key).value;
   if(days==='custom'&&!custom){msg('اختار التاريخ','err');return}
   const d=licTarget(uid,days==='custom'?0:Number(days),days==='custom'?custom:null),iso=d.toISOString(),tok=await tokenNow();
   const r=await fetch(B+'lic/'+uid+'?key='+K,{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},
     body:JSON.stringify({fields:{untilTs:{timestampValue:iso},plan:{stringValue:plan},at:{timestampValue:new Date().toISOString()}}})});
   if(!r.ok)throw new Error('HTTP '+r.status);
-  logPush('save','ترخيص '+licName(uid)+' لحد '+ymd(d)+(plan?' · '+planName({plan:plan,annual:false}):''));msg('اتحفظ ✓ لحد '+ymd(d),'ok');await loadLic(true);render()}catch(e){msg('فشل الحفظ: '+e.message,'err')}}
+  logPush('save','ترخيص '+licName(uid)+' لحد '+ymd(d)+'');msg('اتحفظ ✓ لحد '+ymd(d),'ok');await loadLic(true);render()}catch(e){msg('فشل الحفظ: '+e.message,'err')}}
 function saveLic(uid){return saveLicKey(uid,uid)}
 async function cancelLic(uid){if(!confirm('حذف ترخيص '+licName(uid)+' نهائيًا؟ المستند هيتشال من السيرفر خالص.'))return;
   try{const tok=await tokenNow();const r=await fetch(B+'lic/'+uid+'?key='+K,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});
@@ -630,7 +630,7 @@ function chipTxt(r){const d=daysLeft(r.until);if(!r.used)return d<0?'كود من
 function trialActive(u){if(licRec(u))return false;const t=((INFO[u]||{}).trialStart)||(DEV[u]||'');if(!t)return false;const ms=Date.parse(t);return isFinite(ms)&&ms>0&&Date.now()<ms+14*864e5}
 function actSubs(){const H=hid();return DATA.filter(function(r){return !H.includes(r.code)&&r.used&&daysLeft(r.until)>=0})}
 function soonSubs(){return actSubs().filter(function(r){return daysLeft(r.until)<=7}).sort(function(a,b){return daysLeft(a.until)-daysLeft(b.until)})}
-function monthIncome(){var t=0;actSubs().forEach(function(r){var p=PRICES[r.plan]||PRICES.B;t+=r.annual?p[1]/12:p[0]});return Math.round(t)}
+function monthIncome(){var t=0;actSubs().forEach(function(r){t+=r.annual?priceOf(true)/12:priceOf(false)});return Math.round(t)}
 function renderStats(){var box=document.getElementById('stiles');if(!box)return;
   var trials=UIDS.filter(trialActive).length;
   box.innerHTML=[[monthIncome(),'دخل الشهر (جنيه)','g'],[actSubs().length,'مشترك شغال','b'],[soonSubs().length,'هيخلص خلال ٧ أيام','o'],[trials,'تجربة شغالة','p']].map(function(t){return '<div class="tile t-'+t[2]+'"><b>'+t[0]+'</b><span>'+t[1]+'</span></div>'}).join('');
@@ -642,7 +642,7 @@ function exportCsv(){var rows=[['الاسم','الرقم','الخطة','الكو
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='talabi-'+ymd(new Date())+'.csv';document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(a.href)},5000);
   msg('الملف اتنزّل ✓','ok');logPush('export','تصدير CSV — '+(rows.length-1)+' صف')}
 var RM={i:0,list:[]};
-function rmMsg(r){var d=daysLeft(r.until),p=PRICES[r.plan]||PRICES.B,price=r.annual?p[1]:p[0];
+function rmMsg(r){var d=daysLeft(r.until),price=priceOf(r.annual);
   return 'أهلاً'+(r.name?' '+r.name:'')+'، اشتراكك في طلابي ('+planName(r)+') هيخلص يوم '+r.until+' (باقي '+d+' يوم).\nللتجديد: '+price+' جنيه، وبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهنفعّلك على طول.'}
 function remindStart(){RM={i:0,list:soonSubs()};renderRemind()}
 function remindNext(){RM.i++;renderRemind()}
@@ -673,7 +673,7 @@ function renderLog(){var box=document.getElementById('alog');if(!box)return;
 /* ===== v11.11: صفوف الاشتراكات = اتحاد التراخيص + سجلات الأكواد ===== */
 function renewLic(uid){var l=_lic().find(function(x){return x.uid===uid});if(!l)return;var i=_info(uid),m=codeForUid(uid);
   var plan=l.plan||(m?m.plan:'B'),annual=m?!!m.annual:false,until=l.untilMs?ymd(new Date(l.untilMs)):'',d=until?Math.ceil((new Date(until+'T23:59:59')-Date.now())/864e5):null;
-  var p=PRICES[plan]||PRICES.B,price=annual?p[1]:p[0];
+  var price=priceOf(annual);
   var txt='أهلاً'+(i.name?' '+i.name:'')+'، اشتراكك في طلابي ('+planName({plan:plan,annual:annual})+(until?' · لحد '+until:'')+').\n'+(d!=null?(d<0?'الاشتراك خلص من '+(-d)+' يوم.':'باقي '+d+' يوم على انتهاء الاشتراك.'):'')+'\nللتجديد: '+price+' جنيه، وبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهنفعّلك على طول.';
   waTo(i.phone||'',txt)}
 async function delLicRow(uid){var m=codeForUid(uid),nm=(_info(uid).name||uid);
