@@ -3,143 +3,238 @@
 <link rel="manifest" href="admin.webmanifest"><link rel="icon" type="image/svg+xml" href="admin-icon.svg"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إدارة طلابي">
 <title>لوحة إدارة طلابي</title>
 <style>
-:root{--navy:#0A1F52;--navy2:#14367F;--gold:#F2B01E;--ink:#14213D;--mut:#6B7690;--line:#E3EAF5;--bg:#F1F5FB}
+:root{
+--navy:#0A1F52;--navy2:#14367F;--gold:#F2B01E;--gold2:#F7BE3A;
+--ink:#14213D;--mut:#66738C;--line:#E4EAF4;--bg:#F2F5FB;--card:#FFFFFF;--soft:#EEF3FB;
+--ok-bg:#E3F6EC;--ok-fg:#16784B;--soon-bg:#FFF0D1;--soon-fg:#8A5E00;
+--end-bg:#FCE8E6;--end-fg:#B3322A;--gray-bg:#E9EEF7;--gray-fg:#5A6784;
+--warn-bg:#FFF6E3;--warn-line:#F2D08A;--warn-fg:#8A5E00;
+--danger-bg:#FDECEB;--danger-line:#F6C9C4;--danger-fg:#8A2A22;
+--sh:0 4px 16px rgba(10,31,82,.06);--sh2:0 12px 34px rgba(10,31,82,.16);
+--r:16px;--rs:12px;
+}
+html[data-theme="dark"]{
+--navy:#0D1526;--navy2:#1B2B47;--gold:#F2B01E;--gold2:#F7BE3A;
+--ink:#E8EEF9;--mut:#98A6C2;--line:#243049;--bg:#080D16;--card:#111A2B;--soft:#1A2438;
+--ok-bg:#12301F;--ok-fg:#7BE0A8;--soon-bg:#3A2A08;--soon-fg:#F5C86A;
+--end-bg:#3A1512;--end-fg:#FF9A90;--gray-bg:#1B2740;--gray-fg:#A7B6D4;
+--warn-bg:#2E2408;--warn-line:#5A4712;--warn-fg:#F0CE84;
+--danger-bg:#31130F;--danger-line:#5A2620;--danger-fg:#FF9E95;
+--sh:0 4px 16px rgba(0,0,0,.35);--sh2:0 12px 34px rgba(0,0,0,.55);
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:0;text-align:right;min-height:100vh}
-input,select{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;font-size:16px;font-family:inherit;background:#fff;color:var(--ink);outline:0}
-input:focus,select:focus{border-color:var(--navy2);box-shadow:0 0 0 3px rgba(20,54,127,.12)}
-button{font-family:inherit;border:0;cursor:pointer}
-label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:14px 2px 6px}
-.hero{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;padding:22px 18px 56px;border-radius:0 0 28px 28px;position:relative}
-.hero .row{display:flex;align-items:center;gap:12px}
-.logo{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(242,176,30,.8)}
-.logo svg{width:24px;height:24px}
-.hero h1{margin:0;font-size:19px;font-weight:800}.hero p{margin:2px 0 0;font-size:12.5px;opacity:.75}
-#st{display:inline-block;margin-top:14px;font-size:12px;font-weight:700;border-radius:20px;padding:5px 12px;background:rgba(255,255,255,.14);color:#fff}
-#st.good{background:rgba(46,204,113,.22);color:#C9F5DC}#st.bad{background:rgba(255,107,95,.25);color:#FFD6D1}
-.wrap{max-width:520px;margin:-34px auto 0;padding:0 14px 110px;position:relative}
-.card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 8px 28px rgba(10,31,82,.10);margin-bottom:14px}
-.card h2{margin:0 0 4px;font-size:16px}
-.mut{color:var(--mut);font-size:13px;line-height:1.8}
-.pri{width:100%;margin-top:16px;padding:15px;border-radius:15px;background:linear-gradient(135deg,#F7BE3A,#F2A91E);color:#14213D;font-weight:800;font-size:16px;box-shadow:0 6px 16px rgba(242,176,30,.35)}
-.pri:disabled{opacity:.55}
-.sec{width:100%;margin-top:10px;padding:13px;border-radius:14px;background:#EAF0FA;color:var(--navy);font-weight:700;font-size:15px}
-.ghost{flex:1;padding:9px 6px;border-radius:11px;background:#EEF3FB;color:var(--navy);font-weight:700;font-size:12.5px;margin:0}
-#msg{display:none;margin:0 0 12px;padding:11px 14px;border-radius:14px;background:#fff;font-size:14px;text-align:center;line-height:1.7;box-shadow:0 4px 14px rgba(10,31,82,.08)}
-.ok{color:#1B7F52}.err{color:#B93A30}
-.tab{display:none}.tab.on{display:block;animation:up .25s ease}
-@keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-#tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.tile{background:#fff;border-radius:20px;padding:14px 12px;box-shadow:0 6px 20px rgba(10,31,82,.08);position:relative;overflow:hidden}
-.tile::before{content:"";position:absolute;top:0;right:0;left:0;height:4px}
-.tile b{display:block;font-size:30px;line-height:1.1;font-weight:800;color:var(--navy)}.tile span{display:block;margin-top:4px;font-size:12.5px;font-weight:700;color:var(--mut)}
-.t-g::before{background:#1F9D63}.t-o::before{background:#F2A91E}.t-r::before{background:#D9534F}.t-b::before{background:#2F6FD6}.t-p::before{background:#7B4FD6}.tile.wide{grid-column:1/-1}
-.sub{display:flex;gap:12px;background:#fff;border-radius:18px;padding:12px;margin-top:10px;box-shadow:0 4px 16px rgba(10,31,82,.07)}
-.card .sub{box-shadow:none;border:1px solid var(--line)}
-.av{flex:none;width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center}
-.sb{flex:1;min-width:0}.sn{display:flex;justify-content:space-between;align-items:center;gap:6px}.sn b{font-size:15px}
-#t-lic .sub{align-items:flex-start}
-#t-lic .sb{min-width:0}
-#t-lic .sn{justify-content:flex-start;flex-wrap:wrap;gap:6px 8px}
-#t-lic .sn b{font-size:14.5px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#t-lic .licsub{font-size:12px;color:var(--mut);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
-#t-lic .licn{font-size:12.5px;color:var(--mut);margin:0 4px 8px}
-.licbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 2px 10px}
-.licviews{display:flex;gap:6px}
-.licviews button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:6px 12px;font-weight:800;font-size:12.5px;cursor:pointer}
-.licviews button.on{background:#0A1F52;color:#fff;border-color:#0A1F52}
-.licall{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:800;color:var(--mut);cursor:pointer;white-space:nowrap}
-.licchk{flex:0 0 auto;width:19px;height:19px;margin:8px 0 0 8px;accent-color:#1F9D63;cursor:pointer}
-.lcbox{background:#FFF6E5;border:1px solid #F2B01E}
-.lcbox .r{display:flex;gap:8px;margin-top:10px}
-#t-lic>.mut2{margin-top:34px!important}
-.sm{font-size:12.5px;color:var(--mut);margin-top:3px}.sc{font-size:11.5px;color:#9AA5BC;margin-top:2px;text-align:right;letter-spacing:.5px}
-.sub .r{display:flex;gap:6px;margin-top:9px}
-.chip{display:inline-block;border-radius:20px;padding:3px 10px;font-size:11.5px;font-weight:800;white-space:nowrap}
-.c-ok{background:#E3F6EC;color:#16784B}.c-soon{background:#FFF0D1;color:#8A5E00}.c-end{background:#FCE8E6;color:#B3322A}.c-gray{background:#E9EEF7;color:#5A6784}
-.mut2{color:var(--mut);font-size:12px;margin-top:8px;line-height:1.7}
-a.lk{display:flex;align-items:center;gap:12px;text-decoration:none;background:#fff;border-radius:18px;padding:14px;margin-bottom:10px;color:var(--ink);box-shadow:0 4px 16px rgba(10,31,82,.07)}
-a.lk .ic{flex:none;width:42px;height:42px;border-radius:13px;background:#EAF0FA;display:flex;align-items:center;justify-content:center;font-size:20px}
-a.lk b{display:block;font-size:14.5px}a.lk small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
-.warn{background:#FFF6E3;color:#8A5E00;border-radius:14px;padding:12px;font-size:12.5px;line-height:1.9;margin-top:6px}
-.nav{position:fixed;bottom:0;right:0;left:0;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);display:none;justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 22px rgba(10,31,82,.10);z-index:5}
-.nav button{flex:1;background:none;color:#8794AD;font-size:11.5px;font-weight:700;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:12px}
-.nav button svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.nav button.on{color:var(--navy)}.nav button.on svg{stroke:var(--navy2)}
-.ptitle{font-size:22px;font-weight:800;margin:16px 0 0;color:#fff}
-.sec2{font-weight:800;font-size:14px;margin:6px 4px}
+body{font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;background:var(--bg);color:var(--ink);margin:0;text-align:right;min-height:100vh;-webkit-font-smoothing:antialiased}
+input,select{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;font-size:15.5px;font-family:inherit;background:var(--card);color:var(--ink);outline:0;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:var(--mut);opacity:.85}
+input:focus,select:focus{border-color:var(--navy2);box-shadow:0 0 0 3px rgba(20,54,127,.14)}
+html[data-theme="dark"] input:focus,html[data-theme="dark"] select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,176,30,.18)}
+button{font-family:inherit;border:0;cursor:pointer;background:none;color:inherit}
+label{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin:13px 2px 6px}
+.hdr{position:sticky;top:0;z-index:20;background:linear-gradient(160deg,#0A1F52,#14367F);color:#fff}
+html[data-theme="dark"] .hdr{background:#0D1526;border-bottom:1px solid var(--line)}
+.hdr-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:12px 14px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.brand b{display:block;font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{display:block;font-size:11.5px;opacity:.72;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.13);border:1.5px solid rgba(242,176,30,.75);display:flex;align-items:center;justify-content:center;flex:none}
+.logo svg{width:20px;height:20px}
+.hdr-act{display:flex;align-items:center;gap:8px;flex:none}
+.iconbtn{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.18)}
+html[data-theme="dark"] .iconbtn{background:var(--soft);border-color:var(--line);color:var(--ink)}
+.iconbtn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#st{font-size:10.5px;font-weight:800;border-radius:999px;padding:5px 9px;background:rgba(255,255,255,.13);color:#fff;white-space:nowrap;max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+#st.good{background:rgba(46,204,113,.20);color:#CDF6DE}
+#st.bad{background:rgba(255,107,95,.22);color:#FFD8D3}
+.tabsd{display:none}
+@media(min-width:760px){
+.tabsd{display:flex;gap:6px;max-width:720px;margin:0 auto;padding:0 14px 12px}
+.tabsd button{flex:1;padding:9px 10px;border-radius:11px;font-weight:800;font-size:13px;color:rgba(255,255,255,.72);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.10)}
+.tabsd button.on{background:var(--gold);color:#20180A;border-color:var(--gold)}
+}
+.wrap{max-width:720px;margin:0 auto;padding:14px 14px calc(112px + env(safe-area-inset-bottom,0px))}
+html{scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+@media(min-width:760px){.wrap{padding-bottom:34px}}
 
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--sh);margin-bottom:12px}
+.card h2{margin:0 0 6px;font-size:17px}
+.mut{color:var(--mut);font-size:13px;line-height:1.8;margin:0}
+.mut2{color:var(--mut);font-size:12.5px;margin:10px 2px;line-height:1.8}
+.ptitle{font-size:19px;font-weight:800;margin:2px 2px 12px}
+.sec2{font-weight:800;font-size:13.5px;margin:20px 2px 8px;display:flex;align-items:center;gap:8px;color:var(--ink)}
+.pri{width:100%;margin-top:14px;padding:14px;border-radius:13px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#20180A;font-weight:800;font-size:15.5px;box-shadow:0 6px 16px rgba(242,176,30,.26)}
+.pri:disabled{opacity:.55;box-shadow:none}
+.sec{width:100%;margin-top:10px;padding:12px;border-radius:13px;background:var(--soft);color:var(--ink);font-weight:800;font-size:14px;border:1px solid var(--line)}
+.ghost{flex:1;padding:9px 8px;border-radius:11px;background:var(--soft);color:var(--ink);font-weight:700;font-size:12.5px;border:1px solid var(--line);margin:0}
+.ghost:active{transform:translateY(1px)}
+.ghost.danger{color:var(--danger-fg);background:var(--danger-bg);border-color:var(--danger-line)}
+.ghost:disabled{opacity:.55}
+#msg{display:none;position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:40;max-width:min(92vw,420px);width:max-content;padding:11px 16px;border-radius:13px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh2);font-size:13.5px;font-weight:700;text-align:center;line-height:1.7}
+#msg.ok{color:var(--ok-fg);border-color:var(--ok-fg)}
+#msg.err{color:var(--end-fg);border-color:var(--end-fg)}
 #msg:empty{display:none!important}
-@media(min-width:700px){.wrap{margin-top:16px}}
-.liveb{display:inline-block;font-size:10.5px;font-weight:800;color:#127A3C;background:#E6F7EC;border-radius:999px;padding:3px 8px;margin-right:6px;vertical-align:middle}
-.ev{display:flex;gap:9px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px}
-.ev .d{flex:none;width:9px;height:9px;border-radius:50%;background:#F2B01E;margin-top:6px}
+#pbar{position:fixed;top:0;right:0;left:0;height:3px;width:0;background:var(--gold);z-index:60;opacity:0;transition:width .35s ease,opacity .25s ease}
+#tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+@media(min-width:560px){#tiles{grid-template-columns:repeat(4,1fr)}#tiles .tile.wide{grid-column:auto}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 12px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.tile::before{content:"";position:absolute;top:0;right:0;left:0;height:4px}
+.tile b{display:block;font-size:27px;line-height:1.1;font-weight:800;color:var(--ink)}
+.tile span{display:block;margin-top:5px;font-size:12px;font-weight:700;color:var(--mut);line-height:1.4}
+.t-g::before{background:#1F9D63}.t-o::before{background:#F2A91E}.t-r::before{background:#D9534F}.t-b::before{background:#2F6FD6}.t-p::before{background:#7B4FD6}
+.ttiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.liveb{display:inline-block;font-size:10.5px;font-weight:800;color:var(--ok-fg);background:var(--ok-bg);border-radius:999px;padding:3px 9px;vertical-align:middle}
+.ev{display:flex;gap:9px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:10px 12px;margin-top:8px}
+.ev .d{flex:none;width:9px;height:9px;border-radius:50%;background:var(--gold);margin-top:6px}
 .ev .d.new{background:#2ECC71}.ev .d.exp{background:#FF6B5F}.ev .d.open{background:#3B82F6}
-.ev .t{flex:1;font-size:13px;line-height:1.5}
+.ev .t{flex:1;font-size:13px;line-height:1.6}
 .ev .m{font-size:11px;color:var(--mut);margin-top:2px}
-.vbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:8px}
+.vbox{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
 .vres .nm{font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.vres .sb{font-size:12.5px;color:var(--mut);margin-top:3px;line-height:1.6}
-.vres .ph{direction:ltr;text-align:right;font-size:14px;font-weight:800;letter-spacing:.8px;margin-top:6px;color:var(--navy)}
-.vres .r{display:flex;gap:6px;margin-top:10px}
+.vres .sb{font-size:12.5px;color:var(--mut);margin-top:4px;line-height:1.7}
+.vres .ph{direction:ltr;text-align:right;font-size:14.5px;font-weight:800;letter-spacing:.8px;margin-top:6px;color:var(--ink)}
+.vres .r{display:flex;gap:8px;margin-top:10px}
 .vres .r button{flex:1}
 .badge{font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 8px}
-.badge.ok{background:#E6F7EC;color:#127A3C}.badge.no{background:#FDECEB;color:#B3261E}
-.rcd{direction:ltr;text-align:center;font-size:24px;font-weight:800;letter-spacing:5px;background:var(--navy);color:#fff;border-radius:14px;padding:12px;margin-top:10px}
-.ghost.danger{color:#B3261E;background:#FDECEB}
-.cf{background:#FFF6F5;border:1px solid #F6C9C4;border-radius:14px;padding:10px;margin-top:9px}
-.cf .q{font-size:12.5px;color:#8A2A22;font-weight:700;line-height:1.6}
-.cf .r{display:flex;gap:6px;margin-top:8px}
-.cf .r button{flex:1;border-radius:12px;padding:10px;font-weight:800;font-size:13px}
+.badge.ok{background:var(--ok-bg);color:var(--ok-fg)}.badge.no{background:var(--danger-bg);color:var(--danger-fg)}
+.rcd{direction:ltr;text-align:center;font-size:23px;font-weight:800;letter-spacing:5px;background:var(--navy2);color:#fff;border-radius:13px;padding:12px;margin-top:10px}
+.cf{background:var(--danger-bg);border:1px solid var(--danger-line);border-radius:13px;padding:10px;margin-top:9px}
+.cf .q{font-size:12.5px;color:var(--danger-fg);font-weight:700;line-height:1.7}
+.cf .r{display:flex;gap:8px;margin-top:8px}
+.cf .r button{flex:1;border-radius:11px;padding:10px;font-weight:800;font-size:13px}
 .cf .yes{background:#B3261E;color:#fff}
-.cf .no2{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
-.sub .r{flex-wrap:wrap}
+.cf .no2{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+a.lk{display:flex;align-items:center;gap:12px;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px;margin-bottom:10px;color:var(--ink);box-shadow:var(--sh)}
+a.lk .ic{flex:none;width:42px;height:42px;border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:center}
+a.lk .ic svg{width:21px;height:21px;stroke:var(--navy2);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html[data-theme="dark"] a.lk .ic svg{stroke:var(--gold)}
+a.lk b{display:block;font-size:14.5px}a.lk small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
+.warn{background:var(--warn-bg);color:var(--warn-fg);border:1px solid var(--warn-line);border-radius:13px;padding:12px;font-size:12.5px;line-height:1.9;margin-top:10px}
+.nav{position:fixed;bottom:0;right:0;left:0;display:none;justify-content:space-around;gap:4px;background:var(--card);border-top:1px solid var(--line);padding:7px 6px calc(7px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 20px rgba(10,31,82,.10);z-index:30}
+html[data-theme="dark"] .nav{box-shadow:0 -6px 20px rgba(0,0,0,.55)}
+.nav button{flex:1;background:none;color:var(--mut);font-size:11px;font-weight:800;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:12px}
+.nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:var(--navy2);background:var(--soft)}
+html[data-theme="dark"] .nav button.on{color:var(--gold);background:var(--soft)}
+@media(min-width:760px){.nav{display:none!important}}
+.tab{display:none}.tab.on{display:block;animation:up .22s ease}
+@keyframes up{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.search{position:relative;margin:0 0 10px}
+.search input{padding-right:44px;font-size:14px}
+.search::after{content:"";position:absolute;right:16px;top:50%;width:14px;height:14px;margin-top:-8px;border:2px solid var(--mut);border-radius:50%;opacity:.7}
+.search::before{content:"";position:absolute;right:28px;top:50%;width:6px;height:2px;margin-top:6px;background:var(--mut);transform:rotate(45deg);opacity:.7}
+.tabhint{color:var(--mut);font-size:12.5px;margin:0 2px 10px;line-height:1.7}
+.sub{display:flex;gap:11px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-top:10px;box-shadow:var(--sh)}
+.sub.sel{border-color:var(--navy2);box-shadow:0 0 0 2px rgba(20,54,127,.12)}
+html[data-theme="dark"] .sub.sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(242,176,30,.18)}
+.card .sub{box-shadow:none}
+.av{flex:none;width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center}
+html[data-theme="dark"] .av{background:linear-gradient(135deg,#22334F,#16233A)}
+.sb{flex:1;min-width:0}
+.sn{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.sn b{font-size:14.5px}
+.sm{font-size:12.5px;color:var(--mut);margin-top:4px;line-height:1.7}
+.sc{font-size:11.5px;color:var(--mut);margin-top:3px;text-align:right;letter-spacing:.6px;opacity:.85}
+.sub .r{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
 .sub .r button{flex:1 1 42%;white-space:nowrap}
-.ghost:disabled{opacity:.55}
 .subl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mut);margin-top:6px;line-height:1.6}
 .subl2{font-size:11.5px;color:var(--mut);white-space:nowrap}
-</style></head><body>
-<div class="hero"><div class="row"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#F2B01E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></svg></div><div><h1>لوحة إدارة طلابي</h1><p>خاصة بصاحب التطبيق فقط</p></div></div><div class="ptitle" id="ptitle" style="display:none">الملخص</div><span id="st">بيتأكد من الاتصال بالسيرفر…</span></div>
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.c-ok{background:var(--ok-bg);color:var(--ok-fg)}.c-soon{background:var(--soon-bg);color:var(--soon-fg)}
+.c-end{background:var(--end-bg);color:var(--end-fg)}.c-gray{background:var(--gray-bg);color:var(--gray-fg)}
+.licbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 6px}
+.licviews{display:flex;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px}
+.licviews button{border:0;background:none;color:var(--mut);border-radius:9px;padding:7px 13px;font-weight:800;font-size:12.5px;cursor:pointer}
+.licviews button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+html[data-theme="dark"] .licviews button.on{background:var(--navy2);color:#fff}
+.licall{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:800;color:var(--mut);cursor:pointer;white-space:nowrap;margin:0}
+.licchk{flex:0 0 auto;width:19px;height:19px;margin:10px 0 0 8px;accent-color:#1F9D63;cursor:pointer}
+.licdelbtn{width:auto;margin:0 0 10px;padding:9px 12px;font-size:12.5px;background:var(--danger-bg);color:var(--danger-fg);border:1px solid var(--danger-line)}
+#t-lic .sub{align-items:flex-start}
+#t-lic .sn{justify-content:flex-start;flex-wrap:wrap;gap:6px 8px}
+#t-lic .sn b{font-size:14px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#t-lic .licsub{font-size:12px;color:var(--mut);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
+.licn{font-size:12.5px;color:var(--mut);margin:8px 2px 4px;font-weight:700}
+.lcbox{background:var(--warn-bg);border:1px solid var(--warn-line)}
+.lcbox .r{display:flex;gap:8px;margin-top:10px}
+@media(min-width:1000px){.wrap{max-width:960px}#tiles{grid-template-columns:repeat(5,1fr)}.ttiles{grid-template-columns:repeat(4,1fr)}.ev{padding:6px 11px;margin-top:6px;border-radius:11px}.ev .t{font-size:12.5px;line-height:1.45}.ev .m{font-size:10.5px;margin-top:1px}.ev .d{margin-top:5px}}
+</style>
+<script>
+(function(){var S='gentheme',d=document.documentElement;
+function ic(t){var b=document.getElementById('themebtn');if(!b)return;
+ b.innerHTML=t==='dark'?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>':'<svg viewBox="0 0 24 24"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>';}
+function set(t,save){d.setAttribute('data-theme',t);ic(t);var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#0D1526':'#0A1F52');if(save){try{localStorage.setItem(S,t)}catch(e){}}}
+window.toggleTheme=function(){set(d.getAttribute('data-theme')==='dark'?'light':'dark',true)};
+window.applyTheme=set;
+var saved=null;try{saved=localStorage.getItem(S)}catch(e){}
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+set(saved||(mq&&mq.matches?'dark':'light'),false);
+if(!saved&&mq&&mq.addEventListener)mq.addEventListener('change',function(e){set(e.matches?'dark':'light',false)});
+document.addEventListener('DOMContentLoaded',function(){ic(d.getAttribute('data-theme'))});
+})();
+</script></head><body>
+<header class="hdr">
+<div class="hdr-in">
+<div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#F2B01E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></svg></span><span><b>لوحة إدارة طلابي</b><small>خاصة بصاحب التطبيق</small></span></div>
+<div class="hdr-act"><span id="st">بيتأكد من الاتصال…</span><button id="themebtn" class="iconbtn" onclick="toggleTheme()" aria-label="الوضع الليلي" title="الوضع الليلي"></button></div>
+</div>
+<div class="tabsd" id="tabsd"><button id="tb-home" class="on" onclick="tab('home')">الملخص</button><button id="tb-subs" onclick="tab('subs')">الاشتراكات</button><button id="tb-lic" onclick="tab('lic')">التراخيص</button><button id="tb-links" onclick="tab('links')">روابط</button></div>
+</header>
 <div class="wrap">
 <div id="login" class="card"><h2>تسجيل الدخول</h2><p class="mut">من غير الدخول مفيش أي بيانات بتظهر، والسيرفر نفسه بيرفض أي حد غيرك.</p>
 <div id="authbox">
-<label style="margin-top:6px">إيميل الإدارة</label><input id="em" type="email" dir="ltr" placeholder="admin@talabi.app" autocomplete="username">
+<label style="margin-top:10px">إيميل الإدارة</label><input id="em" type="email" dir="ltr" placeholder="admin@talabi.app" autocomplete="username">
 <label>كلمة السر</label><input id="pw" type="password" dir="ltr" placeholder="••••••••" autocomplete="current-password">
 <button class="pri" id="authbtn" onclick="signIn()">دخول</button>
 <div id="authmsg" class="mut" style="text-align:center;margin-top:10px">سجّل دخول بحساب الإدارة.</div></div></div>
 <div id="panel" style="display:none">
-<div id="msg"></div>
+<div id="msg" role="status" aria-live="polite"></div>
+<h2 class="ptitle" id="ptitle">الملخص</h2>
 <div class="tab on" id="t-home">
 <div id="tiles"></div>
 <div class="sec2">المدرسين <span id="liveb" class="liveb">● بيتحدّث لوحده</span></div>
-<div id="ttiles" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"></div>
-<div class="sec2">آخر الأحداث</div><div id="feed"></div>
+<div id="ttiles" class="ttiles"></div>
+<div class="sec2">آخر الأحداث</div>
+<div id="feed"></div>
 <div class="sec2">تأكيد رقم مدرس</div>
-<div class="vbox"><div class="mut" style="font-size:12.5px">اكتب رقم الموبايل اللي المدرس سجّل بيه.</div>
-<input id="vph" type="tel" inputmode="numeric" dir="ltr" style="text-align:right;letter-spacing:1px;margin-top:8px" placeholder="01xxxxxxxxx">
+<div class="vbox"><p class="mut">اكتب رقم الموبايل اللي المدرس سجّل بيه.</p>
+<input id="vph" type="tel" inputmode="numeric" dir="ltr" style="text-align:right;letter-spacing:1px;margin-top:10px" placeholder="01xxxxxxxxx">
 <button class="pri" style="margin-top:10px" data-act="vfind">دوّر على الرقم</button></div>
 <div id="vres"></div>
 <div class="sec2">نقل بيانات حساب</div>
-<div class="vbox"><div class="mut" style="font-size:12.5px">لو مدرس نسي كلمة سره وعمل حساب جديد، انقل بياناته من الحساب القديم للجديد (الـuid من صفحة users في الكونسول).</div>
-<input id="mvOld" dir="ltr" placeholder="uid القديم" style="margin-top:8px">
+<div class="vbox"><p class="mut">لو مدرس نسي كلمة سره وعمل حساب جديد، انقل بياناته من الحساب القديم للجديد (الـuid من صفحة users في الكونسول).</p>
+<input id="mvOld" dir="ltr" placeholder="uid القديم" style="margin-top:10px">
 <input id="mvNew" dir="ltr" placeholder="uid الجديد" style="margin-top:8px">
 <button class="pri" style="margin-top:10px" data-act="mvgo">انقل البيانات</button></div>
 <div id="mvres"></div>
-<div class="vbox" style="margin-top:10px"><div class="mut" style="font-size:12.5px"><b>ملاحظة عن صلاحيات المساعدين:</b> الصلاحيات التفصيلية (حضور/فلوس/درجات/طلاب/امتحانات/بوابة) إخفاء في واجهة التطبيق بس. القواعد بتفرّق بين «تعديل» و«مش تعديل» فقط، وأي مساعد نشِط يقدر يقرا بيانات المدرس كلها. التقسيم الحقيقي في نسخة قادمة.</div></div>
-<div class="sec2">الأقرب انتهاءً</div><div id="soon"></div>
+<div class="vbox" style="margin-top:10px"><p class="mut"><b>ملاحظة عن صلاحيات المساعدين:</b> الصلاحيات التفصيلية (حضور/فلوس/درجات/طلاب/امتحانات/بوابة) إخفاء في واجهة التطبيق بس. القواعد بتفرّق بين «تعديل» و«مش تعديل» فقط، وأي مساعد نشِط يقدر يقرا بيانات المدرس كلها. التقسيم الحقيقي في نسخة قادمة.</p></div>
+<div class="sec2">الأقرب انتهاءً</div>
+<div id="soon"></div>
 <button class="sec" onclick="loadAll()">تحديث من السيرفر</button>
 </div>
-<div class="tab" id="t-subs"><div class="mut2" style="margin:0 4px 4px">كل الأكواد على السيرفر، الأقرب انتهاءً فوق.</div><div id="subs"></div><button class="sec" onclick="loadAll()">تحديث من السيرفر</button></div>
-<div class="tab" id="t-lic"><div class="mut2" style="margin:0 4px 4px">ترخيص كل مدرس على حدة (lic/{uid}). ده اللي بيحدد مين يقدر يرفع بياناته للسحابة.</div><div class="licbar"><div class="licviews"><button id="v-acc" class="on" onclick="licView('acc')">الحسابات</button><button id="v-dev" onclick="licView('dev')">الأجهزة</button></div><label class="licall"><input type="checkbox" id="licall" onchange="licSelAll(this.checked)"> تحديد الكل</label><button class="sec" id="licdel" style="display:none;margin:0" onclick="licAskDelete()">حذف المحدد (<span id="licseln">0</span>)</button></div><div id="lics"></div><div id="licconfirm"></div><button class="sec" onclick="loadLic()">تحديث من السيرفر</button></div>
+<div class="tab" id="t-subs">
+<p class="tabhint">كل الأكواد على السيرفر، الأقرب انتهاءً فوق.</p>
+<div class="search"><input id="q-subs" type="search" placeholder="دوّر بالاسم أو الرقم أو الكود" oninput="qSub(this.value)"></div>
+<div id="subs"></div>
+<button class="sec" onclick="loadAll()">تحديث من السيرفر</button>
+</div>
+<div class="tab" id="t-lic">
+<p class="tabhint">ترخيص كل مدرس على حدة (lic/{uid}). ده اللي بيحدد مين يقدر يرفع بياناته للسحابة.</p>
+<div class="search"><input id="q-lic" type="search" placeholder="دوّر بالاسم أو الرقم" oninput="qLic(this.value)"></div>
+<div class="licbar"><div class="licviews"><button id="v-acc" class="on" onclick="licView('acc')">الحسابات</button><button id="v-dev" onclick="licView('dev')">الأجهزة</button></div><label class="licall"><input type="checkbox" id="licall" onchange="licSelAll(this.checked)"> تحديد الكل</label></div>
+<div id="liccnt"></div>
+<button class="sec licdelbtn" id="licdel" style="display:none" onclick="licAskDelete()">حذف المحدد (<span id="licseln">0</span>)</button>
+<div id="lics"></div><div id="licconfirm"></div>
+<button class="sec" onclick="loadLic()">تحديث من السيرفر</button>
+</div>
 <div class="tab" id="t-links">
-<a class="lk" href="https://toktokwhitelabel.github.io/talabi/" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#14367F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><span><b>التطبيق</b><small>الرابط اللي بتبعته للعملاء</small></span></a>
-<a class="lk" href="https://wa.me/201287218082" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#14367F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><span><b>واتساب الاشتراكات 01287218082</b><small>الرقم اللي العملاء بيبعتوله إثبات الدفع</small></span></a>
-<a class="lk" href="https://console.firebase.google.com/project/talabi-app-49ab7/firestore" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#14367F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span><span><b>قاعدة البيانات (Firestore)</b><small>الأكواد والأجهزة</small></span></a>
-<a class="lk" href="https://console.firebase.google.com/project/talabi-app-49ab7/authentication/users" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#14367F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span><b>حسابات الدخول (Authentication)</b><small>حساب الإدارة</small></span></a>
-<a class="lk" href="https://github.com/toktokwhitelabel/talabi" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#14367F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span><b>ملفات الموقع على GitHub</b><small>رفع نسخ جديدة</small></span></a>
+<a class="lk" href="https://toktokwhitelabel.github.io/talabi/" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><span><b>التطبيق</b><small>الرابط اللي بتبعته للعملاء</small></span></a>
+<a class="lk" href="https://wa.me/201287218082" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><span><b>واتساب الاشتراكات 01287218082</b><small>الرقم اللي العملاء بيبعتوله إثبات الدفع</small></span></a>
+<a class="lk" href="https://console.firebase.google.com/project/talabi-app-49ab7/firestore" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span><span><b>قاعدة البيانات (Firestore)</b><small>الأكواد والأجهزة والتراخيص</small></span></a>
+<a class="lk" href="https://console.firebase.google.com/project/talabi-app-49ab7/authentication/users" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span><b>حسابات الدخول (Authentication)</b><small>حساب الإدارة</small></span></a>
+<a class="lk" href="https://github.com/toktokwhitelabel/talabi" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span><b>ملفات الموقع على GitHub</b><small>رفع نسخ جديدة</small></span></a>
 <div class="warn">لو الصفحة فتحت جوه تيليجرام أو واتساب، افتحها من كروم (⋮ ← فتح في كروم).</div></div>
 </div></div>
-<nav class="nav" id="nav"><button id="b-home" class="on" onclick="tab('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>الملخص</button><button id="b-subs" class="" onclick="tab('subs')"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>الاشتراكات</button><button id="b-lic" class="" onclick="tab('lic')"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>التراخيص</button><button id="b-links" class="" onclick="tab('links')"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>روابط</button></nav>
+<nav class="nav" id="nav"><button id="b-home" class="on" onclick="tab('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>الملخص</button><button id="b-subs" onclick="tab('subs')"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>الاشتراكات</button><button id="b-lic" onclick="tab('lic')"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>التراخيص</button><button id="b-links" onclick="tab('links')"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>روابط</button></nav>
+<div id="pbar"></div>
 <script src="visits.js"></script>
 <script>
 
@@ -151,13 +246,13 @@ function rnd(n){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';const b=new 
 function msg(t,c){const m=document.getElementById('msg');m.textContent=t;m.className=c||'';m.style.display=t?'block':'none'}
 function st(t,cls){const s=document.getElementById('st');s.textContent=t;s.className=cls||''}
 async function ping(){
-  if(!navigator.onLine){st('مفيش نت على الموبايل — وصّل النت وافتح الصفحة تاني','bad');return}
-  st('بيتأكد من الاتصال بالسيرفر…');
+  if(!navigator.onLine){st('مفيش نت','bad');return}
+  st('بيتأكد…');
   try{
     const r=await fetch(B+'devices/ping?key='+K,{cache:'no-store'});
-    if(r.status===404||r.status===200||r.status===403){st('متصل بالسيرفر ✓','good')}
-    else{st('السيرفر رد بكود '+r.status,'bad')}
-  }catch(e){st('مش قادر يوصل للسيرفر — اتأكد من النت أو افتح الملف من كروم','bad')}
+    if(r.status===404||r.status===200||r.status===403){st('متصل ✓','good')}
+    else{st('كود '+r.status,'bad')}
+  }catch(e){st('مش متصل','bad')}
 }
 let AUTH={token:'',exp:0,refresh:''};
 function authMsg(t,c){const m=document.getElementById('authmsg');m.textContent=t;m.className=(c||'mut');m.style.fontSize='13px';m.style.textAlign='center';m.style.marginTop='8px'}
@@ -193,7 +288,7 @@ async function tokenNow(){
 }
 
 const PRICES={B:[99,990],P:[199,1990]},APPURL='https://toktokwhitelabel.github.io/talabi/',SITE='https://talabi.waadtech.com',SUBNUM='01287218082';
-function tab(n){msg('');['home','subs','lic','links'].forEach(x=>{document.getElementById('t-'+x).classList.toggle('on',x===n);document.getElementById('b-'+x).classList.toggle('on',x===n)});const T={home:'الملخص',subs:'الاشتراكات',lic:'تراخيص المدرسين',links:'روابط'};document.getElementById('ptitle').textContent=T[n];window.scrollTo(0,0)}
+function tab(n){msg('');['home','subs','lic','links'].forEach(function(x){var a=document.getElementById('t-'+x),b=document.getElementById('b-'+x),d=document.getElementById('tb-'+x);if(a)a.classList.toggle('on',x===n);if(b)b.classList.toggle('on',x===n);if(d)d.classList.toggle('on',x===n)});var T={home:'الملخص',subs:'الاشتراكات',lic:'تراخيص المدرسين',links:'روابط'};document.getElementById('ptitle').textContent=T[n];window.scrollTo(0,0)}
 function copyText(t,ok){const done=()=>msg(ok,'ok');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(fb)}else fb();
   function fb(){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){msg('علّم على النص وانسخه يدوي','err')}document.body.removeChild(a)}}
 function waTo(raw,t){raw=(raw||'').replace(/[^0-9]/g,'');if(raw.charAt(0)==='0')raw='2'+raw;window.open((raw?'https://wa.me/'+raw:'https://wa.me/')+'?text='+encodeURIComponent(t),'_blank')}
@@ -203,22 +298,23 @@ async function saveNote(code,n){try{const tok=await tokenNow();await fetch(B+'ad
 let DATA=[];function hid(){try{return JSON.parse(localStorage.getItem('genhide')||'[]')}catch(e){return[]}}
 function hideRec(c){if(!confirm('تخفي الكود ده من القوايم؟ (مش بيتمسح من السيرفر، وتقدر ترجّعه)'))return;const h=hid();h.push(c);localStorage.setItem('genhide',JSON.stringify(h));render()}
 function showHidden(){localStorage.setItem('genhide','[]');render()}
-async function loadAll(){try{
+async function loadAll(){try{pbar(true);
   const [c,n,d]=await Promise.all([listAll('lic_codes'),listAll('admin_notes'),listAll('devices')]);
   const notes={};n.forEach(x=>{const id=x.name.split('/').pop();notes[id]={name:fv(x.fields,'name')||'',phone:fv(x.fields,'phone')||'',annual:fv(x.fields,'annual')===true}});
   DATA=c.map(x=>{const id=x.name.split('/').pop(),f=x.fields||{},nt=notes[id]||{};return{code:id,plan:fv(f,'plan')||'B',until:fv(f,'until')||'',used:fv(f,'used')===true,claimedAt:fv(f,'claimedAt')||'',createdAt:fv(f,'createdAt')||'',name:nt.name||'',phone:nt.phone||'',annual:nt.annual||false}}).sort((a,b)=>a.until<b.until?-1:a.until>b.until?1:0);
-  DATA.devCount=d.length;render();loadUsers();if(!UIDS.length)loadLic(true)}catch(e){msg('فشل التحميل من السيرفر: '+((e&&e.message)||''),'err')}}
+  DATA.devCount=d.length;render();loadUsers();if(!UIDS.length)loadLic(true);pbar(false)}catch(e){pbar(false);msg('فشل التحميل من السيرفر: '+((e&&e.message)||''),'err')}}
 function daysLeft(u){return Math.ceil((new Date(u+'T23:59:59')-Date.now())/86400000)}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function chip(r){const d=daysLeft(r.until);if(!r.used)return d<0?'<span class="chip c-end">كود منتهي</span>':'<span class="chip c-gray">لسه ما اتفعّلش</span>';return d<0?'<span class="chip c-end">خلص من '+(-d)+' يوم</span>':d<=7?'<span class="chip c-soon">باقي '+d+' يوم</span>':'<span class="chip c-ok">شغال · باقي '+d+' يوم</span>'}
 function planName(r){return (r.plan==='P'?'برو':'أساسي')+(r.annual?' سنوي':'')}
 function render(){
-  const H=hid(),ALL=DATA,DATAV=ALL.filter(r=>!H.includes(r.code));
+  var H=hid(),ALL=DATA,DATAV=ALL.filter(function(r){return !H.includes(r.code)});
   const act=DATAV.filter(r=>r.used&&daysLeft(r.until)>=0),soon=act.filter(r=>daysLeft(r.until)<=7),exp=DATAV.filter(r=>r.used&&daysLeft(r.until)<0),un=DATAV.filter(r=>!r.used&&daysLeft(r.until)>=0);
   document.getElementById('tiles').innerHTML=[[act.length,'اشتراك شغال','g'],[soon.length,'بينتهي خلال ٧ أيام','o'],[exp.length,'اشتراك خلص','r'],[un.length,'كود لسه ما اتفعّلش','b'],[DATA.devCount,'جهاز بدأ التجربة','p']].map((t,i)=>'<div class="tile t-'+t[2]+(i===4?' wide':'')+'"><b>'+t[0]+'</b><span>'+t[1]+'</span></div>').join('');
-  const near=DATAV.filter(r=>r.used).slice(0,5);
+  var near=DATAV.filter(function(r){return r.used}).slice(0,5);
   document.getElementById('soon').innerHTML=near.length?near.map(function(r){return rowHtml(r,'h')}).join(''):'<div class="mut2">مفيش اشتراكات مفعّلة لسه.</div>';
-  document.getElementById('subs').innerHTML=(DATAV.length?DATAV.map(function(r){return rowHtml(r,'s')}).join(''):'<div class="mut2">مفيش أكواد لسه.</div>')+(H.length?'<div class="mut2">'+H.length+' كود مخفي · <a href="#" onclick="showHidden();return false">رجّعهم</a></div>':'')}
+  var list=QSUB?DATAV.filter(function(r){return subHit(r,QSUB)}):DATAV;
+  document.getElementById('subs').innerHTML=(list.length?list.map(function(r){return rowHtml(r,'s')}).join(''):'<div class="mut2">'+(QSUB?'مفيش نتائج للبحث ده.':'مفيش أكواد لسه.')+'</div>')+(H.length?'<div class="mut2">'+H.length+' كود مخفي · <a href="#" onclick="showHidden();return false">رجّعهم</a></div>':'')}
 function rowHtml(r,ctx){ctx=ctx||'s';const c=esc(r.code),ini=esc((r.name||'؟').trim().charAt(0)||'؟'),uid=uidByPhone(r.phone);return '<div class="sub"><div class="av">'+ini+'</div><div class="sb"><div class="sn"><b>'+esc(r.name||'بدون اسم')+'</b>'+chip(r)+'</div><div class="sm">'+planName(r)+' · لحد <span dir="ltr">'+esc(r.until)+'</span>'+(r.phone?' · <span dir="ltr">'+esc(r.phone)+'</span>':'')+'</div><div class="sc" dir="ltr">'+c+'</div><div class="subl">'+subLicLine(uid)+'</div><div class="r">'+subLicBtn(r,uid,ctx)+'<button class="ghost" onclick="renewWa(\''+c+'\')">ابعت تجديد</button><button class="ghost" onclick="editNote(\''+c+'\')">اسم / رقم</button><button class="ghost" onclick="hideRec(\''+c+'\')">إخفاء</button></div><div id="slf-'+ctx+'-'+c+'" style="display:none"></div></div></div>'}
 function renewWa(c){const r=DATA.find(x=>x.code===c);if(!r)return;const d=daysLeft(r.until),p=PRICES[r.plan][r.annual?1:0];
   waTo(r.phone,'أهلاً'+(r.name?' '+r.name:'')+'، اشتراكك في طلابي ('+planName(r)+') '+(d<0?'خلص بتاريخ ':'بينتهي بتاريخ ')+r.until+'.\nللتجديد: '+p+' جنيه، وبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهنفعّل اشتراكك على حسابك على طول.')}
@@ -229,7 +325,7 @@ async function editNote(c){const r=DATA.find(x=>x.code===c);if(!r)return;const n
 let USERS=[],VLAST=0,VTIMER=null,PENDING='';
 function ago(t){const ms=Date.now()-t;if(!isFinite(ms)||ms<0)return '—';const m=Math.floor(ms/60000);if(m<1)return 'دلوقتي';if(m<60)return 'قبل '+m+' دقيقة';const h=Math.floor(m/60);if(h<24)return 'قبل '+h+' ساعة';const d=Math.floor(h/24);return 'قبل '+d+' يوم'}
 function tsMs(v){const t=Date.parse(v||'');return isFinite(t)?t:0}
-function ar(n){return String(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d])}
+function ar(n){return String(n).replace(/[1-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d])}
 async function loadUsers(){
   try{
     const tok=await tokenNow();
@@ -245,7 +341,7 @@ function renderUsers(){
   const box=document.getElementById('ttiles');if(!box)return;
   const day=86400000,t0=new Date();t0.setHours(0,0,0,0);
   const n=USERS.length,v=USERS.filter(u=>u.verified).length,uv=n-v,op=USERS.filter(u=>u.lastSeen>=t0.getTime()).length;
-  box.innerHTML=[[n,'مدرس مسجّل','b'],[v,'رقم متأكد','g'],[uv,'محتاج تأكيد','o'],[op,'فتحوا النهاردة','p']].map(t=>'<div class="tile t-'+t[2]+'"><b>'+ar(t[0])+'</b><span>'+t[1]+'</span></div>').join('');
+  box.innerHTML=[[n,'مدرس مسجّل','b'],[v,'رقم متأكد','g'],[uv,'محتاج تأكيد','o'],[op,'فتحوا النهاردة','p']].map(t=>'<div class="tile t-'+t[2]+'"><b>'+t[0]+'</b><span>'+t[1]+'</span></div>').join('');
   const lb=document.getElementById('liveb');
   if(lb&&VLAST)lb.textContent='● بيتحدّث لوحده · '+new Date(VLAST).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
   const f=document.getElementById('feed');if(!f)return;
@@ -379,6 +475,7 @@ function licLine(uid){const r=licRec(uid);if(!r||!r.untilMs)return '<div class="
 function licName(uid){const i=INFO[uid]||{},r=licRec(uid)||{};return i.name||i.subject||i.email||r.name||('مدرس '+String(uid).slice(0,4))}
 function licSub(uid){const i=INFO[uid]||{},p=[];if(i.phone)p.push(i.phone);if(i.email)p.push(i.email);return p.length?p.join(' · '):('uid '+String(uid).slice(0,6)+'…'+String(uid).slice(-4))}
 /* v11.9.18: ربط تاب الاشتراكات بتاب التراخيص عن طريق رقم الموبايل */
+/* v11.9.19: شكل جديد للوحة (هيدر + تابات + وضع ليلي + بحث + تحديد) — نفس الوظائف */
 let PHIDX=null;
 function phIdx(){if(PHIDX)return PHIDX;const m={};Object.keys(INFO).forEach(function(u){const p=normPh(INFO[u].phone);if(p&&p.length>=8&&!m[p])m[p]=u});PHIDX=m;return m}
 function uidByPhone(p){const n=normPh(p);if(!n||n.length<8)return '';return phIdx()[n]||''}
@@ -404,12 +501,12 @@ function licCodeLine(uid){const r=subLic(uid);if(!r)return '';
     '<span class="subl2">· لحد <span dir="ltr">'+esc(r.until||'—')+'</span></span></div>'}
 const LIC_ORD={ok:0,soon:1,end:2,trial:3,none:4};
 function licTarget(uid,days,custom){if(custom){return new Date(custom+'T23:59:59')}const cur=licUntil(uid),from=Math.max(Date.now(),cur||0),d=new Date(from+days*864e5);d.setHours(23,59,59,999);return d}
-async function loadLic(quiet){try{const [l,d,u]=await Promise.all([listAll('lic'),listAll('devices'),listAll('users')]);
+async function loadLic(quiet){try{pbar(true);const [l,d,u]=await Promise.all([listAll('lic'),listAll('devices'),listAll('users')]);
   LIC=(l||[]).map(x=>{const id=x.name.split('/').pop(),f=x.fields||{},v=fv(f,'untilTs')||'';return{uid:id,plan:fv(f,'plan')||'',until:v,untilMs:tsMs(v),name:fv(f,'name')||''}});
   DEV={};(d||[]).forEach(x=>{const id=x.name.split('/').pop(),f=x.fields||{};DEV[id]=fv(f,'trialStart')||''});
   INFO={};(u||[]).forEach(x=>{const id=x.name.split('/').pop(),f=x.fields||{};INFO[id]={name:fv(f,'name')||'',subject:fv(f,'subject')||'',phone:fv(f,'phone')||'',email:fv(f,'email')||'',trialStart:fv(f,'trialStart')||''}});
   UIDS=Array.from(new Set([...(u||[]).map(x=>x.name.split('/').pop()),...Object.keys(DEV),...LIC.map(x=>x.uid)]));
-  PHIDX=null;renderLic();if(DATA.length)render();if(!quiet)msg('التراخيص اتحدّثت ✓','ok')}catch(e){msg('فشل تحميل التراخيص: '+e.message,'err')}}
+  PHIDX=null;renderLic();if(DATA.length)render();if(!quiet)msg('التراخيص اتحدّثت ✓','ok');pbar(false)}catch(e){pbar(false);msg('فشل تحميل التراخيص: '+e.message,'err')}}
 let LICVIEW='acc',LICSEL={};
 function licAccounts(){return UIDS.filter(u=>INFO[u]||licRec(u))}
 function licDevices(){return UIDS.filter(u=>!INFO[u]&&!licRec(u))}
@@ -417,15 +514,19 @@ function licList(){return LICVIEW==='dev'?licDevices():licAccounts()}
 function licView(v){LICVIEW=v;LICSEL={};document.getElementById('v-acc').classList.toggle('on',v==='acc');document.getElementById('v-dev').classList.toggle('on',v==='dev');document.getElementById('licconfirm').innerHTML='';renderLic();licSelUpd()}
 function licSelAll(on){licList().forEach(u=>{if(on)LICSEL[u]=1;else delete LICSEL[u]});renderLic();licSelUpd()}
 function licSel(cb){const u=cb.getAttribute('data-uid');if(cb.checked)LICSEL[u]=1;else delete LICSEL[u];licSelUpd()}
-function licSelUpd(){const n=Object.keys(LICSEL).length,b=document.getElementById('licdel'),sp=document.getElementById('licseln'),a=document.getElementById('licall');if(sp)sp.textContent=n;if(b)b.style.display=n?'inline-block':'none';if(a)a.checked=n>0&&n===licList().length}
+function licSelUpd(){const n=Object.keys(LICSEL).length,b=document.getElementById('licdel'),sp=document.getElementById('licseln'),a=document.getElementById('licall');if(sp)sp.textContent=n;if(b)b.style.display=n?'inline-block':'none';if(a)a.checked=n>0&&n===licList().length;
+  document.querySelectorAll('#lics .licchk').forEach(function(cb){var row=cb.closest('.sub');if(row)row.classList.toggle('sel',!!LICSEL[cb.getAttribute('data-uid')])})}
 function renderLic(){const box=document.getElementById('lics');if(!box)return;
+  const cntEl=document.getElementById('liccnt');if(cntEl)cntEl.innerHTML='';
   if(!UIDS.length){box.innerHTML='<div class="mut2">مفيش مدرسين على السيرفر.</div>';return}
-  const list=licList().slice().sort((a,b)=>{const x=LIC_ORD[licState(a).k],y=LIC_ORD[licState(b).k];return x!==y?x-y:licName(a).localeCompare(licName(b),'ar')});
+  let list=licList().slice().sort((a,b)=>{const x=LIC_ORD[licState(a).k],y=LIC_ORD[licState(b).k];return x!==y?x-y:licName(a).localeCompare(licName(b),'ar')});
+  if(QLIC)list=list.filter(function(u){return licHit(u,QLIC)});
   const accs=licAccounts(),nLic=accs.filter(u=>{const k=licState(u).k;return k==='ok'||k==='soon'}).length;
   const head='<div class="licn">مرخّصين: '+nLic+' من '+accs.length+' حساب مسجّل · أجهزة: '+licDevices().length+'</div>';
-  if(!list.length){box.innerHTML=head+'<div class="mut2">مفيش صفوف في العرض ده.</div>';licSelUpd();return}
-  box.innerHTML=head+list.map(uid=>{const isAcc=!!(INFO[uid]||licRec(uid));
-    return '<div class="sub" title="'+esc(uid)+'"><input type="checkbox" class="licchk" data-uid="'+esc(uid)+'"'+(LICSEL[uid]?' checked':'')+' onchange="licSel(this)"><div class="av">'+esc(licName(uid).slice(0,2))+'</div><div class="sb"><div class="sn"><b>'+esc(licName(uid))+'</b>'+licChip(uid)+'</div><div class="licsub">'+esc(licSub(uid))+'</div>'+licLine(uid)+licCodeLine(uid)+
+  if(cntEl)cntEl.innerHTML=head;
+  if(!list.length){box.innerHTML='<div class="mut2">'+(QLIC?'مفيش نتائج للبحث ده.':'مفيش صفوف في العرض ده.')+'</div>';licSelUpd();return}
+  box.innerHTML=list.map(uid=>{const isAcc=!!(INFO[uid]||licRec(uid));
+    return '<div class="sub'+(LICSEL[uid]?' sel':'')+'" title="'+esc(uid)+'"><input type="checkbox" class="licchk" data-uid="'+esc(uid)+'"'+(LICSEL[uid]?' checked':'')+' onchange="licSel(this)"><div class="av">'+esc(licName(uid).slice(0,2))+'</div><div class="sb"><div class="sn"><b>'+esc(licName(uid))+'</b>'+licChip(uid)+'</div><div class="licsub">'+esc(licSub(uid))+'</div>'+licLine(uid)+licCodeLine(uid)+
      (isAcc?'<div class="r"><button class="ghost" onclick="openLic('+Q+uid+Q+')">تفعيل / تمديد</button>'+(licUntil(uid)?'<button class="ghost" onclick="cancelLic('+Q+uid+Q+')">حذف الترخيص</button>':'')+'</div>':'')+
      '<div id="lf-'+uid+'" style="display:none"></div></div></div>'}).join('');
   licSelUpd()}
@@ -481,4 +582,17 @@ function saveLic(uid){return saveLicKey(uid,uid)}
 async function cancelLic(uid){if(!confirm('حذف ترخيص '+licName(uid)+' نهائيًا؟ المستند هيتشال من السيرفر خالص.'))return;
   try{const tok=await tokenNow();const r=await fetch(B+'lic/'+uid+'?key='+K,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});
   if(!r.ok)throw new Error('HTTP '+r.status);msg('اتلغى ✓','ok');await loadLic()}catch(e){msg('فشل الإلغاء: '+e.message,'err')}}
-</script></body></html>
+</script>
+<script>
+var QSUB='',QLIC='';
+function normSearch(s){return String(s||'').toLowerCase().replace(/[\u064B-\u0652\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
+function hit(hay,q){if(!q)return true;var n=normSearch(q);if(!n)return true;if(normSearch(hay).indexOf(n)>-1)return true;var dg=String(q).replace(/[^0-9]/g,'');if(dg.length>=3&&String(hay).replace(/[^0-9]/g,'').indexOf(dg)>-1)return true;return false}
+function subHit(r,q){return hit(r.name,q)||hit(r.code,q)||hit(r.phone,q)||hit(planName(r),q)||hit(r.until,q)}
+function licHit(u,q){if(!q)return true;if(hit(licName(u),q)||hit(licSub(u),q)||hit(u,q))return true;var r=subLic(u);return !!(r&&(hit(r.code,q)||hit(r.phone,q)))}
+function qSub(v){QSUB=v||'';render()}
+function qLic(v){QLIC=v||'';renderLic()}
+function pbar(on){var b=document.getElementById('pbar');if(!b)return;
+ if(on){b.style.opacity='1';b.style.width='62%';setTimeout(function(){if(b.style.opacity==='1')b.style.width='86%'},420)}
+ else{b.style.width='100%';setTimeout(function(){b.style.opacity='0';setTimeout(function(){b.style.width='0'},280)},170)}}
+</script>
+</body></html>
