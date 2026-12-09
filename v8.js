@@ -133,6 +133,15 @@ function v8pushPortal(sid){
       if(tu)d.owner=tu; /* v11.9.8: الملك لازم يطابق صاحب التوكن المستخدم فعلاً */
       if(!d.owner)return {err:'noauth'};
       return v8pushDoc(p,d,t,false);
+    }).then(function(r){
+      if(r&&r.err==='auth'&&typeof aForceToken==='function'){
+        /* v11.9.10: نجدد التوكن من الحساب المحفوظ ونجرب تاني قبل ما نقول للمدرس يدخل تاني */
+        return aForceToken().then(function(t2){
+          var u2=v8tokUid(t2);if(u2)d.owner=u2;
+          return v8pushDoc(p,d,t2,false);
+        }).catch(function(){return r});
+      }
+      return r;
     }).then(function(r){res(r||{err:'net'})}).catch(function(e){
       var m=String((e&&e.message)||e);
       res({err:/NO_AUTH|USER_NOT_FOUND|INVALID|TOKEN|IDENTITY/.test(m)?'auth':'net'});
