@@ -1324,7 +1324,7 @@ function mergeSnap(local,cloud){
     log:Object.values(logm).sort((a,b)=>String(a.w||0)<String(b.w||0)?1:-1),pay:payOut};
 }
 function applyMerged(d){cMuteTouch=true;try{applySnap(d)}finally{cMuteTouch=false}}
-function cloudAllowed(){try{if(!licOk())return trialLeft()>0;if(M.lic.plan==='P')return true;let x={};try{x=JSON.parse(localStorage.getItem('talabi-x9-v1')||'{}')||{}}catch(e){}if(!x.cg){if(!(C.idToken||C.email))return false;x.cg=Date.now()+7*864e5;try{localStorage.setItem('talabi-x9-v1',JSON.stringify(x))}catch(e){}}return Date.now()<x.cg}catch(e){return true}}
+function cloudAllowed(){try{if(!licOk())return (M.gate&&M.gate.trialLeft>0)||trialLeft()>0;if(licInfo().plan==='P')return true;let x={};try{x=JSON.parse(localStorage.getItem('talabi-x9-v1')||'{}')||{}}catch(e){}if(!x.cg){if(!(C.idToken||C.email))return false;x.cg=Date.now()+7*864e5;try{localStorage.setItem('talabi-x9-v1',JSON.stringify(x))}catch(e){}}return Date.now()<x.cg}catch(e){return true}}
 function cloudTouch(){if(cMuteTouch)return;if(!fbOn()||!C.idToken)return;if(navigator.onLine===false){C.pending=true;saveC();return}clearTimeout(cq);cq=setTimeout(()=>cloudSync(true),2500)}
 async function cloudSync(quiet){
   if(!cloudAllowed())return;
