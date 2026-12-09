@@ -1565,8 +1565,9 @@ function trialLeftEff(){
   return (g&&g.at&&typeof g.trialLeft==='number')?g.trialLeft:trialLeft();
 }
 /* v11.9.13: حد طلاب الخطة الأساسية — برو بلا حد، وغير برو ١٠٠ طالب */
-const BASIC_MAX=100;
-function stCap(){try{if(licOk()&&licInfo()&&licInfo().plan==='P')return Infinity}catch(e){}return BASIC_MAX}
+/* v11.20: الباقة بقت واحدة (200 جنيه في الشهر) وغير محدودة — اتشال حد الـ100 طالب لكل المدرسين */
+const BASIC_MAX=Infinity;
+function stCap(){return Infinity}
 function licOk(){
   const _d=M.licDoc;if(_d&&_d.until&&_d.until>=ymd(new Date()))return true;
   const l=M.lic;if(!l||!l.code||!l.until)return false;
@@ -1779,9 +1780,8 @@ function subSteps(){
   </div></div>`;
 }
 function subPlans(){
-  return `<div class="plan best"><b>⭐ أساسي</b><div class="pr">99 جنيه / شهر</div><div class="ft">لحد 100 طالب · حضور وغياب ودرجات وفلوس وواجبات · إرسال نتيجة الامتحان للجروب · شغل كامل أوفلاين وقفل برقم سري</div></div>
-  <div class="plan"><b>✦ برو</b><div class="pr">199 جنيه / شهر</div><div class="ft">طلاب غير محدودين · كل مميزات أساسي + التقارير والنسخ الاحتياطي السحابي · دعم بأولوية</div></div>
-  <div class="plan" style="border:2px solid #1F9D63"><b>📅 سنوي — وفّر شهرين</b><div class="pr">أساسي 990 جنيه / سنة · برو 1990 جنيه / سنة</div><div class="ft">نفس المميزات بسعر 10 شهور بدل 12 — وده اللي بننصح بيه لو المدرس مستمر.</div></div>`;
+  return `<div class="plan best"><b>⭐ خطة واحدة</b><div class="pr">200 جنيه / شهر</div><div class="ft">طلاب غير محدودين · حضور وغياب ودرجات وفلوس وواجبات · التقارير والنسخ الاحتياطي السحابي · إرسال نتيجة الامتحان للجروب · شغل كامل أوفلاين وقفل برقم سري</div></div>
+  <div class="plan" style="border:2px solid #1F9D63"><b>📅 سنوي — وفّر شهرين</b><div class="pr">2000 جنيه / سنة</div><div class="ft">نفس المميزات بسعر 10 شهور بدل 12 — وده اللي بننصح بيه لو المدرس مستمر.</div></div>`;
 }
 function renderSub(){
   const S2=document.getElementById('sub');if(!S2)return;
