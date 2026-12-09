@@ -1543,7 +1543,7 @@ async function licSyncTrial(){
     try{
       const acc=await fbTrialGet();
       if(acc)best=earliestISO(best,acc);
-      else if(best)await fbTrialSet(best);
+      else { if(!best)best=new Date().toISOString(); await fbTrialSet(best); }
     }catch(e){}
   }
   if(!best)best=new Date().toISOString();
@@ -1592,7 +1592,13 @@ async function licSync(){
     try{accTrial=fbUid()?await fbTrialGet():''}catch(e){accTrial=''}
     const tEnd=accTrial?new Date(accTrial).getTime()+TRIAL_DAYS*864e5:0;
     const trialLeftSrv=tEnd?Math.max(0,Math.ceil((tEnd-Date.now())/864e5)):0;
-    M.gate={ok:!!(licActive||trialLeftSrv>0),at:Date.now(),licUntil:licUntil,plan:plan,trialStart:accTrial,trialLeft:trialLeftSrv};saveM();
+    const hasAcct=!!(C.idToken&&C.uid);
+    let devStart='';try{devStart=(M.trial&&M.trial.start)||trialStartISO()||''}catch(e){}
+    const devLeft=devStart?Math.max(0,Math.ceil((new Date(devStart).getTime()+TRIAL_DAYS*864e5-Date.now())/864e5)):0;
+    /* v11.9.2: جهاز جديد لسه مالهوش حساب = باب التسجيل مفتوح (مفيش مستند users لسه).
+       ولو مفيش حساب خالص، التجربة بتحسب من تاريخ الجهاز زي الأول. */
+    const gateOk=!!(licActive||trialLeftSrv>0||(!hasAcct&&(devLeft>0||!devStart)));
+    M.gate={ok:gateOk,at:Date.now(),licUntil:licUntil,plan:plan,trialStart:accTrial,trialLeft:trialLeftSrv,noAcct:!hasAcct};saveM();
   }}finally{licSyncing=false}
 }
 /* v11.9: الترخيص بقى على الحساب (lic/{uid}) — والكود القديم لسه بيشتغل كرجوع */
