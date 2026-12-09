@@ -22,6 +22,8 @@ const TZ = 'Africa/Cairo';
 const WINDOW_MIN = Number(process.env.WINDOW_MIN || 12);
 const DRY = String(process.env.DRY_RUN || '0') === '1';
 const TEST = String(process.env.TEST_PUSH || '0') === '1';
+/* TEST_UID: إشعار تجريبي لحساب واحد بس — مفصول بفواصل لو أكتر من واحد */
+const TUID = String(process.env.TEST_UID || '').split(',').map((x) => x.trim()).filter(Boolean);
 
 const log = (...a) => console.log(...a);
 function die(msg) {
@@ -233,6 +235,7 @@ async function main() {
     subsByUid.get(parentUid).push(sd);
   }
   log('اشتراكات البوش في فايربيز: ' + allSubs.length + ' (لـ ' + subsByUid.size + ' حساب)');
+  if (TEST || DRY) for (const [u, ss] of subsByUid) log(`  [حساب] ${u} — ${ss.length} اشتراك`);
 
   /* v11.9.15: أي مدرس من غير اشتراك وعنده سجل فشل، بنطبع آخر سبب سجّله التطبيق */
   try {
@@ -257,6 +260,7 @@ async function main() {
 
   for (const [uid, subs] of subsByUid) {
     if (!subs.length) continue;
+    if (TEST && TUID.length && !TUID.includes(uid)) continue;
 
     /* صاحب البيانات: كل قيم u في الاشتراكات، وبعدها uid نفسه — بناخد أحدث مستند فيه بيانات فعلًا */
     const cands = [];
