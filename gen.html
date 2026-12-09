@@ -176,7 +176,7 @@ document.addEventListener('DOMContentLoaded',function(){ic(d.getAttribute('data-
 <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#F2B01E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></svg></span><span><b>لوحة إدارة طلابي</b><small>خاصة بصاحب التطبيق</small></span></div>
 <div class="hdr-act"><span id="st">بيتأكد من الاتصال…</span><button id="themebtn" class="iconbtn" onclick="toggleTheme()" aria-label="الوضع الليلي" title="الوضع الليلي"></button></div>
 </div>
-<div class="tabsd" id="tabsd"><button id="tb-home" class="on" onclick="tab('home')">الملخص</button><button id="tb-subs" onclick="tab('subs')">الاشتراكات</button><button id="tb-lic" onclick="tab('lic')">التراخيص</button><button id="tb-links" onclick="tab('links')">روابط</button></div>
+<div class="tabsd" id="tabsd"><button id="tb-home" class="on" onclick="tab('home')">الملخص</button><button id="tb-stats" onclick="tab('stats')">إحصائيات</button><button id="tb-subs" onclick="tab('subs')">الاشتراكات</button><button id="tb-lic" onclick="tab('lic')">التراخيص</button><button id="tb-log" onclick="tab('log')">سجل</button><button id="tb-links" onclick="tab('links')">روابط</button></div>
 </header>
 <div class="wrap">
 <div id="login" class="card"><h2>تسجيل الدخول</h2><p class="mut">من غير الدخول مفيش أي بيانات بتظهر، والسيرفر نفسه بيرفض أي حد غيرك.</p>
@@ -210,8 +210,23 @@ document.addEventListener('DOMContentLoaded',function(){ic(d.getAttribute('data-
 <div id="soon"></div>
 <button class="sec" onclick="loadAll()">تحديث من السيرفر</button>
 </div>
+<div class="tab" id="t-stats">
+<p class="tabhint">أرقام الشهر ده محسوبة من البيانات المحمّلة أصلاً — مفيش أي قراءة زيادة من السيرفر.</p>
+<div id="stiles" class="ttiles"></div>
+<div class="sec2">تصدير</div>
+<button class="sec" onclick="exportCsv()">نزّل ملف Excel / CSV (الاشتراكات + التراخيص)</button>
+<div class="mut2" id="expnote">الملف بينزل بكل الصفوف اللي في التابين: الاسم، الرقم، الخطة، الكود، من امتى، لحد امتى، الحالة.</div>
+<div class="sec2">تنبيه التجديد <span class="liveb" id="rmcount"></span></div>
+<button class="pri" style="margin-top:0" onclick="remindStart()">جهّز رسائل واتساب للي هيخلصوا خلال ٧ أيام</button>
+<div id="rmbox"></div>
+</div>
+<div class="tab" id="t-log">
+<p class="tabhint">آخر ٥٠ عملية اتعملت من اللوحة (تفعيل، تمديد، حذف ترخيص، حذف اشتراك، تصدير). السجل محفوظ في مستند واحد على السيرفر.</p>
+<div class="licbar" style="justify-content:flex-end"><button class="sec" style="width:auto;margin:0" onclick="logLoad(true)">تحديث السجل</button></div>
+<div id="alog"></div>
+</div>
 <div class="tab" id="t-subs">
-<p class="tabhint">كل الأكواد على السيرفر، الأقرب انتهاءً فوق.</p>
+<p class="tabhint">كل الاشتراكات والتراخيص، الأقرب انتهاءً فوق.</p>
 <div class="search"><input id="q-subs" type="search" placeholder="دوّر بالاسم أو الرقم أو الكود" oninput="qSub(this.value)"></div>
 <div id="subs"></div>
 <button class="sec" onclick="loadAll()">تحديث من السيرفر</button>
@@ -233,7 +248,7 @@ document.addEventListener('DOMContentLoaded',function(){ic(d.getAttribute('data-
 <a class="lk" href="https://github.com/toktokwhitelabel/talabi" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span><b>ملفات الموقع على GitHub</b><small>رفع نسخ جديدة</small></span></a>
 <div class="warn">لو الصفحة فتحت جوه تيليجرام أو واتساب، افتحها من كروم (⋮ ← فتح في كروم).</div></div>
 </div></div>
-<nav class="nav" id="nav"><button id="b-home" class="on" onclick="tab('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>الملخص</button><button id="b-subs" onclick="tab('subs')"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>الاشتراكات</button><button id="b-lic" onclick="tab('lic')"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>التراخيص</button><button id="b-links" onclick="tab('links')"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>روابط</button></nav>
+<nav class="nav" id="nav"><button id="b-home" class="on" onclick="tab('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>الملخص</button><button id="b-stats" onclick="tab('stats')"><svg viewBox="0 0 24 24"><rect x="3" y="12" width="4.5" height="9" rx="1"/><rect x="9.8" y="6" width="4.5" height="15" rx="1"/><rect x="16.5" y="9" width="4.5" height="12" rx="1"/></svg>إحصائيات</button><button id="b-subs" onclick="tab('subs')"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>الاشتراكات</button><button id="b-lic" onclick="tab('lic')"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>التراخيص</button><button id="b-log" onclick="tab('log')"><svg viewBox="0 0 24 24"><path d="M6 2h9l4 4v16H6z"/></svg>سجل</button><button id="b-links" onclick="tab('links')"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>روابط</button></nav>
 <div id="pbar"></div>
 <script src="visits.js"></script>
 <script>
@@ -288,34 +303,47 @@ async function tokenNow(){
 }
 
 const PRICES={B:[99,990],P:[199,1990]},APPURL='https://toktokwhitelabel.github.io/talabi/',SITE='https://talabi.waadtech.com',SUBNUM='01287218082';
-function tab(n){msg('');['home','subs','lic','links'].forEach(function(x){var a=document.getElementById('t-'+x),b=document.getElementById('b-'+x),d=document.getElementById('tb-'+x);if(a)a.classList.toggle('on',x===n);if(b)b.classList.toggle('on',x===n);if(d)d.classList.toggle('on',x===n)});var T={home:'الملخص',subs:'الاشتراكات',lic:'تراخيص المدرسين',links:'روابط'};document.getElementById('ptitle').textContent=T[n];window.scrollTo(0,0)}
+function tab(n){msg('');['home','stats','subs','lic','log','links'].forEach(function(x){var a=document.getElementById('t-'+x),b=document.getElementById('b-'+x),d=document.getElementById('tb-'+x);if(a)a.classList.toggle('on',x===n);if(b)b.classList.toggle('on',x===n);if(d)d.classList.toggle('on',x===n)});if(n==='stats')renderStats();if(n==='log')logLoad();var T={home:'الملخص',stats:'إحصائيات',subs:'الاشتراكات',lic:'تراخيص المدرسين',log:'سجل العمليات',links:'روابط'};document.getElementById('ptitle').textContent=T[n];window.scrollTo(0,0)}
 function copyText(t,ok){const done=()=>msg(ok,'ok');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(fb)}else fb();
   function fb(){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){msg('علّم على النص وانسخه يدوي','err')}document.body.removeChild(a)}}
 function waTo(raw,t){raw=(raw||'').replace(/[^0-9]/g,'');if(raw.charAt(0)==='0')raw='2'+raw;window.open((raw?'https://wa.me/'+raw:'https://wa.me/')+'?text='+encodeURIComponent(t),'_blank')}
 function fv(f,k){const x=f&&f[k];if(!x)return undefined;return x.stringValue!==undefined?x.stringValue:x.booleanValue!==undefined?x.booleanValue:x.timestampValue!==undefined?x.timestampValue:undefined}
 async function listAll(col){const tok=await tokenNow();let out=[],pt='';for(let i=0;i<10;i++){const r=await fetch(B+col+'?pageSize=300&key='+K+(pt?'&pageToken='+encodeURIComponent(pt):''),{headers:{Authorization:'Bearer '+tok}});if(!r.ok)throw new Error(col+' HTTP '+r.status);const j=await r.json();out=out.concat(j.documents||[]);pt=j.nextPageToken;if(!pt)break}return out}
 async function saveNote(code,n){try{const tok=await tokenNow();await fetch(B+'admin_notes?documentId='+code+'&key='+K,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:{name:{stringValue:n.name||''},phone:{stringValue:n.phone||''},annual:{booleanValue:!!n.annual}}})});loadAll()}catch(e){}}
-let DATA=[];function hid(){try{return JSON.parse(localStorage.getItem('genhide')||'[]')}catch(e){return[]}}
+var NOTES={};let DATA=[];function hid(){try{return JSON.parse(localStorage.getItem('genhide')||'[]')}catch(e){return[]}}
 function hideRec(c){if(!confirm('تخفي الكود ده من القوايم؟ (مش بيتمسح من السيرفر، وتقدر ترجّعه)'))return;const h=hid();h.push(c);localStorage.setItem('genhide',JSON.stringify(h));render()}
 function showHidden(){localStorage.setItem('genhide','[]');render()}
 async function loadAll(){try{pbar(true);
   const [c,n,d]=await Promise.all([listAll('lic_codes'),listAll('admin_notes'),listAll('devices')]);
-  const notes={};n.forEach(x=>{const id=x.name.split('/').pop();notes[id]={name:fv(x.fields,'name')||'',phone:fv(x.fields,'phone')||'',annual:fv(x.fields,'annual')===true}});
+  const notes={};n.forEach(x=>{const id=x.name.split('/').pop();notes[id]={name:fv(x.fields,'name')||'',phone:fv(x.fields,'phone')||'',annual:fv(x.fields,'annual')===true}});NOTES=notes;
   DATA=c.map(x=>{const id=x.name.split('/').pop(),f=x.fields||{},nt=notes[id]||{};return{code:id,plan:fv(f,'plan')||'B',until:fv(f,'until')||'',used:fv(f,'used')===true,claimedAt:fv(f,'claimedAt')||'',createdAt:fv(f,'createdAt')||'',name:nt.name||'',phone:nt.phone||'',annual:nt.annual||false}}).sort((a,b)=>a.until<b.until?-1:a.until>b.until?1:0);
-  DATA.devCount=d.length;render();loadUsers();if(!UIDS.length)loadLic(true);pbar(false)}catch(e){pbar(false);msg('فشل التحميل من السيرفر: '+((e&&e.message)||''),'err')}}
+  DATA.devCount=d.length;render();renderStats();loadUsers();if(!UIDS.length)loadLic(true);pbar(false)}catch(e){pbar(false);msg('فشل التحميل من السيرفر: '+((e&&e.message)||''),'err')}}
 function daysLeft(u){return Math.ceil((new Date(u+'T23:59:59')-Date.now())/86400000)}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function chip(r){const d=daysLeft(r.until);if(!r.used)return d<0?'<span class="chip c-end">كود منتهي</span>':'<span class="chip c-gray">لسه ما اتفعّلش</span>';return d<0?'<span class="chip c-end">خلص من '+(-d)+' يوم</span>':d<=7?'<span class="chip c-soon">باقي '+d+' يوم</span>':'<span class="chip c-ok">شغال · باقي '+d+' يوم</span>'}
 function planName(r){return (r.plan==='P'?'برو':'أساسي')+(r.annual?' سنوي':'')}
+function _lic(){try{return LIC||[]}catch(e){return[]}}
+function _info(u){try{return INFO[u]||{}}catch(e){return{}}}
+function codeForUid(uid){var p=normPh((_info(uid).phone)||'');if(!p)return null;return DATA.find(function(r){return normPh(r.phone)===p})||null}
+function licRows(){var out=[],used={};_lic().forEach(function(l){var i=_info(l.uid),m=codeForUid(l.uid),nt=NOTES[l.uid]||{};
+  if(m)used[m.code]=1;
+  out.push({key:'L:'+l.uid,uid:l.uid,src:'lic',code:m?m.code:'',name:nt.name||i.name||l.name||'',phone:nt.phone||i.phone||'',
+    plan:l.plan||(m?m.plan:'B'),annual:m?!!m.annual:false,until:l.untilMs?ymd(new Date(l.untilMs)):'',used:true,
+    claimedAt:m?m.claimedAt:'',createdAt:m?m.createdAt:'',_ms:l.untilMs||0})});
+  return out}
+function allRows(){var lic=licRows(),taken={};lic.forEach(function(r){if(r.code)taken[r.code]=1});
+  var codes=DATA.filter(function(r){return !taken[r.code]}).map(function(r){return Object.assign({},r,{key:'C:'+r.code,src:'code',uid:uidByPhone(r.phone)||''})});
+  return lic.concat(codes).sort(function(a,b){return (a.until||'9999')<(b.until||'9999')?-1:(a.until||'9999')>(b.until||'9999')?1:0})}
 function render(){
-  var H=hid(),ALL=DATA,DATAV=ALL.filter(function(r){return !H.includes(r.code)});
+  var H=hid(),ALL=allRows(),DATAV=ALL.filter(function(r){return !H.includes(r.key)});
   const act=DATAV.filter(r=>r.used&&daysLeft(r.until)>=0),soon=act.filter(r=>daysLeft(r.until)<=7),exp=DATAV.filter(r=>r.used&&daysLeft(r.until)<0),un=DATAV.filter(r=>!r.used&&daysLeft(r.until)>=0);
   document.getElementById('tiles').innerHTML=[[act.length,'اشتراك شغال','g'],[soon.length,'بينتهي خلال ٧ أيام','o'],[exp.length,'اشتراك خلص','r'],[un.length,'كود لسه ما اتفعّلش','b'],[DATA.devCount,'جهاز بدأ التجربة','p']].map((t,i)=>'<div class="tile t-'+t[2]+(i===4?' wide':'')+'"><b>'+t[0]+'</b><span>'+t[1]+'</span></div>').join('');
   var near=DATAV.filter(function(r){return r.used}).slice(0,5);
   document.getElementById('soon').innerHTML=near.length?near.map(function(r){return rowHtml(r,'h')}).join(''):'<div class="mut2">مفيش اشتراكات مفعّلة لسه.</div>';
   var list=QSUB?DATAV.filter(function(r){return subHit(r,QSUB)}):DATAV;
-  document.getElementById('subs').innerHTML=(list.length?list.map(function(r){return rowHtml(r,'s')}).join(''):'<div class="mut2">'+(QSUB?'مفيش نتائج للبحث ده.':'مفيش أكواد لسه.')+'</div>')+(H.length?'<div class="mut2">'+H.length+' كود مخفي · <a href="#" onclick="showHidden();return false">رجّعهم</a></div>':'')}
-function rowHtml(r,ctx){ctx=ctx||'s';const c=esc(r.code),ini=esc((r.name||'؟').trim().charAt(0)||'؟'),uid=uidByPhone(r.phone);return '<div class="sub"><div class="av">'+ini+'</div><div class="sb"><div class="sn"><b>'+esc(r.name||'بدون اسم')+'</b>'+chip(r)+'</div><div class="sm">'+planName(r)+' · لحد <span dir="ltr">'+esc(r.until)+'</span>'+(r.phone?' · <span dir="ltr">'+esc(r.phone)+'</span>':'')+'</div><div class="sc" dir="ltr">'+c+'</div><div class="subl">'+subLicLine(uid)+'</div><div class="r">'+subLicBtn(r,uid,ctx)+'<button class="ghost" onclick="renewWa(\''+c+'\')">ابعت تجديد</button><button class="ghost" onclick="editNote(\''+c+'\')">اسم / رقم</button><button class="ghost" onclick="hideRec(\''+c+'\')">إخفاء</button></div><div id="slf-'+ctx+'-'+c+'" style="display:none"></div></div></div>'}
+  document.getElementById('subs').innerHTML=(list.length?list.map(function(r){return rowHtml(r,'s')}).join(''):'<div class="mut2">'+(QSUB?'مفيش نتائج للبحث ده.':'مفيش اشتراكات ولا تراخيص لسه.')+'</div>')+(H.length?'<div class="mut2">'+H.length+' صف مخفي · <a href="#" onclick="showHidden();return false">رجّعهم</a></div>':'')}
+function licRowHtml(r,ctx){var ini=esc((r.name||'؟').trim().charAt(0)||'؟'),u=Q+r.uid+Q,k=Q+r.key+Q;return '<div class="sub" data-lic="1"><div class="av">'+ini+'</div><div class="sb"><div class="sn"><b>'+esc(r.name||'بدون اسم')+'</b>'+chip(r)+'</div><div class="sm">'+planName(r)+' · لحد <span dir="ltr">'+esc(r.until||'—')+'</span>'+(r.phone?' · <span dir="ltr">'+esc(r.phone)+'</span>':'')+'</div>'+(r.code?'<div class="sc" dir="ltr">'+esc(r.code)+'</div>':'<div class="sc" style="color:var(--mut)">مفيش كود مرتبط</div>')+'<div class="subl"><span class="subl2">مصدره: ترخيص من تاب التراخيص</span></div><div class="r"><button class="ghost" onclick="openLic('+u+')">فعّل / مدّد</button><button class="ghost" onclick="renewLic('+u+')">ابعت تجديد</button><button class="ghost" onclick="editNote('+u+')">اسم / رقم</button><button class="ghost" onclick="hideRec('+k+')">إخفاء</button><button class="ghost danger" onclick="delLicRow('+u+')">حذف</button></div></div></div>'}
+function rowHtml(r,ctx){ctx=ctx||'s';if(r.src==='lic')return licRowHtml(r,ctx);const c=esc(r.code),ini=esc((r.name||'؟').trim().charAt(0)||'؟'),uid=uidByPhone(r.phone);return '<div class="sub"><div class="av">'+ini+'</div><div class="sb"><div class="sn"><b>'+esc(r.name||'بدون اسم')+'</b>'+chip(r)+'</div><div class="sm">'+planName(r)+' · لحد <span dir="ltr">'+esc(r.until)+'</span>'+(r.phone?' · <span dir="ltr">'+esc(r.phone)+'</span>':'')+'</div><div class="sc" dir="ltr">'+c+'</div><div class="subl">'+subLicLine(uid)+'</div><div class="r">'+subLicBtn(r,uid,ctx)+'<button class="ghost" onclick="renewWa(\''+c+'\')">ابعت تجديد</button><button class="ghost" onclick="editNote(\''+c+'\')">اسم / رقم</button><button class="ghost" onclick="hideRec(\''+c+'\')">إخفاء</button></div><div id="slf-'+ctx+'-'+c+'" style="display:none"></div></div></div>'}
 function renewWa(c){const r=DATA.find(x=>x.code===c);if(!r)return;const d=daysLeft(r.until),p=PRICES[r.plan][r.annual?1:0];
   waTo(r.phone,'أهلاً'+(r.name?' '+r.name:'')+'، اشتراكك في طلابي ('+planName(r)+') '+(d<0?'خلص بتاريخ ':'بينتهي بتاريخ ')+r.until+'.\nللتجديد: '+p+' جنيه، وبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهنفعّل اشتراكك على حسابك على طول.')}
 async function editNote(c){const r=DATA.find(x=>x.code===c);if(!r)return;const nm=prompt('اسم العميل',r.name);if(nm===null)return;const ph=prompt('رقم واتساب العميل',r.phone);if(ph===null)return;
@@ -415,7 +443,7 @@ async function dyes(c){
     const tok=await tokenNow();
     const x=await fetch(B+'lic_codes/'+encodeURIComponent(c)+'?key='+K,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});
     if(!x.ok){const j=await x.json().catch(()=>({}));msg('الحذف فشل: '+((j.error&&j.error.message)||x.status),'err');return}
-    DATA=DATA.filter(z=>z.code!==c);render();msg('اتحذف الكود','ok');
+    DATA=DATA.filter(z=>z.code!==c);render();logPush('del','حذف اشتراك '+c+(r.name?' ('+r.name+')':''));msg('اتحذف الكود','ok');
   }catch(e){msg('الحذف فشل','err')}
 }
 document.addEventListener('click',function(e){
@@ -439,6 +467,7 @@ function enhanceRows(){
   const boxes=[document.getElementById('subs'),document.getElementById('soon')].filter(Boolean);
   const rows=[].concat.apply([],[...boxes].map(function(b){return [...b.querySelectorAll('.sub')]}));
   rows.forEach(function(row){
+    if(row.getAttribute('data-lic'))return;
     const sc=row.querySelector('.sc');if(!sc)return;
     const code=(sc.textContent||'').trim();
     const act=row.querySelector('.r');if(!act)return;
@@ -506,7 +535,7 @@ async function loadLic(quiet){try{pbar(true);const [l,d,u]=await Promise.all([li
   DEV={};(d||[]).forEach(x=>{const id=x.name.split('/').pop(),f=x.fields||{};DEV[id]=fv(f,'trialStart')||''});
   INFO={};(u||[]).forEach(x=>{const id=x.name.split('/').pop(),f=x.fields||{};INFO[id]={name:fv(f,'name')||'',subject:fv(f,'subject')||'',phone:fv(f,'phone')||'',email:fv(f,'email')||'',trialStart:fv(f,'trialStart')||''}});
   UIDS=Array.from(new Set([...(u||[]).map(x=>x.name.split('/').pop()),...Object.keys(DEV),...LIC.map(x=>x.uid)]));
-  PHIDX=null;renderLic();if(DATA.length)render();if(!quiet)msg('التراخيص اتحدّثت ✓','ok');pbar(false)}catch(e){pbar(false);msg('فشل تحميل التراخيص: '+e.message,'err')}}
+  PHIDX=null;renderLic();if(DATA.length)render();renderStats();if(!quiet)msg('التراخيص اتحدّثت ✓','ok');pbar(false)}catch(e){pbar(false);msg('فشل تحميل التراخيص: '+e.message,'err')}}
 let LICVIEW='acc',LICSEL={};
 function licAccounts(){return UIDS.filter(u=>INFO[u]||licRec(u))}
 function licDevices(){return UIDS.filter(u=>!INFO[u]&&!licRec(u))}
@@ -550,7 +579,7 @@ async function licDoDelete(){const us=Object.keys(LICSEL);if(!us.length)return;
     let rowOk=paths.length>0;
     for(const p of paths){try{const r=await fetch(B+p+'?key='+K,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});if(!(r.ok||r.status===404))rowOk=false}catch(e){rowOk=false}}
     if(rowOk)ok++;else fail++}
-  LICSEL={};const cf=document.getElementById('licconfirm');if(cf)cf.innerHTML='';
+  logPush('del','حذف '+us.length+' صف من التراخيص ('+ok+' نجح)');LICSEL={};const cf=document.getElementById('licconfirm');if(cf)cf.innerHTML='';
   await loadLic();
   msg(fail?('اتحذف '+ok+' صف · فشل '+fail+' صف'):('اتحذف '+ok+' صف'),fail?'err':'ok')}
 /* v11.9.18: نفس فورم الترخيص بيستخدم في تاب الاشتراكات وتاب التراخيص */
@@ -577,22 +606,86 @@ async function saveLicKey(uid,key){try{const days=document.getElementById('ld-'+
   const r=await fetch(B+'lic/'+uid+'?key='+K,{method:'PATCH',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},
     body:JSON.stringify({fields:{untilTs:{timestampValue:iso},plan:{stringValue:plan},at:{timestampValue:new Date().toISOString()}}})});
   if(!r.ok)throw new Error('HTTP '+r.status);
-  msg('اتحفظ ✓ لحد '+ymd(d),'ok');await loadLic(true);render()}catch(e){msg('فشل الحفظ: '+e.message,'err')}}
+  logPush('save','ترخيص '+licName(uid)+' لحد '+ymd(d)+(plan?' · '+planName({plan:plan,annual:false}):''));msg('اتحفظ ✓ لحد '+ymd(d),'ok');await loadLic(true);render()}catch(e){msg('فشل الحفظ: '+e.message,'err')}}
 function saveLic(uid){return saveLicKey(uid,uid)}
 async function cancelLic(uid){if(!confirm('حذف ترخيص '+licName(uid)+' نهائيًا؟ المستند هيتشال من السيرفر خالص.'))return;
   try{const tok=await tokenNow();const r=await fetch(B+'lic/'+uid+'?key='+K,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});
-  if(!r.ok)throw new Error('HTTP '+r.status);msg('اتلغى ✓','ok');await loadLic()}catch(e){msg('فشل الإلغاء: '+e.message,'err')}}
+  if(!r.ok)throw new Error('HTTP '+r.status);logPush('del','حذف ترخيص '+licName(uid));msg('اتلغى ✓','ok');await loadLic()}catch(e){msg('فشل الإلغاء: '+e.message,'err')}}
 </script>
 <script>
 var QSUB='',QLIC='';
 function normSearch(s){return String(s||'').toLowerCase().replace(/[\u064B-\u0652\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim()}
 function hit(hay,q){if(!q)return true;var n=normSearch(q);if(!n)return true;if(normSearch(hay).indexOf(n)>-1)return true;var dg=String(q).replace(/[^0-9]/g,'');if(dg.length>=3&&String(hay).replace(/[^0-9]/g,'').indexOf(dg)>-1)return true;return false}
-function subHit(r,q){return hit(r.name,q)||hit(r.code,q)||hit(r.phone,q)||hit(planName(r),q)||hit(r.until,q)}
+function subHit(r,q){return hit(r.name,q)||hit(r.code,q)||hit(r.phone,q)||hit(planName(r),q)||hit(r.until,q)||hit(r.uid||'',q)}
 function licHit(u,q){if(!q)return true;if(hit(licName(u),q)||hit(licSub(u),q)||hit(u,q))return true;var r=subLic(u);return !!(r&&(hit(r.code,q)||hit(r.phone,q)))}
 function qSub(v){QSUB=v||'';render()}
 function qLic(v){QLIC=v||'';renderLic()}
 function pbar(on){var b=document.getElementById('pbar');if(!b)return;
  if(on){b.style.opacity='1';b.style.width='62%';setTimeout(function(){if(b.style.opacity==='1')b.style.width='86%'},420)}
  else{b.style.width='100%';setTimeout(function(){b.style.opacity='0';setTimeout(function(){b.style.width='0'},280)},170)}}
+</script>
+<script>
+/* ===== v11.10: إحصائيات + تصدير + تنبيه تجديد + سجل عمليات ===== */
+function chipTxt(r){const d=daysLeft(r.until);if(!r.used)return d<0?'كود منتهي':'لسه ما اتفعّلش';return d<0?'خلص من '+(-d)+' يوم':d<=7?'باقي '+d+' يوم':'شغال · باقي '+d+' يوم'}
+function trialActive(u){if(licRec(u))return false;const t=((INFO[u]||{}).trialStart)||(DEV[u]||'');if(!t)return false;const ms=Date.parse(t);return isFinite(ms)&&ms>0&&Date.now()<ms+14*864e5}
+function actSubs(){const H=hid();return DATA.filter(function(r){return !H.includes(r.code)&&r.used&&daysLeft(r.until)>=0})}
+function soonSubs(){return actSubs().filter(function(r){return daysLeft(r.until)<=7}).sort(function(a,b){return daysLeft(a.until)-daysLeft(b.until)})}
+function monthIncome(){var t=0;actSubs().forEach(function(r){var p=PRICES[r.plan]||PRICES.B;t+=r.annual?p[1]/12:p[0]});return Math.round(t)}
+function renderStats(){var box=document.getElementById('stiles');if(!box)return;
+  var trials=UIDS.filter(trialActive).length;
+  box.innerHTML=[[monthIncome(),'دخل الشهر (جنيه)','g'],[actSubs().length,'مشترك شغال','b'],[soonSubs().length,'هيخلص خلال ٧ أيام','o'],[trials,'تجربة شغالة','p']].map(function(t){return '<div class="tile t-'+t[2]+'"><b>'+t[0]+'</b><span>'+t[1]+'</span></div>'}).join('');
+  var rc=document.getElementById('rmcount');if(rc)rc.textContent=soonSubs().length?soonSubs().length+' مستني تنبيه':'مفيش حد'}
+function exportCsv(){var rows=[['الاسم','الرقم','الخطة','الكود','من امتى','لحد امتى','الحالة']];
+  DATA.forEach(function(r){rows.push([r.name||'',r.phone||'',planName(r),r.code,(r.claimedAt||r.createdAt||'').slice(0,10),r.until||'',chipTxt(r)])});
+  LIC.forEach(function(l){var i=INFO[l.uid]||{};rows.push([l.name||i.name||'',i.phone||'',l.plan?planName({plan:l.plan,annual:false}):'',l.uid,l.untilMs?ymd(new Date(l.untilMs)):'',l.untilMs?(l.untilMs>Date.now()?'شغال':'منتهي'):'—'])});
+  var csv='\ufeff'+rows.map(function(r){return r.map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='talabi-'+ymd(new Date())+'.csv';document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(a.href)},5000);
+  msg('الملف اتنزّل ✓','ok');logPush('export','تصدير CSV — '+(rows.length-1)+' صف')}
+var RM={i:0,list:[]};
+function rmMsg(r){var d=daysLeft(r.until),p=PRICES[r.plan]||PRICES.B,price=r.annual?p[1]:p[0];
+  return 'أهلاً'+(r.name?' '+r.name:'')+'، اشتراكك في طلابي ('+planName(r)+') هيخلص يوم '+r.until+' (باقي '+d+' يوم).\nللتجديد: '+price+' جنيه، وبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهنفعّلك على طول.'}
+function remindStart(){RM={i:0,list:soonSubs()};renderRemind()}
+function remindNext(){RM.i++;renderRemind()}
+function renderRemind(){var box=document.getElementById('rmbox');if(!box)return;
+  if(!RM.list.length){box.innerHTML='<div class="mut2">مفيش اشتراكات هتخلص خلال ٧ أيام دلوقتي.</div>';return}
+  if(RM.i>=RM.list.length){box.innerHTML='<div class="vbox"><b>خلصت ✓</b><div class="mut">عدّيت على '+RM.list.length+' اشتراك.</div><button class="sec" style="margin-top:8px" onclick="remindStart()">من الأول</button></div>';return}
+  var r=RM.list[RM.i],m=rmMsg(r),ph=(r.phone||'').replace(/[^0-9]/g,'');if(ph.charAt(0)==='0')ph='2'+ph;
+  box.innerHTML='<div class="vbox"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(r.name||'بدون اسم')+'</b><span class="mut">'+(RM.i+1)+' من '+RM.list.length+'</span></div>'+
+  '<div class="mut" style="white-space:pre-wrap;margin-top:8px;font-size:12.5px">'+esc(m)+'</div>'+
+  (ph?'<a class="pri" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="https://wa.me/'+ph+'?text='+encodeURIComponent(m)+'" target="_blank" rel="noopener">افتح واتساب '+esc(r.phone)+'</a>':'<div class="mut2">مفيش رقم لولي الأمر — انسخ الرسالة من فوق.</div>')+
+  '<button class="sec" onclick="remindNext()">التالي</button></div>'}
+/* ---- سجل العمليات: مستند واحد admin_log/main ---- */
+var ALOG=[];
+function whoAmI(){try{return (AUTH&&(AUTH.email||AUTH.uid))||'الأدمن'}catch(e){return 'الأدمن'}}
+async function logLoad(show){try{var tok=await tokenNow();var r=await fetch(B+'admin_log/main?key='+K,{headers:{Authorization:'Bearer '+tok}});
+  if(r.status===404){ALOG=[]}else if(!r.ok){throw new Error('HTTP '+r.status)}else{var j=await r.json();ALOG=JSON.parse(fv(j.fields,'json')||'[]')}
+  renderLog();if(show)msg('السجل اتحدّث ✓','ok')}catch(e){renderLog();if(show)msg('مش قادر أقرا السجل: '+e.message,'err')}}
+async function logPush(a,x){ALOG.unshift({t:Date.now(),a:a,x:x,u:whoAmI()});ALOG=ALOG.slice(0,50);renderLog();
+  try{var tok=await tokenNow();var r=await fetch(B+'admin_log/main?key='+K,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({fields:{json:{stringValue:JSON.stringify(ALOG)}}})});
+    if(!r.ok)msg('السجل مش اتحفظ على السيرفر ('+r.status+')','err')}catch(e){msg('السجل مش اتحفظ: '+e.message,'err')}}
+var ALOGK={save:'تفعيل / تمديد',del:'حذف',export:'تصدير'};
+function renderLog(){var box=document.getElementById('alog');if(!box)return;
+  if(!ALOG.length){box.innerHTML='<div class="mut2">مفيش عمليات مسجلة لسه.</div>';return}
+  box.innerHTML=ALOG.map(function(e){var d=new Date(e.t),ts=ymd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+   return '<div class="ev"><span class="d '+(e.a==='del'?'exp':'ok')+'"></span><div class="t"><b>'+esc(ALOGK[e.a]||e.a)+'</b> — '+esc(e.x)+'<div class="m"><span dir="ltr">'+esc(ts)+'</span> · '+esc(e.u||'')+'</div></div></div>'}).join('')}
+</script>
+<script>
+/* ===== v11.11: صفوف الاشتراكات = اتحاد التراخيص + سجلات الأكواد ===== */
+function renewLic(uid){var l=_lic().find(function(x){return x.uid===uid});if(!l)return;var i=_info(uid),m=codeForUid(uid);
+  var plan=l.plan||(m?m.plan:'B'),annual=m?!!m.annual:false,until=l.untilMs?ymd(new Date(l.untilMs)):'',d=until?Math.ceil((new Date(until+'T23:59:59')-Date.now())/864e5):null;
+  var p=PRICES[plan]||PRICES.B,price=annual?p[1]:p[0];
+  var txt='أهلاً'+(i.name?' '+i.name:'')+'، اشتراكك في طلابي ('+planName({plan:plan,annual:annual})+(until?' · لحد '+until:'')+').\n'+(d!=null?(d<0?'الاشتراك خلص من '+(-d)+' يوم.':'باقي '+d+' يوم على انتهاء الاشتراك.'):'')+'\nللتجديد: '+price+' جنيه، وبعد الدفع ابعت صورة إثبات الدفع على واتساب '+SUBNUM+' وهنفعّلك على طول.';
+  waTo(i.phone||'',txt)}
+async function delLicRow(uid){var m=codeForUid(uid),nm=(_info(uid).name||uid);
+  var q=m?('هيتمسح ترخيص '+nm+' وكمان كود الاشتراك '+m.code+' نهائيًا. مش هيتمسح حساب المدرس ولا بيانات طلابه. تأكيد؟'):('هيتمسح ترخيص '+nm+' نهائيًا. مش هيتمسح حساب المدرس ولا بيانات طلابه. تأكيد؟');
+  if(!confirm(q))return;
+  try{var tok=await tokenNow();
+    var r1=await fetch(B+'lic/'+encodeURIComponent(uid)+'?key='+K,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});
+    if(!(r1.ok||r1.status===404)){msg('فشل حذف الترخيص: '+r1.status,'err');return}
+    if(m){var r2=await fetch(B+'lic_codes/'+encodeURIComponent(m.code)+'?key='+K,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});
+      if(!(r2.ok||r2.status===404)){msg('الترخيص اتشال بس الكود فشل: '+r2.status,'err')}}
+    logPush('del','حذف ترخيص '+nm+(m?' + كود '+m.code:''));
+    msg('اتمسح ✓','ok');await loadLic(true);if(typeof loadAll==='function')loadAll();render();
+  }catch(e){msg('فشل الحذف: '+e.message,'err')}}
 </script>
 </body></html>
