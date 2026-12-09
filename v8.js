@@ -653,7 +653,7 @@ function v8pubNow(sid){
   var m=$('#v8pm');
   if(m)m.textContent='بنحدّث…';
   v8pushPortal(sid).then(function(r){
-    if(r&&r.ok){if(m)m.textContent='تم التحديث';if(v8rot){v8rot=0;toast('اتعمل لينك جديد للبوابة — انسخه وابعته لأولياء الأمور')}else toast('تم تحديث البوابة')}
+    if(r&&r.ok){if(m)m.textContent='تم التحديث';if(v8rot){v8rot=0;toast('اتعمل لينك جديد للبوابة — انسخه وابعته لأولياء الأمور');try{v8PortalModal(sid)}catch(e){}}else toast('تم تحديث البوابة')}
     else{var t=v8errText(r&&r.err);if(m)m.textContent=t;toast(t)}
   });
 }
