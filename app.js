@@ -1227,7 +1227,7 @@ function fbErr(m){const t=String(m||'');
   if(/TOO_MANY_ATTEMPTS/.test(t))return 'محاولات كتير، استنى شوية وجرّب تاني.';
   if(/OPERATION_NOT_ALLOWED/.test(t))return 'تسجيل الدخول بالإيميل مش مفعّل في المشروع.';
   if(/NETWORK|Failed to fetch|Load failed|HTTP 5/.test(t))return 'مفيش نت. جرّب لما النت يرجع.';
-  if(/PERMISSION_DENIED|HTTP 403/.test(t)){let lk=true;try{lk=licOk()}catch(e){}return lk?'السيرفر رفض العملية (قواعد الصلاحيات).':'التجربة خلصت أو الاشتراك انتهى — الرفع للسحابة متوقف. بياناتك على الجهاز زي ما هي، وجدّد من صفحة الاشتراك عشان الرفع يرجع.'}
+  if(/PERMISSION_DENIED|HTTP 403|Missing or insufficient permissions/i.test(t)){let lk=true;try{lk=licOk()}catch(e){}return lk?'السيرفر رفض العملية (قواعد الصلاحيات).':'التجربة خلصت أو الاشتراك انتهى — الرفع للسحابة متوقف. بياناتك على الجهاز زي ما هي، وجدّد من صفحة الاشتراك عشان الرفع يرجع.'}
   if(/IDENTITY_MISMATCH/.test(t))return 'الحساب محتاج تسجيل دخول تاني عشان نزامن بياناتك (الإعدادات ← الحساب).';
   if(/DATA_TOO_LARGE|maximum allowed size|exceeds the maximum|too large|entity too large/i.test(t))return 'البيانات كبرت عن حد السحابة (مستند واحد ليه حد أقصى). خد نسخة احتياطية من الإعدادات، وامسح الطلاب القدامى أو الصور القديمة اللي مش محتاجها، وبعدين جرّب تاني.';
   return 'حصلت مشكلة، جرّب تاني.'}
