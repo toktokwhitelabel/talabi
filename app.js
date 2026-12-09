@@ -1490,6 +1490,12 @@ function trialLeft(){
   const end=new Date(st).getTime()+TRIAL_DAYS*864e5;
   return Math.max(0,Math.ceil((end-Date.now())/864e5));
 }
+/* v11.9.3: مصدر واحد لعدد أيام التجربة — حكم السيرفر لو موجود، وإلا المحلي.
+   قبل كده بانر الرئيسية كان بيقرأ المحلي وشاشة الاشتراك بتقرأ السيرفر، فكانوا يتناقضوا. */
+function trialLeftEff(){
+  const g=M.gate;
+  return (g&&g.at&&typeof g.trialLeft==='number')?g.trialLeft:trialLeft();
+}
 function licOk(){
   const _d=M.licDoc;if(_d&&_d.until&&_d.until>=ymd(new Date()))return true;
   const l=M.lic;if(!l||!l.code||!l.until)return false;
@@ -1506,16 +1512,19 @@ function gateState(){
   return g.ok?'open':'locked';
 }
 function gateLocked(){return gateState()!=='open'}
-function showGate(t){
+function showGate(t,busy){
   const s2=document.getElementById('sub');if(!s2)return;
+  const tail=busy
+    ?'<style>@keyframes tlspin{to{transform:rotate(360deg)}}</style><div style="margin-top:20px;width:34px;height:34px;border:3px solid rgba(255,255,255,.25);border-top-color:#f2b01e;border-radius:50%;animation:tlspin .9s linear infinite"></div>'
+    :'<button class="pri" style="width:100%;margin-top:16px" data-act="gateRetry" data-args="'+AJ([])+'">جرّب تاني</button>';
   s2.innerHTML='<img src="'+LOGO+'" alt="" style="width:76px;height:76px;border-radius:20px;box-shadow:0 0 0 3px rgba(242,176,30,.9)">'
   +'<div style="font-size:24px;font-weight:800;margin-top:10px">طلابي</div>'
   +'<div class="mut" style="line-height:1.9;margin-top:12px;max-width:320px;text-align:center">'+t+'</div>'
-  +'<button class="pri" style="width:100%;margin-top:16px" data-act="gateRetry" data-args="'+AJ([])+'">جرّب تاني</button>';
+  +tail;
   s2.classList.add('on');document.body.classList.add('locked');
 }
 function gateRetry(){
-  showGate('بنتأكد من حسابك…');
+  showGate('بنتأكد من حسابك…',true);
   licSync().then(function(){
     const st=gateState();
     if(st==='open'){const s2=document.getElementById('sub');if(s2)s2.classList.remove('on');document.body.classList.remove('locked');render()}
@@ -1631,7 +1640,8 @@ function licBoot(){
   const st0=gateState();
   if(st0==='locked')showSub();
   else if(st0==='offline')showGate('محتاجين نت مرة واحدة عشان نتأكد من حسابك واشتراكك. افتح النت واضغط «جرّب تاني».');
-  else if(st0==='first')showGate('بنتأكد من حسابك…');
+  else if(st0==='first')showGate('بنتأكد من حسابك…',true);
+  setTimeout(function(){const s3=gateState();if(s3!=='open'&&s3!=='locked')showGate('محتاجين نت مرة واحدة عشان نتأكد من حسابك واشتراكك. افتح النت واضغط «جرّب تاني».');},15000);
   licSync().then(()=>{
     const st=gateState();
     if(st==='open'){const s2=document.getElementById('sub');if(s2)s2.classList.remove('on');document.body.classList.remove('locked');if(S.tab==='s')render()}
@@ -1702,7 +1712,7 @@ function renderSub(){
     hT='اشتراكك '+PLAN_NAME(l.plan);
     hS='مفعّل لحد '+fmtD(l.until)+(dl!==null&&dl>=0?' — باقي '+ard(dl)+' يوم.':'.')+' التجديد على نفس الحساب.';
   }else{
-    const tl=(M.gate&&typeof M.gate.trialLeft==='number')?M.gate.trialLeft:trialLeft();
+    const tl=trialLeftEff();
     if(tl>0){
       const st=trialStartISO(),end=st?ymd(new Date(new Date(st).getTime()+TRIAL_DAYS*864e5)):'';
       hT='باقي '+ard(tl)+' يوم في التجربة المجانية';
@@ -1723,7 +1733,7 @@ function renderSub(){
 function showSub(){renderSub();const s2=document.getElementById('sub');if(s2)s2.classList.add('on');document.body.classList.add('locked');closeM()}
 function subCard(){
   if(licOk()){const l=licInfo();return `<b>الاشتراك: ${PLAN_NAME(l.plan)}</b><p class="mut" style="margin:6px 0 0">مفعّل لحد ${fmtD(l.until)}.</p>${(daysTo(l.until)!==null&&daysTo(l.until)<=14)?`<a class="pri" style="display:block;text-align:center;text-decoration:none;margin-top:8px;padding:12px;border-radius:12px;background:#1F9D63;color:#fff;font-weight:800" href="${renewLink(daysTo(l.until))}" target="_blank" rel="noopener">جدّد على واتساب</a>`:''}`}
-  const d=trialLeft();
+  const d=trialLeftEff();
   return `<b>التجربة المجانية</b><p class="mut" style="margin:6px 0 0">${d>0?'باقي '+ard(d)+' يوم في التجربة المجانية.':'التجربة خلصت.'}</p><button class="pri" style="width:100%" data-act="showSub" data-args="${AJ([])}">${d>0?'خطط الاشتراك':'فعّل الاشتراك'}</button>`;
 }
 function licForm(){
@@ -1744,7 +1754,7 @@ function trialNote(){
     if(d!==null&&d<=14)return `<section class="bknote" style="cursor:pointer" data-act="showSub" data-args="${AJ([])}">اشتراكك ينتهي بعد ${ard(d)} يوم — <u>شوف خطط التجديد</u></section>`;
     return '';
   }
-  const d=trialLeft();
+  const d=trialLeftEff();
   if(d<=0)return `<section class="bknote" style="cursor:pointer" data-act="showSub" data-args="${AJ([])}">${M.lic&&M.lic.code?'اشتراكك انتهى.':'التجربة المجانية خلصت.'} <u>اشترك عشان تفتح التطبيق</u></section>`;
   if(d<=3)return `<section class="bknote" style="cursor:pointer" data-act="showSub" data-args="${AJ([])}">باقي ${ard(d)} ${d===1?'يوم':'أيام'} على نهاية التجربة — <u>اشترك سنوي ووفّر شهرين</u></section>`;
   return `<section class="bknote" style="cursor:default;display:flex;gap:8px;align-items:center;justify-content:space-between"><span>باقي <b>${ard(d)}</b> يوم في التجربة المجانية.</span><button class="sec" style="margin:0;padding:6px 10px" data-act="showSub" data-args="${AJ([])}">اشترك</button></section>`;
