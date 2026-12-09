@@ -947,21 +947,12 @@ function aFabPaint() {
 var AUTH_origRenderLock = (typeof renderLock === 'function') ? renderLock : null;
 var AUTH_origShowLock = (typeof showLock === 'function') ? showLock : null;
 function renderLock() {
-  if (AUTH.acc) { aShowLogin('login'); return; }
+  /* مدرس داخل بالفعل = قفل التطبيق بالرقم السري بتاعه، مش شاشة دخول */
+  if (!AUTH.acc) { aShowLogin('login'); return; }
   if (AUTH_origRenderLock) AUTH_origRenderLock.apply(this, arguments);
-  var L = aq('#lock');
-  if (L && !L.querySelector('#alink')) {
-    var b = document.createElement('button');
-    b.id = 'alink';
-    b.className = 'forgot';
-    b.setAttribute('data-act', 'aGoSignup');
-    b.setAttribute('data-args', '[]');
-    b.textContent = 'اربط حسابك (اسم، مادة، رقم موبايل)';
-    L.appendChild(b);
-  }
 }
 function showLock(v) {
-  if (AUTH.acc) { AUTH.unlocked = false; aShowLogin('login'); return; }
+  if (!AUTH.acc) { aShowLogin('login'); return; }
   if (AUTH_origShowLock) return AUTH_origShowLock.apply(this, arguments);
 }
 function aGoSignup() { AUTH.view = 'signup'; aShowLogin('signup'); }
