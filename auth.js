@@ -530,10 +530,16 @@ function aGoogleToken(r) {
       var f = (doc && doc.fields) || {};
       var phone = f.phone && f.phone.stringValue;
       if (phone) return aGoogleSession(AUTH.g.uid, AUTH.g.gtoken, AUTH.g.refresh, phone);
-      AUTH.busy = false;
-      AUTH.view = 'glink';
-      aRenderLogin();
-      return true;
+      /* الحساب ده لسه جديد ومفيهوش أي بيانات مدرس — بنمسحه فورًا عشان نقدر نربط
+         اعتماد جوجل بحساب المدرس القديم (فايربيز بيرفض ربط اعتماد مستخدم لحساب تاني) */
+      return aFbPost(aFbUrl('delete'), { idToken: AUTH.g.gtoken }).catch(function () { }).then(function () {
+        AUTH.g.uid = '';
+        AUTH.g.gtoken = '';
+        AUTH.busy = false;
+        AUTH.view = 'glink';
+        aRenderLogin();
+        return true;
+      });
     })
     .catch(function (e) {
       AUTH.busy = false;
