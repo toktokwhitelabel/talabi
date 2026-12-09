@@ -302,7 +302,7 @@ async function tokenNow(){
   throw new Error('AUTH');
 }
 
-const PRICES={B:[99,990],P:[199,1990]},APPURL='https://toktokwhitelabel.github.io/talabi/',SITE='https://talabi.waadtech.com',SUBNUM='01287218082';
+const PRICES={B:[200,2000],P:[200,2000]},APPURL='https://toktokwhitelabel.github.io/talabi/',SITE='https://talabi.waadtech.com',SUBNUM='01287218082';
 function tab(n){msg('');['home','stats','subs','lic','log','links'].forEach(function(x){var a=document.getElementById('t-'+x),b=document.getElementById('b-'+x),d=document.getElementById('tb-'+x);if(a)a.classList.toggle('on',x===n);if(b)b.classList.toggle('on',x===n);if(d)d.classList.toggle('on',x===n)});if(n==='stats')renderStats();if(n==='log')logLoad();var T={home:'الملخص',stats:'إحصائيات',subs:'الاشتراكات',lic:'تراخيص المدرسين',log:'سجل العمليات',links:'روابط'};document.getElementById('ptitle').textContent=T[n];window.scrollTo(0,0)}
 function copyText(t,ok){const done=()=>msg(ok,'ok');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done).catch(fb)}else fb();
   function fb(){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){msg('علّم على النص وانسخه يدوي','err')}document.body.removeChild(a)}}
