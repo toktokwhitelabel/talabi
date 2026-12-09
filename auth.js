@@ -147,6 +147,11 @@ function aHeadCSS() {
     + '#lock .lgro>span{font-size:12.5px;font-weight:800;color:#41506E}'
     + '#lock .lgro>b{font-size:15px;color:#0A1F52;font-weight:800;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
     + '#lock .lgnote{position:relative;z-index:1;margin:16px auto 0;max-width:330px;font-size:12px;color:rgba(255,255,255,.62);line-height:1.8;text-align:center}'
+    /* خانات الشاشات اللي برة الكارت الأبيض (الملف الشخصي/التسجيل بجوجل) — تفضل واضحة في الوضع الليلي */
+    + '#lock input,#lock textarea{background:#fff!important;color:#0A1F52!important;border:1.5px solid #DCE6F7!important;border-radius:14px!important}'
+    + '#lock input::placeholder,#lock textarea::placeholder{color:#8A97AD!important;opacity:1!important}'
+    + '#lock input:disabled{background:#EEF2F9!important;color:#41506E!important;-webkit-text-fill-color:#41506E!important;opacity:1!important}'
+    + '#lock input:focus,#lock textarea:focus{outline:none;border-color:#F2B01E!important;background:#fff!important;box-shadow:0 0 0 4px rgba(242,176,30,.16)}'
     + '#modal.on~#afab,#sheet.on~#afab{display:none!important}'+ '@media (max-height:680px){#lock .alogo{width:78px;height:78px;border-radius:24%}#lock .aname{font-size:23px;margin:8px 0 1px}#lock .atag{font-size:11.5px;margin-bottom:8px}#lock input{padding:9px 12px!important;font-size:15px!important;margin:4px 0!important}#lock button{padding:10px!important}}';
   document.head.appendChild(st);
 }
@@ -280,7 +285,7 @@ function aRenderLogin() {
   } else if (v === 'profile') {
     var a = AUTH.acc || {};
     h = aHead('الملف الشخصي') +
-      '<div style="max-width:320px;width:100%;text-align:right">' +
+      '<div class="aprof" style="max-width:320px;width:100%;text-align:right">' +
       '<div style="text-align:center;margin-bottom:10px">' +
       '<img id="aph" src="' + aes(a.photo || AUTH_LOGO) + '" alt="" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid rgba(242,176,30,.9)">' +
       '<div><label class="lbtn" style="display:inline-block;margin-top:8px;cursor:pointer">تغيير الصورة<input type="file" accept="image/*" data-act="aPickPhoto" data-on="change" data-args="' + aAJ(['@@el']) + '" style="display:none"></label></div>' +
