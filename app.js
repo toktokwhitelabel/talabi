@@ -165,7 +165,7 @@ function compactSnap(d){
   return d;
 }
 function compactStamps(){compactSnap(S)}
-function save(){try{autoStamp();compactStamps()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify({del:S.del||{},upd:S.upd||{},sum:S.sum||{},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw}))}catch(e){}cloudTouch()}
+function save(){try{autoStamp();compactStamps()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify({del:S.del||{},upd:S.upd||{},sum:S.sum||{},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,hw:S.hw}))}catch(e){}cloudTouch()}
 
 const G=id=>S.groups.find(g=>g.id===id);
 const fee=s=>Number(s.fee||(G(s.gid)||{}).fee||0);
@@ -535,7 +535,9 @@ const IC={
 const SEC=[['v','جدول الأسبوع','cal','#2F6FD6','linear-gradient(160deg,#e8f0ff,#d5e4fb)'],['r','التقارير والإحصائيات','bars','#2F6FD6','linear-gradient(160deg,#eaf2ff,#d8e7fb)'],['h','الحضور والغياب','calc','#1F9D63','linear-gradient(160deg,#e7f8ee,#d3f0df)'],['m','المجموعات والطلاب','people','#7B4FD6','linear-gradient(160deg,#efe9ff,#e0d6fb)'],['o','الإجازات الرسمية','umb','#12A39A','linear-gradient(160deg,#e3f7f5,#cfeeea)'],['x','التفوق والدرجات','trophy','#D6342C','linear-gradient(160deg,#ffecec,#fbd9d6)'],['c','المصروفات والمدفوعات','bag','#E8820C','linear-gradient(160deg,#fff1e0,#fde1bf)']];
 const AI={att:['#1B9E5A',IC.chk('#fff')],pay:['#FFE3B8',IC.bag('#E8820C')],off:['#DCE9FB',IC.cal('#2F6FD6')],exam:['#FFE9A8',IC.trophy('#D9971A')],stu:['#D9F2E3',IC.people('#1B9E5A')]};
 const TT={v:'جدول الأسبوع',c:'المصروفات والمدفوعات',m:'المجموعات والطلاب',x:'التفوق والدرجات',h:'الحضور والغياب',r:'التقارير والإحصائيات',o:'الإجازات الرسمية',n:'التنبيهات',s:'الإعدادات',rp:'تقرير الشهر',ce:'شهادة تقدير'};
-function log(k,t,key){if(key)S.log=S.log.filter(x=>x.key!==key);S.log.unshift({k,t,key:key||'',w:Date.now()});S.log=S.log.slice(0,40)}
+/* v11.9.8: قسم «أحدث الأنشطة» اتشال خلاص — مفيش تسجيل جديد، والسجل القديم بيتمسح من الجهاز مرة واحدة */
+function log(k,t,key){}
+function logWipeOnce(){try{var fk='talabi-logwipe-v1';if(localStorage.getItem(fk))return;localStorage.setItem(fk,'1');S.log=[];var r=localStorage.getItem(KEY);if(!r)return;var d=JSON.parse(r);if(d&&d.log){delete d.log;localStorage.setItem(KEY,JSON.stringify(d));}}catch(e){}}
 function ago(w){const m=Math.floor((Date.now()-w)/60000);if(m<1)return'الآن';if(m<60)return m===1?'منذ دقيقة':m===2?'منذ دقيقتين':'منذ '+m+(m<=10?' دقائق':' دقيقة');const x=Math.floor(m/60);if(x<24)return x===1?'منذ ساعة':x===2?'منذ ساعتين':'منذ '+x+(x<=10?' ساعات':' ساعة');const d=Math.floor(x/24);return d===1?'منذ يوم':d===2?'منذ يومين':'منذ '+d+(d<=10?' أيام':' يومًا')}
 function overall(){let p=0,a=0;S.students.forEach(s=>{const t=attStats(s);p+=t.p;a+=t.a});return p+a?Math.round(p/(p+a)*100):null}
 function alerts(){
@@ -550,13 +552,11 @@ const gnm=s=>esc((G(s.gid)||{}).name||'');
 function viewHome(){
   const cm=ym(new Date()),T=total(cm),p=overall(),top=S.students.filter(s=>(avg(s)||0)>=85).length,pct=T.due?Math.min(100,Math.round(T.paid/T.due*100)):0;
   const grid=SEC.map(([k,t,i,c,bg])=>`<button style="background:${bg}" data-act="setTab" data-args="${AJ([k])}">${IC[i](c)}<span>${t}</span></button>`).join('');
-  const acts=S.log.slice(0,5).map(x=>{const a=AI[x.k]||AI.stu;return `<div class="act"><i class="ai" style="background:${a[0]}">${a[1]}</i><span>${esc(x.t)}</span><small>${ago(x.w)}</small></div>`}).join('');
   return `<header class="hdr big"><img class="logo" src="${LOGO}" alt=""><div class="ht"><b>طلابي</b><span>إدارة شاملة للطلاب</span></div><button class="menu" data-act="setTab" data-args="${AJ(['s'])}" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></header>
   <section class="welcome"><div><b>أهلاً بك<br>في تطبيق طلابي</b><span>نحو مستقبل أفضل لأبنائنا</span></div><img src="${BOOKS}" alt=""></section>
   ${trialNote()}${onbCard()}${todayCard()}<section class="ctr"><div>${IC.people('#2AA05A')}<b>${S.students.length}</b><span>إجمالي الطلاب</span></div><div>${IC.cal('#2F6FD6')}<b>${p==null?'—':p+'%'}</b><span>نسبة الانتظام</span></div><div>${IC.trophy('#E8A317')}<b>${top}</b><span>متفوق</span></div></section>
   ${bkNote()}${cloudNote()}${followCard()}
-  <div class="stitle">أقسام التطبيق</div><div class="grid">${grid}</div>
-  <div class="stitle">أحدث الأنشطة</div><section class="card" style="padding:2px 14px">${acts||'<div class="act mut" style="border:0">لسه مفيش نشاط. ابدأ بإضافة مجموعة وطلاب.</div>'}</section>`;
+  <div class="stitle">أقسام التطبيق</div><div class="grid">${grid}</div>`;
 }
 function viewN(){
   const{A,P,W,R,K,cm}=alerts();
@@ -756,7 +756,7 @@ function lockHTML(){return M.pin?`<b>قفل التطبيق: مفعّل</b><p cla
 
 /* backup */
 const DAY=864e5;
-function snapshot(){return{app:'talabi',version:4,exportedAt:new Date().toISOString(),del:S.del||{},upd:S.upd||{},sum:S.sum||{},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,log:S.log,hw:S.hw,settings:{lastBackup:M.lastBackup||0}}}
+function snapshot(){return{app:'talabi',version:4,exportedAt:new Date().toISOString(),del:S.del||{},upd:S.upd||{},sum:S.sum||{},groups:S.groups,students:S.students,pay:S.pay,pays:S.pays,charges:S.charges,moves:S.moves,exams:S.exams,att:S.att,off:S.off,hw:S.hw,settings:{lastBackup:M.lastBackup||0}}}
 function bkAge(){return M.lastBackup?Math.floor((Date.now()-M.lastBackup)/DAY):null}
 const dayWord=d=>d===1?'يوم':d===2?'يومين':d<=10?d+' أيام':d+' يوم';
 function bkStale(){if(!S.groups.length&&!S.students.length)return'';const a=bkAge();if(a!==null&&a<=7)return'';return a===null?'لسه ماخدتش نسخة احتياطية من بياناتك.':'آخر نسخة احتياطية من '+dayWord(a)+'.'}
@@ -2007,7 +2007,7 @@ function importGo(){
   toast(skipped>0?('اتضاف '+added+' طالب، و'+skipped+' مااتضافوش — الخطة الأساسية لحد '+cap+' طالب'):('تم استيراد '+added+' طالب'));
 }
 
-loadM();loadC();load();licBoot();setTimeout(function(){try{pushHeal()}catch(e){}},7000);if(fbOn()&&C.idToken)cloudSync(true);setTimeout(function(){try{fbMigrateLegacy()}catch(e){}},4000);
+loadM();loadC();load();logWipeOnce();licBoot();setTimeout(function(){try{pushHeal()}catch(e){}},7000);if(fbOn()&&C.idToken)cloudSync(true);setTimeout(function(){try{fbMigrateLegacy()}catch(e){}},4000);
 
 /* ===== مساعدين تحويل الهاندلرز (CSP من غير inline) ===== */
 function modalBackdrop(el,ev){if(ev&&ev.target===el&&!window.stickyM)closeM()}
