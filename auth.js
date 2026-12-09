@@ -62,7 +62,8 @@ function aChk(rec, secret) {
 function aLoad() {
   try {
     var j = JSON.parse(localStorage.getItem(AUTH.KEY) || 'null');
-    if (j && j.acc && j.acc.phone) { AUTH.acc = j.acc; AUTH.fails = j.fails || 0; AUTH.until = j.until || 0; AUTH.refresh = j.refresh || ''; AUTH.exp = j.exp || 0; }
+    /* الحساب بيتسترجع لو له uid حتى لو مفيش رقم موبايل (حساب جوجل) */
+    if (j && j.acc && (j.acc.uid || j.acc.phone)) { AUTH.acc = j.acc; AUTH.fails = j.fails || 0; AUTH.until = j.until || 0; AUTH.refresh = j.refresh || ''; AUTH.exp = j.exp || 0; }
   } catch (e) { }
 }
 /* v11.4: اللي عنده بيانات محلية على المتصفح بيشوف شاشة الحساب بدل ما يتجبر يعمل حساب جديد */
