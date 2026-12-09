@@ -38,7 +38,6 @@ function aToast(t) {
 }
 function aDigits(v) { return String(v || '').replace(/\D/g, ''); }
 function aPhoneOk(d) { return /^01[0125][0-9]{8}$/.test(d); }
-function aE164(d) { return d ? '+20' + d.slice(1) : ''; }
 function aMail(d) { return 'p' + d + '@talabi.app'; }   /* ايميل مشتق ثابت للرقم */
 function aShort(d) { return d ? d.slice(0, 3) + ' ' + d.slice(3, 7) + ' ' + d.slice(7) : ''; }
 
@@ -584,14 +583,6 @@ function aCloseProfile() {
   AUTH.view = 'login';
   if (typeof render === 'function') render();
 }
-function aLogout() {
-  AUTH.unlocked = false;
-  AUTH.idToken = '';
-  AUTH.pendingPass = '';
-  if (typeof C === 'object' && C) { C.idToken = ''; C.refresh = ''; }
-  aShowLogin('login');
-}
-
 /* ---------- زر الملف الشخصي العائم (بيظهر بس بعد الدخول) ---------- */
 function aFab() {
   if (aq('#afab')) return;
