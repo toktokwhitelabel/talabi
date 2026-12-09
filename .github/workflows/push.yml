@@ -12,6 +12,9 @@ on:
       dry:
         description: 'تجربة بدون إرسال (1 = نعم)'
         default: '0'
+      uid:
+        description: 'إشعار تجريبي لحساب واحد بس (uid، فاضي = الكل)'
+        default: ''
 
 permissions:
   contents: read
@@ -46,3 +49,4 @@ jobs:
           VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
           TEST_PUSH: ${{ github.event.inputs.test || '0' }}
           DRY_RUN: ${{ github.event.inputs.dry || '0' }}
+          TEST_UID: ${{ github.event.inputs.uid || '' }}
