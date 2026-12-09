@@ -922,7 +922,6 @@ async function repShare(){if(!repBlob)return;try{await navigator.share({files:[n
 /* ===== v11.3: إشعارات حقيقية (Web Push) — بتوصل والتطبيق مقفول ===== */
 const VAPID_PUBLIC='BPlwcECyx429aMNQCLxZCdpc7kW9EPW3t6XoIGIRbAIZgrYAQhEdB0DuNqM6w3vTL_FY3Q6wsCM57XhH_e3wYxQ';
 function b64ToU8(s){var p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
-function pushIdentity(){try{if(window.AUTH&&AUTH.acc&&AUTH.acc.uid)return {uid:AUTH.acc.uid,kind:'auth'}}catch(e){} return C.uid?{uid:C.uid,kind:'cloud'}:null}
 async function pushTokenFor(kind){if(kind==='auth'){try{const t=await aFreshToken();if(t)return t}catch(e){}throw new Error('NO_TOKEN_FOR_UID')}if(!C.idToken)throw new Error('NO_AUTH');if(Date.now()>C.exp)await fbRefresh();if(!C.idToken)throw new Error('NO_AUTH');return C.idToken}
 async function pushSave(sub){
   const ids=[];try{if(window.AUTH&&AUTH.acc&&AUTH.acc.uid)ids.push({uid:AUTH.acc.uid,kind:'auth'})}catch(e){}
@@ -1499,7 +1498,31 @@ function licOk(){
   if(navigator.onLine===false)return (Date.now()-(l.checkedAt||0))<RECHECK_DAYS*864e5;
   return true;
 }
-function gateLocked(){return !licOk()&&trialLeft()<=0}
+/* v11.9: القفل بقى بحكم السيرفر — مسح بيانات المتصفح مبقاش يفتح التطبيق،
+   لأن مفيش حكم محفوظ = مفيش فتح لحد ما السيرفر يرد. */
+function gateState(){
+  const g=M.gate;
+  if(!g||!g.at)return navigator.onLine===false?'offline':'first';
+  return g.ok?'open':'locked';
+}
+function gateLocked(){return gateState()!=='open'}
+function showGate(t){
+  const s2=document.getElementById('sub');if(!s2)return;
+  s2.innerHTML='<img src="'+LOGO+'" alt="" style="width:76px;height:76px;border-radius:20px;box-shadow:0 0 0 3px rgba(242,176,30,.9)">'
+  +'<div style="font-size:24px;font-weight:800;margin-top:10px">طلابي</div>'
+  +'<div class="mut" style="line-height:1.9;margin-top:12px;max-width:320px;text-align:center">'+t+'</div>'
+  +'<button class="pri" style="width:100%;margin-top:16px" data-act="gateRetry" data-args="'+AJ([])+'">جرّب تاني</button>';
+  s2.classList.add('on');document.body.classList.add('locked');
+}
+function gateRetry(){
+  showGate('بنتأكد من حسابك…');
+  licSync().then(function(){
+    const st=gateState();
+    if(st==='open'){const s2=document.getElementById('sub');if(s2)s2.classList.remove('on');document.body.classList.remove('locked');render()}
+    else if(st==='locked')showSub();
+    else showGate('محتاجين نت مرة واحدة عشان نتأكد من حسابك. افتح النت واضغط «جرّب تاني».');
+  });
+}
 const earliestISO=(a,b)=>{if(!a)return b||'';if(!b)return a;return a<b?a:b};
 /* v7.15: بداية التجربة بتتاخد من أقدم مصدر معروف — الحساب أولًا، والجهاز مساعد.
    يعني نفس المدرس على نفس الحساب = نفس تاريخ الانتهاء، ومسح بيانات المتصفح أو تغيير الموبايل مبيجدّدش التجربة */
@@ -1557,7 +1580,27 @@ async function licDocSync(){
 let licSyncing=false;
 async function licSync(){
   if(licSyncing)return;licSyncing=true;
-  try{if(fbOn()){await licSyncTrial();await licSyncLic();await licDocSync()}}finally{licSyncing=false}
+  try{if(fbOn()){
+    await licSyncTrial();await licSyncLic();await licDocSync();
+    /* v11.9: الحكم من السيرفر: ترخيص ساري (lic/{uid} أو كود قديم) أو تجربة محسوبة
+       من users/{uid}.trialStart — مش من تاريخ على الجهاز. */
+    let licUntil='',plan='';
+    if(M.licDoc&&M.licDoc.until){licUntil=M.licDoc.until;plan=M.licDoc.plan||'B'}
+    if(M.lic&&M.lic.until&&(!licUntil||M.lic.until>licUntil)){licUntil=M.lic.until;plan=M.lic.plan||'B'}
+    const licActive=!!(licUntil&&licUntil>=ymd(new Date()));
+    let accTrial='';
+    try{accTrial=fbUid()?await fbTrialGet():''}catch(e){accTrial=''}
+    const tEnd=accTrial?new Date(accTrial).getTime()+TRIAL_DAYS*864e5:0;
+    const trialLeftSrv=tEnd?Math.max(0,Math.ceil((tEnd-Date.now())/864e5)):0;
+    M.gate={ok:!!(licActive||trialLeftSrv>0),at:Date.now(),licUntil:licUntil,plan:plan,trialStart:accTrial,trialLeft:trialLeftSrv};saveM();
+  }}finally{licSyncing=false}
+}
+/* v11.9: الترخيص بقى على الحساب (lic/{uid}) — والكود القديم لسه بيشتغل كرجوع */
+function licInfo(){
+  const d=M.licDoc||{},l=M.lic||{};
+  const until=(d.until&&(!l.until||d.until>l.until))?d.until:(l.until||d.until||'');
+  const plan=(d.until===until&&d.plan)?d.plan:(l.plan||d.plan||'B');
+  return {until:until,plan:plan};
 }
 async function devSignIn(){
   if(!fbOn()||navigator.onLine===false)return false;
@@ -1579,9 +1622,15 @@ function fsAuth(){return M.devToken?{'Authorization':'Bearer '+M.devToken}:{}}
 function licBoot(){
   render();
   if(M.pin)showLock('pin');
+  const st0=gateState();
+  if(st0==='locked')showSub();
+  else if(st0==='offline')showGate('محتاجين نت مرة واحدة عشان نتأكد من حسابك واشتراكك. افتح النت واضغط «جرّب تاني».');
+  else if(st0==='first')showGate('بنتأكد من حسابك…');
   licSync().then(()=>{
-    if(gateLocked())showSub();
-    else if(S.tab==='s')render();
+    const st=gateState();
+    if(st==='open'){const s2=document.getElementById('sub');if(s2)s2.classList.remove('on');document.body.classList.remove('locked');if(S.tab==='s')render()}
+    else if(st==='locked')showSub();
+    else showGate('محتاجين نت مرة واحدة عشان نتأكد من حسابك واشتراكك. افتح النت واضغط «جرّب تاني».');
   });
 }
 const PLAN_NAME=p=>p==='P'?'برو':'أساسي';
@@ -1630,7 +1679,7 @@ function subSteps(){
   <div class="steps">
     <div class="st"><span class="n">١</span><div class="tx"><b>اختار الخطة وادفع</b>حوّل قيمة الاشتراك اللي اخترتها فوق.</div></div>
     <div class="st"><span class="n">٢</span><div class="tx"><b>ابعت صورة إثبات الدفع</b>على واتساب ${SUB_PHONE}.</div></div>
-    <div class="st"><span class="n">٣</span><div class="tx"><b>استلم كود التفعيل</b>الصقه في خانة «عندك كود تفعيل؟» تحت، والتطبيق هيفتح على طول.</div></div>
+    <div class="st"><span class="n">٣</span><div class="tx"><b>نفعّلك الاشتراك على حسابك</b>من عندنا على طول — من غير أي كود تدخله.</div></div>
   </div></div>`;
 }
 function subPlans(){
@@ -1645,28 +1694,28 @@ function renderSub(){
   ${M.lic&&M.lic.code?'<div style="font-size:20px;font-weight:800;margin:14px 0 6px">اشتراكك انتهى</div><div class="mut" style="line-height:1.8">بياناتك كلها زي ما هي، وهترجع تفتح بمجرد ما تجدّد الاشتراك.</div>':'<div style="font-size:20px;font-weight:800;margin:14px 0 6px">فترة التجربة المجانية خلصت</div><div class="mut" style="line-height:1.8">شكرًا إنك جربت طلابي ١٤ يوم. بياناتك كلها زي ما هي، وهترجع تفتح بمجرد ما تفعّل الاشتراك.</div>'}
   ${subSteps()}${subPlans()}
   <a class="pri" style="display:block;text-decoration:none;margin-top:14px;padding:14px;border-radius:14px;background:#1F9D63;color:#fff;font-weight:800" href="https://wa.me/${SUB_WA}?text=${encodeURIComponent('عايز أشترك في تطبيق طلابي')}" target="_blank" rel="noopener">للاشتراك على واتساب ${SUB_PHONE}</a>
-  <div class="mut" style="margin-top:8px;font-size:13px;line-height:1.8">ادفع وابعت صورة إثبات الدفع على الرقم ده، وهيوصلك كود التفعيل.</div>
+  <div class="mut" style="margin-top:8px;font-size:13px;line-height:1.8">ادفع وابعت صورة إثبات الدفع على الرقم ده، وهنفعّل اشتراكك على حسابك على طول.</div>
   <a style="display:block;text-decoration:none;margin-top:10px;padding:12px;border-radius:14px;background:#EEF3FA;color:#14213D;font-weight:700;font-size:14px;text-align:center" href="https://wa.me/${SUB_WA}?text=${encodeURIComponent('عندي مشكلة في تفعيل تطبيق طلابي')}" target="_blank" rel="noopener">عندي مشكلة في التفعيل — كلمنا واتساب</a>
-  <div class="card" style="margin-top:16px;padding:14px;text-align:right"><b>عندك كود تفعيل؟</b><input id="licc" dir="ltr" autocapitalize="characters" placeholder="مثال: TLB7K2M9QX4P" style="margin-top:8px"><button class="pri" style="width:100%" data-act="activateCode" data-args="${AJ([])}">تفعيل</button><div id="licm" class="neg" style="min-height:18px;margin-top:6px"></div><div class="mut" style="font-size:12px">التفعيل محتاج نت مرة واحدة، وبعدها التطبيق شغال أوفلاين عادي.</div></div>
+  <div class="mut" style="margin-top:14px;font-size:13px;line-height:1.9">الاشتراك بيتفعّل على حسابك من الإدارة — مفيش كود بتكتبه. عندك كود قديم من قبل التحديث؟ <u data-act="licForm" data-args="${AJ([])}" style="cursor:pointer">فعّله من هنا</u>.</div>
   <button class="sec" style="width:100%;margin-top:10px" data-act="exportBk" data-args="${AJ([])}">نزّل نسخة احتياطية من بياناتي</button>`;
 }
 function showSub(){renderSub();const s2=document.getElementById('sub');if(s2)s2.classList.add('on');document.body.classList.add('locked');closeM()}
 function subCard(){
-  if(licOk()){const l=M.lic;return `<b>الاشتراك: ${PLAN_NAME(l.plan)}</b><p class="mut" style="margin:6px 0 0">مفعّل لحد ${fmtD(l.until)}.</p>${(daysTo(l.until)!==null&&daysTo(l.until)<=14)?`<a class="pri" style="display:block;text-align:center;text-decoration:none;margin-top:8px;padding:12px;border-radius:12px;background:#1F9D63;color:#fff;font-weight:800" href="${renewLink(daysTo(l.until))}" target="_blank" rel="noopener">جدّد على واتساب</a>`:''}<button class="sec" style="width:100%" data-act="licForm" data-args="${AJ([])}">تغيير كود التفعيل</button>`}
+  if(licOk()){const l=licInfo();return `<b>الاشتراك: ${PLAN_NAME(l.plan)}</b><p class="mut" style="margin:6px 0 0">مفعّل لحد ${fmtD(l.until)}.</p>${(daysTo(l.until)!==null&&daysTo(l.until)<=14)?`<a class="pri" style="display:block;text-align:center;text-decoration:none;margin-top:8px;padding:12px;border-radius:12px;background:#1F9D63;color:#fff;font-weight:800" href="${renewLink(daysTo(l.until))}" target="_blank" rel="noopener">جدّد على واتساب</a>`:''}`}
   const d=trialLeft();
   return `<b>التجربة المجانية</b><p class="mut" style="margin:6px 0 0">${d>0?'باقي '+ard(d)+' يوم في التجربة المجانية.':'التجربة خلصت.'}</p><button class="pri" style="width:100%" data-act="showSub" data-args="${AJ([])}">${d>0?'خطط الاشتراك':'فعّل الاشتراك'}</button>`;
 }
 function licForm(){
-  openM(`<h3>كود التفعيل</h3><div class="mut">الصق الكود اللي وصلك بعد الاشتراك.</div><input id="licc" dir="ltr" autocapitalize="characters" placeholder="مثال: TLB7K2M9QX4P"><div id="licm" class="neg" style="min-height:18px"></div><button class="pri" style="width:100%" data-act="activateCode" data-args="${AJ([])}">تفعيل</button><button class="sec" style="width:100%" data-act="closeM" data-args="${AJ([])}">رجوع</button>`);
+  openM(`<h3>كود التفعيل</h3><div class="mut">الصق الكود اللي وصلك بعد الاشتراك.</div><input id="licc" dir="ltr" autocapitalize="characters" placeholder="مثال: TLB7K2M9QX4"><div id="licm" class="neg" style="min-height:18px"></div><button class="pri" style="width:100%" data-act="activateCode" data-args="${AJ([])}">تفعيل</button><button class="sec" style="width:100%" data-act="closeM" data-args="${AJ([])}">رجوع</button>`);
 }
 function renewLink(d){
-  const l=M.lic||{};
+  const l=licInfo();
   const t='عايز أجدد اشتراك طلابي ('+PLAN_NAME(l.plan)+'). '+(d<=0?'الاشتراك انتهى':'الاشتراك ينتهي بعد '+d+' يوم')+' (لحد '+(l.until||'')+').';
   return 'https://wa.me/'+SUB_WA+'?text='+encodeURIComponent(t);
 }
 function trialNote(){
   if(licOk()){
-    const d=daysTo(M.lic&&M.lic.until);
+    const d=daysTo(licInfo().until);
     if(d!==null&&d<=7){
       const late=d<=0,msg=late?'اشتراكك انتهى النهاردة':d===1?'اشتراكك ينتهي بكرة':'اشتراكك ينتهي بعد '+ard(d)+' أيام';
       return `<section class="rnbar${late?' late':''}"><b>${msg}</b><small>جدّد دلوقتي عشان التطبيق يفضل شغال من غير توقف. السنوي بيوفّر شهرين.</small><div class="rb"><a href="${renewLink(d)}" target="_blank" rel="noopener">جدّد على واتساب</a><button data-act="showSub" data-args="${AJ([])}">الخطط والأسعار</button></div></section>`;
