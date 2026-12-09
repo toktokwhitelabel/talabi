@@ -296,6 +296,102 @@ async function main() {
       continue;
     }
 
+
+/* ---------- تذكيرات إضافية: غياب / مستحقات / مجموعة جديدة ----------
+   كلها بتقرا نفس بيانات المدرس (users/{uid}.data) اللي التطبيق بيرفعها،
+   وبتستخدم push_log كعلامة منع تكرار — نفس فكرة تذكير الحصص. */
+const ABS_HOUR_FROM = 19;   // تنبيه الغياب بعد ما اليوم يخلص
+const ABS_HOUR_TO = 23;
+const DUE_HOUR_FROM = 10;   // تنبيه المستحقات في وقت معقول
+const DUE_HOUR_TO = 22;
+const DUE_DAY_TO = 10;      // أول ١٠ أيام في الشهر
+
+const ML_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+function feeOf(s, data) {
+  if (Number(s.fee)) return Number(s.fee);
+  const g = (Array.isArray(data && data.groups) ? data.groups : []).find((x) => x && x.id === s.gid);
+  return Number((g && g.fee) || 0);
+}
+function prorateOf(s, f, data) {
+  const sd = s.startDay;
+  if (!sd) return f;
+  const y = +String(sd).slice(0, 4), mo = +String(sd).slice(5, 7), day = +String(sd).slice(8, 10);
+  if (!y || !mo || !day || day <= 1) return f;
+  const dim = new Date(y, mo, 0).getDate();
+  const g = (Array.isArray(data && data.groups) ? data.groups : []).find((x) => x && x.id === s.gid);
+  const days = g && g.sched && Array.isArray(g.sched.days) ? g.sched.days : null;
+  if (days && days.length) {
+    let tot = 0, left = 0;
+    for (let d = 1; d <= dim; d++) {
+      const wd = new Date(y, mo - 1, d).getDay();
+      if (!days.includes(wd)) continue;
+      tot++;
+      if (d >= day) left++;
+    }
+    if (tot && left < tot) return Math.round((f * left) / tot);
+    return f;
+  }
+  return Math.round((f * (dim - day + 1)) / dim);
+}
+/* المستحقات: نفس منطق التطبيق — fee أو الباقة، ناقص المدفوع، + المصروفات */
+function duesFor(data, m) {
+  const students = Array.isArray(data && data.students) ? data.students : [];
+  const charges = Array.isArray(data && data.charges) ? data.charges : [];
+  const pays = Array.isArray(data && data.pays) ? data.pays : [];
+  const payLegacy = (data && data.pay) || {};
+  let n = 0, amount = 0;
+  for (const s of students) {
+    if (!s || !s.id) continue;
+    if (s.paused) continue;
+    if (s.start && s.start > m) continue;
+    let base = 0;
+    const pk = Array.isArray(s.pkgs) ? s.pkgs : [];
+    if (pk.length && pk[0] && String(pk[0].from || '').slice(0, 7) <= m) {
+      base = pk.filter((x) => String(x.from || '').slice(0, 7) === m).reduce((t, x) => t + (Number(x.price) || 0), 0);
+    } else {
+      const f = feeOf(s, data);
+      base = s.start === m ? prorateOf(s, f, data) : f;
+    }
+    const chg = charges.filter((c) => c && c.sid === s.id && String(c.d || '').slice(0, 7) === m).reduce((t, c) => t + (Number(c.a) || 0), 0);
+    const mine = pays.filter((p) => p && p.sid === s.id && p.m === m);
+    const paidSum = mine.length ? mine.reduce((t, p) => t + (Number(p.a) || 0), 0) : Number((payLegacy[s.id] || {})[m] || 0);
+    const rest = Math.round(base + chg - paidSum);
+    if (rest > 0) { n++; amount += rest; }
+  }
+  return { n, amount };
+}
+/* الغياب: نفس منطق التطبيق — att{التاريخ:{sid:'p'|'a'|'e'}} مع استثناء أيام الإجازة */
+function absencesToday(data, date) {
+  const att = (data && data.att) || {};
+  const day = att[date] || {};
+  const off = Array.isArray(data && data.off) ? data.off : [];
+  const students = Array.isArray(data && data.students) ? data.students : [];
+  const out = [];
+  for (const s of students) {
+    if (!s || !s.id || s.paused) continue;
+    if (s.start && s.start > date) continue;
+    if (day[s.id] !== 'a') continue;
+    if (off.some((o) => o && o.d === date && (!o.g || o.g === s.gid))) continue;
+    out.push(String(s.name || 'طالب'));
+  }
+  return out;
+}
+/* مجموعة جديدة: بنحفظ آخر قائمة مجموعات معروفة لكل حساب في push_log/g{uid} */
+async function knownGroups(uid) {
+  const r = await fsFetch('/push_log/' + encodeURIComponent('g' + uid));
+  if (!r.ok) return null;
+  const j = await r.json().catch(() => ({}));
+  const v = str(j.fields, 'ids');
+  return v ? v.split(',').filter(Boolean) : [];
+}
+async function saveGroups(uid, ids) {
+  await fsFetch('/push_log/' + encodeURIComponent('g' + uid), {
+    method: 'PATCH',
+    body: JSON.stringify({ fields: { ids: { stringValue: ids.join(',') }, at: { timestampValue: new Date().toISOString() } } }),
+  });
+}
+
     /* الرسائل المطلوبة */
     const payloads = [];
     if (TEST) {
@@ -323,6 +419,73 @@ async function main() {
           _gid: s.gid,
           _time: s.time,
         });
+      }
+
+      /* غياب النهاردة */
+      const hourNow = Math.floor(nowC.minutes / 60);
+      const dayNum = Number(nowC.date.slice(8, 10));
+      const mm = nowC.date.slice(0, 7);
+      if (hourNow >= ABS_HOUR_FROM && hourNow < ABS_HOUR_TO) {
+        const abs = absencesToday(data, nowC.date);
+        const id = `${dataUid}_${nowC.date}_abs`;
+        if (abs.length && (DRY || !(await alreadySent(id)))) {
+          payloads.push({
+            title: 'غياب النهاردة',
+            body: abs.length === 1 ? `${abs[0]} غاب النهاردة` : `${abs.length} طلاب غايبين النهاردة` + (abs.length <= 3 ? ' — ' + abs.join('، ') : ''),
+            tag: 'talabi-' + id,
+            url: './',
+            _marker: id,
+            _gid: 'abs',
+            _time: nowC.date,
+          });
+        }
+      }
+
+      /* مستحقات الشهر */
+      if (dayNum >= 1 && dayNum <= DUE_DAY_TO && hourNow >= DUE_HOUR_FROM && hourNow < DUE_HOUR_TO) {
+        const du = duesFor(data, mm);
+        const id = `${dataUid}_${mm}_due`;
+        if (du.n > 0 && (DRY || !(await alreadySent(id)))) {
+          payloads.push({
+            title: 'مستحقات ' + (ML_AR[Number(mm.slice(5, 7)) - 1] || mm),
+            body: du.n === 1 ? `طالب واحد عليه ${du.amount} جنيه لسه` : `${du.n} طالب عليهم ${du.amount} جنيه لسه`,
+            tag: 'talabi-' + id,
+            url: './',
+            _marker: id,
+            _gid: 'due',
+            _time: mm,
+          });
+        }
+      }
+
+      /* مجموعة جديدة */
+      try {
+        const gs = (Array.isArray(data.groups) ? data.groups : []).filter((g) => g && g.id).map((g) => String(g.id));
+        const known = await knownGroups(dataUid);
+        if (known === null) {
+          if (!DRY) await saveGroups(dataUid, gs);
+          log(`- ${dataUid.slice(0, 6)}…: أول فحص للمجموعات (${gs.length}) — اتسجلت من غير إشعار`);
+        } else {
+          const fresh = gs.filter((id) => !known.includes(id));
+          if (fresh.length) {
+            const names = fresh.map((id) => ((data.groups || []).find((g) => String(g.id) === id) || {}).name || 'مجموعة');
+            const id = `${dataUid}_grp_${fresh[0]}`;
+            payloads.push({
+              title: names.length === 1 ? 'مجموعة جديدة' : names.length + ' مجموعات جديدة',
+              body: names.slice(0, 2).join('، ') + (names.length > 2 ? ' وغيرها' : '') + ' — ضيف طلابها وابدأ',
+              tag: 'talabi-' + id,
+              url: './',
+              _marker: id,
+              _gid: 'grp',
+              _time: fresh[0],
+            });
+            if (!DRY) await saveGroups(dataUid, Array.from(new Set([...known, ...gs])));
+          } else if (!DRY && gs.length !== known.length) {
+            await saveGroups(dataUid, gs);
+          }
+        }
+      } catch (e) {
+        log('! مشكلة في فحص المجموعات: ' + String(e && e.message));
       }
     }
 
