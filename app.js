@@ -1515,11 +1515,11 @@ function gateLocked(){return gateState()!=='open'}
 function showGate(t,busy){
   const s2=document.getElementById('sub');if(!s2)return;
   const tail=busy
-    ?'<style>@keyframes tlspin{to{transform:rotate(360deg)}}</style><div style="margin-top:20px;width:34px;height:34px;border:3px solid rgba(255,255,255,.25);border-top-color:#f2b01e;border-radius:50%;animation:tlspin .9s linear infinite"></div>'
+    ?'<style>@keyframes tlspin{to{transform:rotate(360deg)}}</style><div style="margin:20px auto 0;width:34px;height:34px;border:3px solid rgba(255,255,255,.25);border-top-color:#f2b01e;border-radius:50%;animation:tlspin .9s linear infinite"></div>'
     :'<button class="pri" style="width:100%;margin-top:16px" data-act="gateRetry" data-args="'+AJ([])+'">جرّب تاني</button>';
-  s2.innerHTML='<img src="'+LOGO+'" alt="" style="width:76px;height:76px;border-radius:20px;box-shadow:0 0 0 3px rgba(242,176,30,.9)">'
+  s2.innerHTML='<img src="'+LOGO+'" alt="" style="width:76px;height:76px;border-radius:20px;box-shadow:0 0 0 3px rgba(242,176,30,.9);margin:0 auto;display:block">'
   +'<div style="font-size:24px;font-weight:800;margin-top:10px">طلابي</div>'
-  +'<div class="mut" style="line-height:1.9;margin-top:12px;max-width:320px;text-align:center">'+t+'</div>'
+  +'<div class="mut" style="line-height:1.9;margin:12px auto 0;max-width:320px;text-align:center">'+t+'</div>'
   +tail;
   s2.classList.add('on');document.body.classList.add('locked');
 }
@@ -1703,9 +1703,9 @@ function subSteps(){
   </div></div>`;
 }
 function subPlans(){
-  return `<div class="plan best"><b>⭐ أساسي</b><div class="pr">٩٩ جنيه / شهر</div><div class="ft">لحد ٥٠ طالب · حضور وغياب ودرجات وفلوس وواجبات · إرسال نتيجة الامتحان للجروب · شغل كامل أوفلاين وقفل برقم سري</div></div>
-  <div class="plan"><b>✦ برو</b><div class="pr">١٩٩ جنيه / شهر</div><div class="ft">طلاب غير محدودين · كل مميزات أساسي + التقارير والنسخ الاحتياطي السحابي · دعم بأولوية</div></div>
-  <div class="plan" style="border:2px solid #1F9D63"><b>📅 سنوي — وفّر شهرين</b><div class="pr">أساسي ٩٩٠ جنيه / سنة · برو ١٩٩٠ جنيه / سنة</div><div class="ft">نفس المميزات بسعر ١٠ شهور بدل ١٢ — وده اللي بننصح بيه لو المدرس مستمر.</div></div>`;
+  return `<div class="plan best"><b>⭐ أساسي</b><div class="pr">99 جنيه / شهر</div><div class="ft">لحد 50 طالب · حضور وغياب ودرجات وفلوس وواجبات · إرسال نتيجة الامتحان للجروب · شغل كامل أوفلاين وقفل برقم سري</div></div>
+  <div class="plan"><b>✦ برو</b><div class="pr">199 جنيه / شهر</div><div class="ft">طلاب غير محدودين · كل مميزات أساسي + التقارير والنسخ الاحتياطي السحابي · دعم بأولوية</div></div>
+  <div class="plan" style="border:2px solid #1F9D63"><b>📅 سنوي — وفّر شهرين</b><div class="pr">أساسي 990 جنيه / سنة · برو 1990 جنيه / سنة</div><div class="ft">نفس المميزات بسعر 10 شهور بدل 12 — وده اللي بننصح بيه لو المدرس مستمر.</div></div>`;
 }
 function renderSub(){
   const S2=document.getElementById('sub');if(!S2)return;
