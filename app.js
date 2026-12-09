@@ -1199,6 +1199,7 @@ function fbErr(m){const t=String(m||'');
   if(/OPERATION_NOT_ALLOWED/.test(t))return 'تسجيل الدخول بالإيميل مش مفعّل في المشروع.';
   if(/NETWORK|Failed to fetch|Load failed|HTTP 5/.test(t))return 'مفيش نت. جرّب لما النت يرجع.';
   if(/PERMISSION_DENIED|HTTP 403/.test(t))return 'السيرفر رفض العملية (قواعد الصلاحيات).';
+  if(/IDENTITY_MISMATCH/.test(t))return 'الحساب محتاج تسجيل دخول تاني عشان نزامن بياناتك (الإعدادات ← الحساب).';
   if(/DATA_TOO_LARGE|maximum allowed size|exceeds the maximum|too large|entity too large/i.test(t))return 'البيانات كبرت عن حد السحابة (مستند واحد ليه حد أقصى). خد نسخة احتياطية من الإعدادات، وامسح الطلاب القدامى أو الصور القديمة اللي مش محتاجها، وبعدين جرّب تاني.';
   return 'حصلت مشكلة، جرّب تاني.'}
 async function fbPost(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));return j}
@@ -1207,8 +1208,13 @@ async function fbAuth(kind,email,pass){const j=await fbPost('https://identitytoo
 async function fbRefresh(){if(!C.refresh)throw new Error('NO_AUTH');const j=await fbPost('https://securetoken.googleapis.com/v1/token?key='+FB.apiKey,{grant_type:'refresh_token',refresh_token:C.refresh});
   C.idToken=j.id_token;C.refresh=j.refresh_token||C.refresh;C.exp=Date.now()+(Number(j.expires_in||3600)-60)*1000;saveC()}
 function fbUid(){try{if(window.AUTH&&AUTH.acc&&AUTH.acc.uid)return AUTH.acc.uid}catch(e){}return C.uid}
-async function fbToken(){try{if(window.AUTH&&AUTH.acc&&AUTH.acc.uid&&typeof aFreshToken==='function')return await aFreshToken()}catch(e){}
-  if(!C.idToken)throw new Error('NO_AUTH');if(Date.now()>C.exp)await fbRefresh();return C.idToken}
+function tokUid(t){try{const p=JSON.parse(atob(String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return String(p.user_id||p.sub||'')}catch(e){return ''}}
+async function fbToken(){let accUid='';try{if(window.AUTH&&AUTH.acc&&AUTH.acc.uid)accUid=String(AUTH.acc.uid)}catch(e){}
+  if(accUid&&typeof aFreshToken==='function'){try{return await aFreshToken()}catch(e){}}
+  if(!C.idToken)throw new Error('NO_AUTH');if(Date.now()>C.exp)await fbRefresh();
+  /* v11.9.8: ممنوع نكتب على السيرفر بتوكن تابع لحساب تاني */
+  if(accUid&&tokUid(C.idToken)&&tokUid(C.idToken)!==accUid)throw new Error('IDENTITY_MISMATCH');
+  return C.idToken}
 async function fbCToken(){if(!C.idToken)throw new Error('NO_AUTH');if(Date.now()>C.exp)await fbRefresh();return C.idToken}
 const fbDoc=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/users/'+encodeURIComponent(fbUid());
 async function fbPush(payload){const t=await fbToken();const now=new Date().toISOString();
