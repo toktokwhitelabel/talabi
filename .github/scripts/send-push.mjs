@@ -234,6 +234,27 @@ async function main() {
   }
   log('اشتراكات البوش في فايربيز: ' + allSubs.length + ' (لـ ' + subsByUid.size + ' حساب)');
 
+  /* v11.9.15: أي مدرس من غير اشتراك وعنده سجل فشل، بنطبع آخر سبب سجّله التطبيق */
+  try {
+    const allLogs = await fsQueryGroup('pushlog');
+    const lastLog = new Map();
+    for (const ld of allLogs) {
+      const parts = String(ld.name || '').split('/');
+      const i = parts.lastIndexOf('pushlog');
+      const parentUid = i > 0 ? parts[i - 1] : '';
+      if (!parentUid) continue;
+      const at = String(str(ld.fields, 'at'));
+      const prev = lastLog.get(parentUid);
+      if (!prev || at > prev.at) lastLog.set(parentUid, { at, d: ld });
+    }
+    for (const [u, v] of lastLog) {
+      if (subsByUid.has(u)) continue;
+      log(`- ${u.slice(0, 6)}… سجل الإشعارات: ${str(v.d.fields, 'e')} | إذن: ${str(v.d.fields, 'p')} | ${String(str(v.d.fields, 'ua')).slice(0, 70)}`);
+    }
+  } catch (e) {
+    log('! تعذر قراءة سجلات الإشعارات: ' + String(e && e.message));
+  }
+
   for (const [uid, subs] of subsByUid) {
     if (!subs.length) continue;
 
