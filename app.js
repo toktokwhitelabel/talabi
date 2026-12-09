@@ -1689,9 +1689,24 @@ function subPlans(){
 }
 function renderSub(){
   const S2=document.getElementById('sub');if(!S2)return;
+  /* v11.9.1: العنوان بيتبع حالة الحساب الفعلية — مش دايمًا «خلصت» */
+  let hT='',hS='';
+  if(licOk()){
+    const l=licInfo(),dl=daysTo(l.until);
+    hT='اشتراكك '+PLAN_NAME(l.plan);
+    hS='مفعّل لحد '+fmtD(l.until)+(dl!==null&&dl>=0?' — باقي '+ard(dl)+' يوم.':'.')+' التجديد على نفس الحساب.';
+  }else{
+    const tl=(M.gate&&typeof M.gate.trialLeft==='number')?M.gate.trialLeft:trialLeft();
+    if(tl>0){
+      const st=trialStartISO(),end=st?ymd(new Date(new Date(st).getTime()+TRIAL_DAYS*864e5)):'';
+      hT='باقي '+ard(tl)+' يوم في التجربة المجانية';
+      hS='التجربة شغالة على حسابك'+(end?' لحد '+fmtD(end):'')+'. اشترك في أي وقت عشان تكمّل من غير توقف.';
+    }else if(M.lic&&M.lic.code){hT='اشتراكك انتهى';hS='بياناتك كلها زي ما هي، وهترجع تفتح بمجرد ما تجدّد الاشتراك.';}
+    else{hT='فترة التجربة المجانية خلصت';hS='بياناتك كلها زي ما هي، وهترجع تفتح بمجرد ما تشترك.';}
+  }
   S2.innerHTML=`<img src="${LOGO}" alt="" style="width:76px;height:76px;border-radius:20px;box-shadow:0 0 0 3px rgba(242,176,30,.9)">
   <div style="font-size:26px;font-weight:800;margin-top:8px">طلابي</div>
-  ${M.lic&&M.lic.code?'<div style="font-size:20px;font-weight:800;margin:14px 0 6px">اشتراكك انتهى</div><div class="mut" style="line-height:1.8">بياناتك كلها زي ما هي، وهترجع تفتح بمجرد ما تجدّد الاشتراك.</div>':'<div style="font-size:20px;font-weight:800;margin:14px 0 6px">فترة التجربة المجانية خلصت</div><div class="mut" style="line-height:1.8">شكرًا إنك جربت طلابي ١٤ يوم. بياناتك كلها زي ما هي، وهترجع تفتح بمجرد ما تفعّل الاشتراك.</div>'}
+  <div style="font-size:20px;font-weight:800;margin:14px 0 6px">${hT}</div><div class="mut" style="line-height:1.8">${hS}</div>
   ${subSteps()}${subPlans()}
   <a class="pri" style="display:block;text-decoration:none;margin-top:14px;padding:14px;border-radius:14px;background:#1F9D63;color:#fff;font-weight:800" href="https://wa.me/${SUB_WA}?text=${encodeURIComponent('عايز أشترك في تطبيق طلابي')}" target="_blank" rel="noopener">للاشتراك على واتساب ${SUB_PHONE}</a>
   <div class="mut" style="margin-top:8px;font-size:13px;line-height:1.8">ادفع وابعت صورة إثبات الدفع على الرقم ده، وهنفعّل اشتراكك على حسابك على طول.</div>
