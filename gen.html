@@ -423,8 +423,8 @@ async function licDoDelete(){const us=Object.keys(LICSEL);if(!us.length)return;
     for(const p of paths){try{const r=await fetch(B+p+'?key='+K,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});if(!(r.ok||r.status===404))rowOk=false}catch(e){rowOk=false}}
     if(rowOk)ok++;else fail++}
   LICSEL={};const cf=document.getElementById('licconfirm');if(cf)cf.innerHTML='';
-  msg(fail?('اتحذف '+ok+' صف · فشل '+fail+' صف'):('اتحذف '+ok+' صف'),fail?'err':'ok');
-  await loadLic()}
+  await loadLic();
+  msg(fail?('اتحذف '+ok+' صف · فشل '+fail+' صف'):('اتحذف '+ok+' صف'),fail?'err':'ok')}
 function openLic(uid){const box=document.getElementById('lf-'+uid);if(!box)return;
   if(box.style.display==='block'){box.style.display='none';return}
   box.style.display='block';
