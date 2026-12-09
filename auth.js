@@ -113,6 +113,36 @@ function aHeadCSS() {
     + '#lock .atag{font-size:13.5px;color:rgba(255,255,255,.72);margin-bottom:14px}'
     + '#lock .aprompt{font-size:14px;color:rgba(255,255,255,.92)}'
     + '@media (max-height:720px){#lock .alogo{width:92px;height:92px;border-radius:26%}#lock .aname{font-size:25px;margin:10px 0 2px}#lock .atag{font-size:12px;margin-bottom:10px}#lock .aprompt{font-size:13px}}'
+    + '#lock{background:#061634}'
+    + '#lock .lghero{position:absolute;inset:0;background:radial-gradient(120% 62% at 50% -6%,#1B4AA0 0%,#0C2456 42%,#061634 100%)}'
+    + '#lock .lghero:after{content:"";position:absolute;inset:0;background:radial-gradient(58% 26% at 50% 6%,rgba(242,176,30,.26),transparent 72%)}'
+    + '#lock .lgwrap{position:relative;z-index:1;width:100%;max-width:420px;margin:0 auto;padding-top:58px}'
+    + '#lock .lgcard{background:#fff;border-radius:26px;padding:26px 20px 22px;box-shadow:0 26px 64px rgba(2,10,30,.55);text-align:center}'
+    + '#lock .lglogo{width:84px;height:84px;object-fit:contain;border-radius:24px;display:block;margin:-100px auto 14px;background:#0A1F52;box-shadow:0 14px 30px rgba(10,31,82,.35),0 0 0 5px #fff,0 0 0 8px rgba(242,176,30,.92)}'
+    + '#lock .lgt{font-size:22px;font-weight:800;color:#0A1F52;margin:0 0 6px;line-height:1.35}'
+    + '#lock .lgs{font-size:13.5px;color:#6B7690;margin:0 0 16px;line-height:1.75}'
+    + '#lock .lgchip{background:#FFF6E0;color:#8A6100;border:1px solid #F3D79A;border-radius:12px;padding:9px 12px;font-size:12.5px;line-height:1.6;margin:0 0 14px;text-align:right}'
+    + '#lock .lgf{display:block;text-align:right;margin:0 0 10px}'
+    + '#lock .lgf>span{display:block;font-size:12.5px;font-weight:800;color:#41506E;margin:0 4px 6px}'
+    + '#lock .lgcard input{width:100%;box-sizing:border-box;background:#F4F7FD!important;border:1.5px solid #DCE6F7!important;border-radius:14px!important;padding:14px 14px!important;font-size:16px!important;color:#0A1F52!important;margin:0!important;font-family:inherit!important;text-align:right}'
+    + '#lock .lgcard input#ap,#lock .lgcard input#gp{direction:ltr;text-align:left;letter-spacing:.5px}'
+    + '#lock .lgcard input:focus{outline:none;border-color:#F2B01E!important;background:#fff!important;box-shadow:0 0 0 4px rgba(242,176,30,.16)}'
+    + '#lock .lgcard input::placeholder{color:#9AA7BE;letter-spacing:0}'
+    + '#lock .lgbtn{width:100%;margin-top:6px;background:linear-gradient(135deg,#F7BE2B,#E9A200);color:#2E2100;border:0;border-radius:14px;padding:15px;font-weight:800;font-size:17px;font-family:inherit;box-shadow:0 12px 24px rgba(242,176,30,.34)}'
+    + '#lock .lgbtn:active{transform:translateY(1px)}'
+    + '#lock .lgor{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:#9AA7BE;font-size:13px}'
+    + '#lock .lgor i{flex:1;height:1px;background:#E4EBF7}'
+    + '#lock .lgg{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1F1F1F;border:1.5px solid #DCE6F7;border-radius:14px;padding:14px;font-weight:800;font-size:16px;font-family:inherit}'
+    + '#lock .lgg svg{width:20px;height:20px;flex:0 0 20px}'
+    + '#lock .lgg:active{background:#F7FAFF}'
+    + '#lock .lglinks{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px}'
+    + '#lock .lglinks button{background:none;border:0;color:#0A1F52;font-weight:800;font-size:14px;font-family:inherit;padding:6px}'
+    + '#lock .lglinks button.acc{color:#B47800}'
+    + '#lock .lglinks span{color:#C7D2E6}'
+    + '#lock .lm{min-height:0;margin:0;color:#B93A30;font-size:13.5px;font-weight:700}'
+    + '#lock .lm:empty{display:none}'
+    + '#lock .lm:not(:empty){margin:2px 0 10px}'
+    + '#lock .lgnote{position:relative;z-index:1;margin:16px auto 0;max-width:330px;font-size:12px;color:rgba(255,255,255,.62);line-height:1.8;text-align:center}'
     + '#modal.on~#afab,#sheet.on~#afab{display:none!important}'+ '@media (max-height:680px){#lock .alogo{width:78px;height:78px;border-radius:24%}#lock .aname{font-size:23px;margin:8px 0 1px}#lock .atag{font-size:11.5px;margin-bottom:8px}#lock input{padding:9px 12px!important;font-size:15px!important;margin:4px 0!important}#lock button{padding:10px!important}}';
   document.head.appendChild(st);
 }
@@ -145,17 +175,48 @@ function aShowLogin(v) {
 function aRenderLogin() {
   var L = aq('#lock');
   if (!L) return;
+  aHeadCSS();
   var v = AUTH.view, h = '';
   if (v === 'login') {
-    h = aHead('ادخل بحسابك') +
-      '<div style="max-width:310px;opacity:.85;font-size:13px;line-height:1.6;margin-bottom:6px">نفس الرقم وكلمة السر بيشتغلوا على أي موبايل.</div>' +
-      (aHasLocal() ? '<div style="max-width:310px;opacity:.9;font-size:12.5px;line-height:1.6;margin-bottom:6px;color:#F2B01E">عندك بيانات محفوظة على المتصفح ده؟ ادخل بحسابك وهنرجّعها زي ما هي.</div>' : '') +
-      '<input id="ap" inputmode="numeric" autocomplete="username" maxlength="11" placeholder="01xxxxxxxxx" ' + AUTH_INP + '>' +
-      '<input id="aw" type="password" autocomplete="current-password" placeholder="كلمة السر" ' + AUTH_INP + '>' +
-      '<div id="am" class="lm"></div>' +
-      '<button class="lbtn" data-act="aLoginGo" data-args="' + aAJ([]) + '">دخول</button>' +
-      '<button class="forgot" data-act="aGo" data-args="' + aAJ(['recover']) + '">نسيت كلمة السر</button>' +
-      '<button class="forgot" data-act="aGo" data-args="' + aAJ(['signup']) + '">حساب جديد</button>';
+    var lgsrc = (typeof LOGO !== 'undefined' && LOGO) ? LOGO : AUTH_LOGO;
+    h = '<div class="lghero"></div>' +
+      '<div class="lgwrap">' +
+        '<div class="lgcard">' +
+          '<img class="lglogo" src="' + lgsrc + '" alt="طلابي">' +
+          '<h1 class="lgt">أهلاً بيك في طلابي</h1>' +
+          '<p class="lgs">ادخل بحسابك وهترجع لك مجموعاتك وطلابك زي ما هي</p>' +
+          (aHasLocal() ? '<div class="lgchip">فيه بيانات محفوظة على المتصفح ده — ادخل وهنرجّعها</div>' : '') +
+          '<label class="lgf"><span>رقم الموبايل</span><input id="ap" inputmode="numeric" autocomplete="username" maxlength="11" placeholder="01xxxxxxxxx"></label>' +
+          '<label class="lgf"><span>كلمة السر</span><input id="aw" type="password" autocomplete="current-password" placeholder="••••••"></label>' +
+          '<div id="am" class="lm"></div>' +
+          '<button class="lgbtn" data-act="aLoginGo" data-args="' + aAJ([]) + '">دخول</button>' +
+          '<div class="lgor"><i></i><span>أو</span><i></i></div>' +
+          '<button class="lgg" data-act="aGoogleGo" data-args="' + aAJ([]) + '">' + AUTH_GSVG + 'الدخول بحساب جوجل</button>' +
+          '<div class="lglinks">' +
+            '<button data-act="aGo" data-args="' + aAJ(['recover']) + '">نسيت كلمة السر</button>' +
+            '<span>•</span>' +
+            '<button class="acc" data-act="aGo" data-args="' + aAJ(['signup']) + '">حساب جديد</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="lgnote">بياناتك محفوظة على موبايلك، ومعاها نسخة احتياطية على السحابة بحسابك.</div>' +
+      '</div>';
+  } else if (v === 'glink') {
+    var lgsrc2 = (typeof LOGO !== 'undefined' && LOGO) ? LOGO : AUTH_LOGO;
+    var gmail = (AUTH.g && AUTH.g.email) ? AUTH.g.email : '';
+    h = '<div class="lghero"></div>' +
+      '<div class="lgwrap">' +
+        '<div class="lgcard">' +
+          '<img class="lglogo" src="' + lgsrc2 + '" alt="طلابي">' +
+          '<h1 class="lgt">اربط حساب جوجل بحسابك</h1>' +
+          '<p class="lgs">دخلت بحساب <b style="color:#0A1F52;direction:ltr;display:inline-block">' + aes(gmail) + '</b><br>اكتب رقم موبايلك وكلمة السر مرة واحدة، وهنربط الاتنين على نفس بياناتك.</p>' +
+          '<label class="lgf"><span>رقم الموبايل</span><input id="gp" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx"></label>' +
+          '<label class="lgf"><span>كلمة السر</span><input id="gw" type="password" placeholder="كلمة سر حسابك في طلابي"></label>' +
+          '<div id="am" class="lm"></div>' +
+          '<button class="lgbtn" data-act="aGoogleLink" data-args="' + aAJ([]) + '">اربط الحسابين</button>' +
+          '<div class="lglinks"><button data-act="aGo" data-args="' + aAJ(['login']) + '">رجوع</button></div>' +
+        '</div>' +
+        '<div class="lgnote">مش عندك حساب في طلابي؟ اعمل حساب جديد من شاشة الدخول الأول، وبعدها اربطه بجوجل.</div>' +
+      '</div>';
   } else if (v === 'signup') {
     h = aHead('حساب جديد') +
       '<input id="an" placeholder="الاسم" ' + AUTH_INP_R + '>' +
@@ -264,7 +325,8 @@ function aNowTs() { return { __ts: new Date().toISOString() }; }
 function aForceToken() {
   /* v11.9.10: بنجدد التوكن من كلمة السر المحفوظة على الجهاز بدل ما نطلب من المدرس يعمل دخول تاني */
   var a = AUTH.acc;
-  if (!a || !a.phone || !a.fb || !aOnline()) return Promise.reject(new Error('NO_AUTH'));
+  if (!a || !aOnline()) return Promise.reject(new Error('NO_AUTH'));
+  if (!a.phone || !a.fb) return aRefreshToken();
   return aFbSignin(a.phone, a.fb).catch(function (e) {
     var c = (e && e.code) || '';
     if (c === 'EMAIL_NOT_FOUND' || c === 'INVALID_LOGIN_CREDENTIALS' || c === 'INVALID_PASSWORD') return aFbSignup(a.phone, a.fb);
@@ -277,11 +339,9 @@ function aForceToken() {
     return s.idToken;
   });
 }
-function aFreshToken() {
-  /* التوكن اللي معانا بنستخدمه لو لسه صالح، ولو معندناش وقت انتهاء معروف بنجربه برضه
-     (v11.9.10) — قبل كده كان حساب من غير exp بيتعامل كأنه ميت ويفضل يطلب دخول تاني. */
-  if (AUTH.idToken && (!AUTH.exp || Date.now() < AUTH.exp)) return Promise.resolve(AUTH.idToken);
-  if (!AUTH.refresh) return aForceToken();
+function aRefreshToken() {
+  /* تجديد التوكن بالـrefresh token — المسار الوحيد لحساب داخل بجوجل (مفيش كلمة سر محفوظة) */
+  if (!AUTH.refresh) return Promise.reject(new Error('NO_AUTH'));
   return fetch('https://securetoken.googleapis.com/v1/token?key=' + AUTH_FB_KEY, {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(AUTH.refresh)
@@ -290,8 +350,15 @@ function aFreshToken() {
     AUTH.idToken = j.id_token;
     AUTH.refresh = j.refresh_token || AUTH.refresh;
     AUTH.exp = Date.now() + (parseInt(j.expires_in, 10) - 60) * 1000;
+    aSave();
     return AUTH.idToken;
-  }).catch(function () { return aForceToken(); });
+  });
+}
+function aFreshToken() {
+  /* التوكن اللي معانا بنستخدمه لو لسه صالح، ولو معندناش وقت انتهاء معروف بنجربه برضه
+     (v11.9.10) — قبل كده كان حساب من غير exp بيتعامل كأنه ميت ويفضل يطلب دخول تاني. */
+  if (AUTH.idToken && (!AUTH.exp || Date.now() < AUTH.exp)) return Promise.resolve(AUTH.idToken);
+  return aRefreshToken().catch(function () { return aForceToken(); });
 }
 function aFsGet(path, idToken) {
   var url = 'https://firestore.googleapis.com/v1/projects/' + (window.FB && FB.projectId ? FB.projectId : 'talabi-app-49ab7') +
@@ -393,6 +460,152 @@ function aSyncAccount(silent) {
 }
 
 /* ---------- actions (كلها دوال عامة عشان الـdispatcher) ---------- */
+var AUTH_GSVG = '<svg viewBox="0 0 48 48" aria-hidden="true">'
+  + '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>'
+  + '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>'
+  + '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>'
+  + '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+
+var AUTH_GID = '467277703421-b3lpjk7u1o27rbuep1thusq4kut3iuf4.apps.googleusercontent.com';
+function aGisLoad() {
+  if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  if (AUTH.gisP) return AUTH.gisP;
+  AUTH.gisP = new Promise(function (res, rej) {
+    var sc = document.createElement('script');
+    sc.src = 'https://accounts.google.com/gsi/client';
+    sc.async = true; sc.defer = true;
+    sc.onload = function () { res(); };
+    sc.onerror = function () { AUTH.gisP = null; rej(new Error('GIS')); };
+    document.head.appendChild(sc);
+  });
+  return AUTH.gisP;
+}
+function aFbIdp(tok, idToken) {
+  var body = { postBody: 'access_token=' + encodeURIComponent(tok) + '&providerId=google.com', requestUri: location.origin + '/', returnSecureToken: true };
+  if (idToken) body.idToken = idToken;
+  return aFbPost(aFbUrl('signInWithIdp'), body);
+}
+function aGoogleGo() {
+  if (AUTH.busy) return;
+  AUTH.busy = true;
+  aMsg('');
+  aGisLoad().then(function () {
+    if (!AUTH.gclient) {
+      AUTH.gclient = google.accounts.oauth2.initTokenClient({
+        client_id: AUTH_GID,
+        scope: 'openid email profile',
+        ux_mode: 'popup',
+        callback: function (r) { aGoogleToken(r); }
+      });
+    }
+    AUTH.gclient.requestAccessToken({ prompt: 'select_account' });
+    AUTH.busy = false;
+  }).catch(function () {
+    AUTH.busy = false;
+    aMsg(aOnline() ? 'مش قادر أفتح جوجل — جرّب تاني' : 'محتاج نت عشان تدخل بجوجل');
+  });
+}
+function aGoogleToken(r) {
+  AUTH.busy = true;
+  if (!r || !r.access_token) {
+    AUTH.busy = false;
+    if (r && r.error && r.error !== 'access_denied' && r.error !== 'popup_closed') aMsg('الدخول بجوجل مكتملش — جرّب تاني');
+    return;
+  }
+  var tok = r.access_token;
+  fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { 'Authorization': 'Bearer ' + tok } })
+    .then(function (x) { return x.json(); })
+    .then(function (u) {
+      if (!u || !u.email) throw new Error('NO_EMAIL');
+      AUTH.g = { tok: tok, email: u.email, name: u.name || '', uid: '', gtoken: '' };
+      return aFbIdp(tok, null);
+    })
+    .then(function (j) {
+      AUTH.g.uid = j.localId;
+      AUTH.g.gtoken = j.idToken;
+      AUTH.g.refresh = j.refreshToken || '';
+      return aFsGet('users/' + j.localId, j.idToken);
+    })
+    .then(function (doc) {
+      var f = (doc && doc.fields) || {};
+      var phone = f.phone && f.phone.stringValue;
+      if (phone) return aGoogleSession(AUTH.g.uid, AUTH.g.gtoken, AUTH.g.refresh, phone);
+      AUTH.busy = false;
+      AUTH.view = 'glink';
+      aRenderLogin();
+      return true;
+    })
+    .catch(function (e) {
+      AUTH.busy = false;
+      var c = (e && e.code) || '';
+      if (c === 'OPERATION_NOT_ALLOWED') return aMsg('الدخول بجوجل متقفل دلوقتي — استخدم رقمك وكلمة السر');
+      if (c === 'NETWORK_FAILED' || !aOnline()) return aMsg('محتاج نت عشان تدخل بجوجل');
+      aMsg('الدخول بجوجل مكتملش — جرّب تاني');
+    });
+}
+function aGoogleSession(uid, gtok, refresh, phone) {
+  return aFsGet('users/' + uid, gtok).then(function (doc) {
+    var f = (doc && doc.fields) || {};
+    var sv = function (k) { return (f[k] && (f[k].stringValue || f[k].timestampValue)) || ''; };
+    var bv = function (k) { return !!(f[k] && f[k].booleanValue); };
+    var created = sv('createdAt');
+    var acc = {
+      v: 1, phone: phone, uid: uid, name: sv('name') || (AUTH.g && AUTH.g.name) || '', subject: sv('subject'), bio: '', photo: '',
+      pw: null, rec: null, recUsed: true, verified: bv('verified'), pending: false,
+      fb: '', createdAt: created ? (Date.parse(created) || Date.now()) : Date.now(),
+      trialStart: sv('trialStart'), code: '',
+      gmail: (AUTH.g && AUTH.g.email) || ''
+    };
+    AUTH.acc = acc;
+    AUTH.idToken = gtok;
+    AUTH.refresh = refresh || '';
+    AUTH.exp = 0;
+    AUTH.fails = 0; AUTH.until = 0;
+    AUTH.busy = false;
+    AUTH.pendingPass = '';
+    aSave();
+    aUnlockNow();
+    aToast('دخلت بحساب جوجل');
+    return true;
+  });
+}
+function aGoogleLink() {
+  if (AUTH.busy) return;
+  var g = AUTH.g;
+  if (!g || !g.tok) { aMsg('ابدأ بالدخول بجوجل تاني'); return; }
+  var p = aDigits(aq('#gp') ? aq('#gp').value : '');
+  var w = aq('#gw') ? aq('#gw').value : '';
+  if (!aPhoneOk(p)) return aMsg('اكتب رقم موبايل مصري صح');
+  if (w.length < 6) return aMsg('كلمة السر ٦ حروف على الأقل');
+  if (!aOnline()) return aMsg('محتاج نت عشان نربط الحساب');
+  AUTH.busy = true;
+  aMsg('');
+  aFbSignin(p, w).then(function (s) {
+    return aFbIdp(g.tok, s.idToken).then(function (j) {
+      if (g.uid && g.uid !== s.uid && g.gtoken) {
+        try { aFbPost(aFbUrl('delete'), { idToken: g.gtoken }).catch(function () { }); } catch (e) { }
+      }
+      AUTH.refresh = j.refreshToken || s.refresh;
+      AUTH.exp = s.exp;
+      return aServerAcc(s.uid, j.idToken || s.idToken, p, w).then(function (acc) {
+        if (acc) acc.gmail = g.email || '';
+        AUTH.busy = false;
+        AUTH.pendingPass = w;
+        aSave();
+        aUnlockNow();
+        aToast('اتربط حساب جوجل بحسابك');
+        aSyncAccount(true);
+      });
+    });
+  }).catch(function (e) {
+    AUTH.busy = false;
+    var c = (e && e.code) || '';
+    if (c === 'EMAIL_NOT_FOUND' || c === 'INVALID_LOGIN_CREDENTIALS' || c === 'INVALID_PASSWORD' || c === 'INVALID_EMAIL') return aMsg('الرقم أو كلمة السر غلط');
+    if (c === 'FEDERATED_USER_ID_ALREADY_LINKED' || c === 'CREDENTIAL_ALREADY_IN_USE') return aMsg('حساب جوجل ده مربوط بحساب تاني');
+    aMsg('الربط متمش — جرّب تاني');
+  });
+}
+
 function aGo(v) { AUTH.view = v || 'login'; AUTH.msg = ''; aRenderLogin(); }
 
 function aUnlockNow() {
