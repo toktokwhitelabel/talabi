@@ -1,0 +1,20 @@
+name: Talabi — نشر قواعد Firestore
+on:
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: 'dry=1 يختبر الملف ويعمل ruleset من غير نشر'
+        default: '1'
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: نشر القواعد
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          DRY: ${{ github.event.inputs.dry }}
+        run: node .github/scripts/deploy-rules.mjs
