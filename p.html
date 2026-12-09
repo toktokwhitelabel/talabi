@@ -117,6 +117,7 @@ async function load(){
     const u='https://firestore.googleapis.com/v1/projects/'+PRJ+'/databases/(default)/documents/portal/'+encodeURIComponent(code)+'?key='+KEY;
     const r=await fetch(u);
     if(r.status===404){errBox('مفيش بيانات بالكود ده','اتأكد إن اللينك زي ما المدرس بعته بالظبط، أو كلمه يبعته تاني.',0);return}
+    if(r.status===403){errBox('اللينك ده انتهت صلاحيته','كلّم المدرس يبعتلك لينك جديد.',0);return}
     if(!r.ok){errBox('مش قادر أجيب البيانات','جرّب تاني بعد شوية.',1);return}
     const j=await r.json();
     render(j.fields||{});
