@@ -44,6 +44,14 @@ label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:14px 
 #t-lic .sn b{font-size:14.5px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #t-lic .licsub{font-size:12px;color:var(--mut);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
 #t-lic .licn{font-size:12.5px;color:var(--mut);margin:0 4px 8px}
+.licbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 2px 10px}
+.licviews{display:flex;gap:6px}
+.licviews button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:6px 12px;font-weight:800;font-size:12.5px;cursor:pointer}
+.licviews button.on{background:#0A1F52;color:#fff;border-color:#0A1F52}
+.licall{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:800;color:var(--mut);cursor:pointer;white-space:nowrap}
+.licchk{flex:0 0 auto;width:19px;height:19px;margin:8px 0 0 8px;accent-color:#1F9D63;cursor:pointer}
+.lcbox{background:#FFF6E5;border:1px solid #F2B01E}
+.lcbox .r{display:flex;gap:8px;margin-top:10px}
 #t-lic>.mut2{margin-top:34px!important}
 .sm{font-size:12.5px;color:var(--mut);margin-top:3px}.sc{font-size:11.5px;color:#9AA5BC;margin-top:2px;text-align:right;letter-spacing:.5px}
 .sub .r{display:flex;gap:6px;margin-top:9px}
@@ -119,7 +127,7 @@ a.lk b{display:block;font-size:14.5px}a.lk small{display:block;color:var(--mut);
 <button class="sec" onclick="loadAll()">تحديث من السيرفر</button>
 </div>
 <div class="tab" id="t-subs"><div class="mut2" style="margin:0 4px 4px">كل الأكواد على السيرفر، الأقرب انتهاءً فوق.</div><div id="subs"></div><button class="sec" onclick="loadAll()">تحديث من السيرفر</button></div>
-<div class="tab" id="t-lic"><div class="mut2" style="margin:0 4px 4px">ترخيص كل مدرس على حدة (lic/{uid}). ده اللي بيحدد مين يقدر يرفع بياناته للسحابة.</div><div id="lics"></div><button class="sec" onclick="loadLic()">تحديث من السيرفر</button></div>
+<div class="tab" id="t-lic"><div class="mut2" style="margin:0 4px 4px">ترخيص كل مدرس على حدة (lic/{uid}). ده اللي بيحدد مين يقدر يرفع بياناته للسحابة.</div><div class="licbar"><div class="licviews"><button id="v-acc" class="on" onclick="licView('acc')">الحسابات</button><button id="v-dev" onclick="licView('dev')">الأجهزة</button></div><label class="licall"><input type="checkbox" id="licall" onchange="licSelAll(this.checked)"> تحديد الكل</label><button class="sec" id="licdel" style="display:none;margin:0" onclick="licAskDelete()">حذف المحدد (<span id="licseln">0</span>)</button></div><div id="lics"></div><div id="licconfirm"></div><button class="sec" onclick="loadLic()">تحديث من السيرفر</button></div>
 <div class="tab" id="t-links">
 <a class="lk" href="https://toktokwhitelabel.github.io/talabi/" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#14367F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><span><b>التطبيق</b><small>الرابط اللي بتبعته للعملاء</small></span></a>
 <a class="lk" href="https://wa.me/201287218082" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#14367F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><span><b>واتساب الاشتراكات 01287218082</b><small>الرقم اللي العملاء بيبعتوله إثبات الدفع</small></span></a>
@@ -359,7 +367,8 @@ var Q=String.fromCharCode(39);
 function tsMs(v){const t=Date.parse(v);return isNaN(t)?0:t}
 function licRec(uid){return LIC.find(x=>x.uid===uid)}
 function licUntil(uid){const r=licRec(uid);return r?r.untilMs:0}
-function trialLeft(uid){const s=tsMs(DEV[uid]||'');if(!s)return -1;return Math.ceil((s+30*864e5-Date.now())/864e5)}
+/* v11.9.16: التجربة ١٤ يوم من users/{uid}.trialStart (نفس حكم التطبيق) — devices كرجوع بس */
+function trialLeft(uid){const s=tsMs((INFO[uid]&&INFO[uid].trialStart)||DEV[uid]||'');if(!s)return -1;return Math.ceil((s+14*864e5-Date.now())/864e5)}
 function licState(uid){const u=licUntil(uid);if(u){const d=Math.ceil((u-Date.now())/864e5);return d<0?{k:'end',d:d,t:'منتهي من '+(-d)+' يوم'}:d<=7?{k:'soon',d:d,t:'باقي '+d+' يوم'}:{k:'ok',d:d,t:'شغال · باقي '+d+' يوم'}}
   const tl=trialLeft(uid);if(tl>=0)return{k:'trial',d:tl,t:'تجربة · باقي '+tl+' يوم'};return{k:'none',d:0,t:'من غير ترخيص'}}
 function licChip(uid){if(!uid)return '';const s=licState(uid),c=s.k==='ok'?'c-ok':s.k==='soon'?'c-soon':s.k==='end'?'c-end':'c-gray';return '<span class="chip '+c+'">'+esc(s.t)+'</span>'}
@@ -371,16 +380,51 @@ function licTarget(uid,days,custom){if(custom){return new Date(custom+'T23:59:59
 async function loadLic(){try{const [l,d,u]=await Promise.all([listAll('lic'),listAll('devices'),listAll('users')]);
   LIC=(l||[]).map(x=>{const id=x.name.split('/').pop(),f=x.fields||{},v=fv(f,'untilTs')||'';return{uid:id,plan:fv(f,'plan')||'',until:v,untilMs:tsMs(v),name:fv(f,'name')||''}});
   DEV={};(d||[]).forEach(x=>{const id=x.name.split('/').pop(),f=x.fields||{};DEV[id]=fv(f,'trialStart')||''});
-  INFO={};(u||[]).forEach(x=>{const id=x.name.split('/').pop(),f=x.fields||{};INFO[id]={name:fv(f,'name')||'',subject:fv(f,'subject')||'',phone:fv(f,'phone')||'',email:fv(f,'email')||''}});
+  INFO={};(u||[]).forEach(x=>{const id=x.name.split('/').pop(),f=x.fields||{};INFO[id]={name:fv(f,'name')||'',subject:fv(f,'subject')||'',phone:fv(f,'phone')||'',email:fv(f,'email')||'',trialStart:fv(f,'trialStart')||''}});
   UIDS=Array.from(new Set([...(u||[]).map(x=>x.name.split('/').pop()),...Object.keys(DEV),...LIC.map(x=>x.uid)]));
   renderLic();msg('التراخيص اتحدّثت ✓','ok')}catch(e){msg('فشل تحميل التراخيص: '+e.message,'err')}}
+let LICVIEW='acc',LICSEL={};
+function licAccounts(){return UIDS.filter(u=>INFO[u]||licRec(u))}
+function licDevices(){return UIDS.filter(u=>!INFO[u]&&!licRec(u))}
+function licList(){return LICVIEW==='dev'?licDevices():licAccounts()}
+function licView(v){LICVIEW=v;LICSEL={};document.getElementById('v-acc').classList.toggle('on',v==='acc');document.getElementById('v-dev').classList.toggle('on',v==='dev');document.getElementById('licconfirm').innerHTML='';renderLic();licSelUpd()}
+function licSelAll(on){licList().forEach(u=>{if(on)LICSEL[u]=1;else delete LICSEL[u]});renderLic();licSelUpd()}
+function licSel(cb){const u=cb.getAttribute('data-uid');if(cb.checked)LICSEL[u]=1;else delete LICSEL[u];licSelUpd()}
+function licSelUpd(){const n=Object.keys(LICSEL).length,b=document.getElementById('licdel'),sp=document.getElementById('licseln'),a=document.getElementById('licall');if(sp)sp.textContent=n;if(b)b.style.display=n?'inline-block':'none';if(a)a.checked=n>0&&n===licList().length}
 function renderLic(){const box=document.getElementById('lics');if(!box)return;
   if(!UIDS.length){box.innerHTML='<div class="mut2">مفيش مدرسين على السيرفر.</div>';return}
-  const list=UIDS.slice().sort((a,b)=>{const x=LIC_ORD[licState(a).k],y=LIC_ORD[licState(b).k];return x!==y?x-y:licName(a).localeCompare(licName(b),'ar')});
-  const nLic=list.filter(u=>{const k=licState(u).k;return k==='ok'||k==='soon'}).length;
-  box.innerHTML='<div class="licn">مرخّصين: '+nLic+' من '+list.length+'</div>'+list.map(uid=>'<div class="sub" title="'+esc(uid)+'"><div class="av">'+esc(licName(uid).slice(0,2))+'</div><div class="sb"><div class="sn"><b>'+esc(licName(uid))+'</b>'+licChip(uid)+'</div><div class="licsub">'+esc(licSub(uid))+'</div>'+licLine(uid)+
-   '<div class="r"><button class="ghost" onclick="openLic('+Q+uid+Q+')">تفعيل / تمديد</button>'+(licUntil(uid)?'<button class="ghost" onclick="cancelLic('+Q+uid+Q+')">حذف الترخيص</button>':'')+'</div>'+
-   '<div id="lf-'+uid+'" style="display:none"></div></div></div>').join('')}
+  const list=licList().slice().sort((a,b)=>{const x=LIC_ORD[licState(a).k],y=LIC_ORD[licState(b).k];return x!==y?x-y:licName(a).localeCompare(licName(b),'ar')});
+  const accs=licAccounts(),nLic=accs.filter(u=>{const k=licState(u).k;return k==='ok'||k==='soon'}).length;
+  const head='<div class="licn">مرخّصين: '+nLic+' من '+accs.length+' حساب مسجّل · أجهزة: '+licDevices().length+'</div>';
+  if(!list.length){box.innerHTML=head+'<div class="mut2">مفيش صفوف في العرض ده.</div>';licSelUpd();return}
+  box.innerHTML=head+list.map(uid=>{const isAcc=!!(INFO[uid]||licRec(uid));
+    return '<div class="sub" title="'+esc(uid)+'"><input type="checkbox" class="licchk" data-uid="'+esc(uid)+'"'+(LICSEL[uid]?' checked':'')+' onchange="licSel(this)"><div class="av">'+esc(licName(uid).slice(0,2))+'</div><div class="sb"><div class="sn"><b>'+esc(licName(uid))+'</b>'+licChip(uid)+'</div><div class="licsub">'+esc(licSub(uid))+'</div>'+licLine(uid)+
+     (isAcc?'<div class="r"><button class="ghost" onclick="openLic('+Q+uid+Q+')">تفعيل / تمديد</button>'+(licUntil(uid)?'<button class="ghost" onclick="cancelLic('+Q+uid+Q+')">حذف الترخيص</button>':'')+'</div>':'')+
+     '<div id="lf-'+uid+'" style="display:none"></div></div></div>'}).join('');
+  licSelUpd()}
+function licAskDelete(){const us=Object.keys(LICSEL);if(!us.length)return;
+  const names=us.map(u=>licName(u));
+  const licU=us.filter(u=>!!licRec(u)),devU=us.filter(u=>!INFO[u]&&!licRec(u));
+  const shown=names.slice(0,10).map(esc).join('، ')+(names.length>10?' وغيرهم '+(names.length-10):'');
+  const box=document.getElementById('licconfirm');
+  box.innerHTML='<div class="vbox lcbox"><b>تأكيد الحذف — '+us.length+' صف</b>'+
+   '<div class="mut" style="margin-top:6px">'+shown+'</div>'+
+   '<div class="mut" style="margin-top:8px"><b>اللي هيتمسح:</b> '+(licU.length?'مستند الترخيص lic/{uid} لـ'+licU.length+' حساب — رفعهم للسحابة هيقف لحد ما ترخّصهم تاني':'')+(licU.length&&devU.length?' · ':'')+(devU.length?'مستند الجهاز devices/{id} لـ'+devU.length+' جهاز':'')+'</div>'+
+   '<div class="mut" style="margin-top:6px"><b>اللي مش هيتمسح:</b> حساب المدرس users/{uid} ولا بيانات طلابه ولا نسخته السحابية.</div>'+
+   '<div class="r"><button class="pri" onclick="licDoDelete()">تأكيد الحذف النهائي</button><button class="ghost" onclick="licCancel()">إلغاء</button></div></div>';
+  box.scrollIntoView({block:'center'})}
+function licCancel(){document.getElementById('licconfirm').innerHTML=''}
+async function licDoDelete(){const us=Object.keys(LICSEL);if(!us.length)return;
+  const licU=us.filter(u=>!!licRec(u)),devU=us.filter(u=>!INFO[u]&&!licRec(u));
+  if(!confirm('تأكيد نهائي: حذف '+us.length+' صف؟ '+(licU.length?'هيتشال ترخيص '+licU.length+' حساب. ':'')+(devU.length?'وهيتشال '+devU.length+' جهاز. ':'')+'مش هيتمسح حساب مدرس ولا بيانات طلابه. مفيش رجوع بعد كده.'))return;
+  let ok=0,fail=0;const tok=await tokenNow();
+  for(const u of us){const paths=[];if(licRec(u))paths.push('lic/'+u);if(!INFO[u]&&!licRec(u))paths.push('devices/'+u);
+    let rowOk=paths.length>0;
+    for(const p of paths){try{const r=await fetch(B+p+'?key='+K,{method:'DELETE',headers:{Authorization:'Bearer '+tok}});if(!(r.ok||r.status===404))rowOk=false}catch(e){rowOk=false}}
+    if(rowOk)ok++;else fail++}
+  LICSEL={};const cf=document.getElementById('licconfirm');if(cf)cf.innerHTML='';
+  msg(fail?('اتحذف '+ok+' صف · فشل '+fail+' صف'):('اتحذف '+ok+' صف'),fail?'err':'ok');
+  await loadLic()}
 function openLic(uid){const box=document.getElementById('lf-'+uid);if(!box)return;
   if(box.style.display==='block'){box.style.display='none';return}
   box.style.display='block';
