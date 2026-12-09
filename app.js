@@ -959,10 +959,10 @@ async function pushSave(sub){
 function pushOn(){return !!(M.push&&M.push.on)}
 async function pushEnable(){
   try{
-    if(pushIsIOS()&&!pushStandalone()){toast('على الآيفون: الإشعارات والتطبيق مقفول بتشتغل بس بعد ما تضيف التطبيق للشاشة الرئيسية (زرار المشاركة في Safari ← إضافة إلى الشاشة الرئيسية).');return}
-    if(!('serviceWorker' in navigator)||!('PushManager' in window)){toast('المتصفح ده مش بيدعم الإشعارات. على الآيفون لازم تضيف التطبيق على الشاشة الرئيسية الأول.');return}
+    if(pushIsIOS()&&!pushStandalone()){pushDiag('ios_not_installed');toast('على الآيفون: الإشعارات والتطبيق مقفول بتشتغل بس بعد ما تضيف التطبيق للشاشة الرئيسية (زرار المشاركة في Safari ← إضافة إلى الشاشة الرئيسية).');return}
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)){pushDiag('unsupported');toast('المتصفح ده مش بيدعم الإشعارات. على الآيفون لازم تضيف التطبيق على الشاشة الرئيسية الأول.');return}
     const perm=await Notification.requestPermission();
-    if(perm!=='granted'){toast('الإشعارات مقفولة. فعّلها من إعدادات المتصفح');return}
+    if(perm!=='granted'){pushDiag('perm_'+perm);toast(perm==='denied'?'الإشعارات محجوبة من إعدادات الموبايل. افتحها من: إعدادات الموبايل ← التطبيقات ← طلابي ← الإشعارات ← السماح، وبعدها اضغط «جرّب تاني».':'الإذن اتلغى — اضغط «فعّل الإشعارات» تاني واختار «السماح».');return}
     const reg=await navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(typeof TALABI_VERSION!=='undefined'?TALABI_VERSION:''),{scope:'./',updateViaCache:'none'});
     await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
@@ -981,10 +981,11 @@ async function pushEnable(){
     for(let i=0;i<3&&!res.ok;i++){res=await pushSave(sub);if(!res.ok&&i<2)await new Promise(r=>setTimeout(r,1500*(i+1)))}
     /* v11.9.13: نتأكد إن الاشتراك اتسجل فعلًا على السيرفر قبل ما نقول «مفعّل» */
     if(res.ok&&res.uid){try{const t2=await pushTokenFor(res.kind);const sid=String(sub.toJSON().endpoint||'').replace(/[^a-zA-Z0-9]/g,'').slice(-40);const chk=await fetch(fsDoc()+'users/'+encodeURIComponent(res.uid)+'/push/'+sid+'?key='+FB.apiKey,{headers:{Authorization:'Bearer '+t2}});if(!chk.ok)res={ok:false,code:'CHK_'+chk.status}}catch(e){res={ok:false,code:'CHK_ERR'}}}
+    if(!res.ok)pushDiag(res.code||'?');
     M.push=res.ok?{on:true,at:Date.now(),err:''}:{on:false,at:0,err:(res.code||'?')};saveM();
     toast(res.ok?'تم تفعيل الإشعارات — تذكير الحصص هيوصلك والتطبيق مقفول':('مش قادر أحفظ الاشتراك: '+(res.code||'?')+' — اضغط «إعادة التفعيل» تاني'));
     render();
-  }catch(e){const w=pushWhy(e);M.push={on:false,at:0,err:w};saveM();toast('مش قادر أفعّل الإشعارات: '+w);render()}
+  }catch(e){const w=pushWhy(e);pushDiag('throw_'+w);M.push={on:false,at:0,err:w};saveM();toast('مش قادر أفعّل الإشعارات: '+w);render()}
 }
 /* v11.9.13: إصلاح ذاتي — لو الإشعارات مفعّلة والاشتراك اتغيّر أو ضاع، بنسجله تاني في كل فتحة للتطبيق */
 async function pushHeal(){
@@ -998,11 +999,41 @@ async function pushHeal(){
   }catch(e){}
 }
 window.pushEnable=pushEnable;
+function pushPerm(){try{return ('Notification' in window)?Notification.permission:'unsupported'}catch(e){return 'unsupported'}}
+/* v11.9.15: بنسجّل سبب فشل الإشعارات مرة في اليوم على حساب المدرس نفسه
+   (users/{uid}/pushlog/{التاريخ}) عشان نعرف السبب الحقيقي بدل التخمين. */
+function pushDiag(code){
+  try{
+    const day=ymd(new Date());
+    (async()=>{try{
+      const ids=[];try{if(window.AUTH&&AUTH.acc&&AUTH.acc.uid)ids.push({uid:AUTH.acc.uid,kind:'auth'})}catch(e){}
+      if(C.uid&&!ids.some(x=>x.uid===C.uid))ids.push({uid:C.uid,kind:'cloud'});
+      if(!ids.length)return;
+      const ident=ids[0];
+      const t=await pushTokenFor(ident.kind);
+      await fetch(fsDoc()+'users/'+encodeURIComponent(ident.uid)+'/pushlog/'+day+'?key='+FB.apiKey,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({fields:{e:{stringValue:String(code||'').slice(0,120)},p:{stringValue:pushPerm()},ua:{stringValue:(navigator.userAgent||'').slice(0,200)},at:{timestampValue:new Date().toISOString()}}})});
+    }catch(e){}})();
+  }catch(e){}
+}
 function pushHTML(){
-  const on=pushOn(),err=(M.push&&M.push.err)||'',ios=pushIsIOS()&&!pushStandalone();
+  const perm=pushPerm(),on=pushOn(),err=(M.push&&M.push.err)||'',ios=pushIsIOS()&&!pushStandalone();
+  let body,btn;
+  if(perm==='denied'){
+    body='الإشعارات محجوبة من إعدادات الموبايل. طول ما هي محجوبة مفيش تذكير هيوصلك — لا من التطبيق ولا من السيرفر. افتحها من: إعدادات الموبايل ← التطبيقات ← طلابي ← الإشعارات ← السماح.';
+    btn='<button class="pri" style="margin:0" data-act="pushEnable" data-args="[]">جرّب تاني بعد ما تسمح</button>';
+  }else if(perm==='unsupported'){
+    body='المتصفح ده مش بيدعم الإشعارات. حصص النهاردة ظاهرة دايمًا في الرئيسية.';
+    btn='';
+  }else if(on){
+    body='الإشعارات مفعّلة على الجهاز ده — تذكير الحصص هيوصلك حتى والتطبيق مقفول.';
+    btn='<button class="sec" style="margin:0" data-act="pushEnable" data-args="[]">إعادة التفعيل</button>';
+  }else{
+    body='فعّل الإشعارات عشان تذكير الحصص يوصلك حتى والتطبيق مقفول.';
+    btn='<button class="pri" style="margin:0" data-act="pushEnable" data-args="[]">فعّل الإشعارات</button>';
+  }
   const tip=ios?'<p class="mut" style="margin:6px 0 0;color:#B93A30">على الآيفون: الإشعارات والتطبيق مقفول بتشتغل بس بعد ما تضيف التطبيق للشاشة الرئيسية (زرار المشاركة في Safari ← إضافة إلى الشاشة الرئيسية).</p>':'';
   const bad=err?'<p class="mut" style="margin:6px 0 0;color:#B93A30">آخر محاولة: '+esc(err)+'</p>':'';
-  return '<section class="card" style="padding:14px"><b>الإشعارات</b><p class="mut" style="margin:6px 0 10px">'+(on?'الإشعارات مفعّلة على الجهاز ده — تذكير الحصص هيوصل حتى والتطبيق مقفول.':'فعّل الإشعارات عشان تذكير الحصص يوصلك حتى والتطبيق مقفول.')+'</p>'+tip+bad+'<button class="'+(on?'sec':'pri')+'" style="margin:0" data-act="pushEnable" data-args="[]">'+(on?'إعادة التفعيل':'فعّل الإشعارات')+'</button></section>';
+  return '<section class="card" style="padding:14px"><b>الإشعارات</b><p class="mut" style="margin:6px 0 10px">'+body+'</p>'+tip+bad+btn+'</section>';
 }
 /* class reminders */
 function daySessions(ds){
