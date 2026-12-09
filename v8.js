@@ -43,7 +43,7 @@ function v8newCode(){
 function v8p(sid){return V8S.portal[sid]||null}
 function v8ensure(sid){
   var p=V8S.portal[sid];
-  if(!p){p={c:v8newCode(),on:1,at:0};V8S.portal[sid]=p;v8save()}
+  if(!p){p={c:v8newCode(),on:0,at:0};V8S.portal[sid]=p;v8save()}
   return p;
 }
 function v8link(c){return P_BASE+'?c='+c}
@@ -96,10 +96,29 @@ function v8fields(d){
 }
 function v8errText(e){
   if(e==='noauth')return 'سجّل دخول بحسابك الأول (الإعدادات ← الحساب والنسخ الاحتياطي)';
+  if(e==='auth')return 'الحساب محتاج تسجيل دخول تاني (الإعدادات ← الحساب والنسخ الاحتياطي)';
   if(e==='nofb')return 'السحابة مش متظبطة';
   if(e==='rules')return 'السيرفر رفض التحديث — كلّمنا على واتساب';
   if(e==='net')return 'مفيش نت، جرّب لما يرجع';
   return 'حصلت مشكلة، جرّب تاني';
+}
+var v8rot=0;
+function v8tokUid(t){try{var p=JSON.parse(atob(String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return String(p.user_id||p.sub||'')}catch(e){return ''}}
+function v8pushDoc(p,d,t,rotated){
+  var url='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/portal/'+encodeURIComponent(p.c);
+  return fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({fields:v8fields(d)})}).then(function(r){
+    if(r.ok){p.at=Date.now();p.err='';v8save();return {ok:1,rot:rotated?1:0}}
+    return r.text().then(function(tx){
+      var s=String(tx||'');
+      if(r.status===401||/UNAUTHENTICATED|INVALID_ID_TOKEN|TOKEN_EXPIRED|USER_NOT_FOUND/.test(s))return {err:'auth'};
+      if((r.status===403||/PERMISSION_DENIED/.test(s))&&!rotated){
+        /* v11.9.8: المستند ده مربوط بحساب تاني — بنعمل كود جديد مربوط بالحساب الحالي بدل ما البوابة تفضل واقفة */
+        p.c=v8newCode();v8save();v8rot=1;
+        return v8pushDoc(p,d,t,true);
+      }
+      return {err:(r.status===403||/PERMISSION_DENIED/.test(s))?'rules':'net'};
+    });
+  });
 }
 function v8pushPortal(sid){
   return new Promise(function(res){
@@ -109,17 +128,15 @@ function v8pushPortal(sid){
     if(!C.uid||(!C.refresh&&!C.idToken))return res({err:'noauth'});
     var d=v8studentPayload(sid);
     if(!d)return res({err:'nostudent'});
-    if(!d.owner)return res({err:'noauth'});
-    var url='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/portal/'+encodeURIComponent(p.c);
     fbToken().then(function(t){
-      return fetch(url,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({fields:v8fields(d)})});
-    }).then(function(r){
-      if(r.ok){p.at=Date.now();p.err='';v8save();return res({ok:1})}
-      return r.text().then(function(tx){
-        var s=String(tx||'');
-        res({err:(r.status===403||/PERMISSION_DENIED/.test(s))?'rules':'net'});
-      });
-    }).catch(function(){res({err:'net'})});
+      var tu=v8tokUid(t);
+      if(tu)d.owner=tu; /* v11.9.8: الملك لازم يطابق صاحب التوكن المستخدم فعلاً */
+      if(!d.owner)return {err:'noauth'};
+      return v8pushDoc(p,d,t,false);
+    }).then(function(r){res(r||{err:'net'})}).catch(function(e){
+      var m=String((e&&e.message)||e);
+      res({err:/NO_AUTH|USER_NOT_FOUND|INVALID|TOKEN|IDENTITY/.test(m)?'auth':'net'});
+    });
   });
 }
 function v8delPortal(sid){
@@ -143,7 +160,7 @@ function v8syncAll(quiet){
   ids.forEach(function(id){chain=chain.then(function(){return v8pushPortal(id).then(function(r){if(r&&r.ok)ok++;else if(r&&r.err)err=r.err})})});
   return chain.then(function(){
     v8busy=false;
-    if(!quiet){if(err)toast(v8errText(err));else toast('تم تحديث '+ok+' بوابة')}
+    if(!quiet){if(err)toast(v8errText(err));else if(v8rot){v8rot=0;toast('اتعمل لينك جديد لبوابة — افتح البوابة وانسخ اللينك الجديد')}else toast('تم تحديث '+ok+' بوابة')}
     if(S.tab==='p')render();
     return {ok:ok,err:err};
   });
@@ -632,10 +649,11 @@ function v8repPrint(){try{window.print()}catch(e){toast('الطباعة مش م�
 function v8repClose(){var d=document.getElementById('v8rep');if(d)d.remove()}
 function v8preview(sid){var p=v8ensure(sid);var l=v8link(p.c);try{window.open(l,'_blank')}catch(e){location.href=l}}
 function v8pubNow(sid){
+  var p=v8p(sid);if(p&&!p.on){p.on=1;v8save()}
   var m=$('#v8pm');
   if(m)m.textContent='بنحدّث…';
   v8pushPortal(sid).then(function(r){
-    if(r&&r.ok){if(m)m.textContent='تم التحديث';toast('تم تحديث البوابة')}
+    if(r&&r.ok){if(m)m.textContent='تم التحديث';if(v8rot){v8rot=0;toast('اتعمل لينك جديد للبوابة — انسخه وابعته لأولياء الأمور')}else toast('تم تحديث البوابة')}
     else{var t=v8errText(r&&r.err);if(m)m.textContent=t;toast(t)}
   });
 }
@@ -643,7 +661,10 @@ function v8PortalToggle(sid){
   var p=v8ensure(sid);
   p.on=p.on?0:1;v8save();
   if(!p.on){v8delPortal(sid).then(function(){toast('تم إيقاف البوابة')})}
-  else{v8pushPortal(sid).then(function(r){toast(r&&r.ok?'تم تشغيل البوابة':'اتشغلت، بس محتاجة نت')})}
+  else{v8pushPortal(sid).then(function(r){
+    if(r&&r.ok){if(v8rot){v8rot=0;toast('البوابة اتشغلت — بس لينكها اتغيّر، انسخ اللينك الجديد')}else toast('تم تشغيل البوابة')}
+    else toast(v8errText(r&&r.err));
+  })}
   closeM();render();
 }
 
