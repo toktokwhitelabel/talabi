@@ -142,6 +142,9 @@ function aHeadCSS() {
     + '#lock .lm{min-height:0;margin:0;color:#B93A30;font-size:13.5px;font-weight:700}'
     + '#lock .lm:empty{display:none}'
     + '#lock .lm:not(:empty){margin:2px 0 10px}'
+    + '#lock .lgro{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#F4F7FD;border:1.5px solid #E1E9F7;border-radius:14px;padding:12px 14px;margin:0 0 10px;text-align:right}'
+    + '#lock .lgro>span{font-size:12.5px;font-weight:800;color:#41506E}'
+    + '#lock .lgro>b{font-size:15px;color:#0A1F52;font-weight:800;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
     + '#lock .lgnote{position:relative;z-index:1;margin:16px auto 0;max-width:330px;font-size:12px;color:rgba(255,255,255,.62);line-height:1.8;text-align:center}'
     + '#modal.on~#afab,#sheet.on~#afab{display:none!important}'+ '@media (max-height:680px){#lock .alogo{width:78px;height:78px;border-radius:24%}#lock .aname{font-size:23px;margin:8px 0 1px}#lock .atag{font-size:11.5px;margin-bottom:8px}#lock input{padding:9px 12px!important;font-size:15px!important;margin:4px 0!important}#lock button{padding:10px!important}}';
   document.head.appendChild(st);
@@ -217,16 +220,46 @@ function aRenderLogin() {
         '</div>' +
         '<div class="lgnote">مش عندك حساب في طلابي؟ اعمل حساب جديد من شاشة الدخول الأول، وبعدها اربطه بجوجل.</div>' +
       '</div>';
+  } else if (v === 'gsignup') {
+    var lgsrc4 = (typeof LOGO !== 'undefined' && LOGO) ? LOGO : AUTH_LOGO;
+    var g = AUTH.g || {};
+    h = '<div class="lghero"></div>' +
+      '<div class="lgwrap">' +
+        '<div class="lgcard">' +
+          '<img class="lglogo" src="' + lgsrc4 + '" alt="طلابي">' +
+          '<h1 class="lgt">آخر خطوة</h1>' +
+          '<p class="lgs">هنعمل حسابك على بيانات حساب جوجل ده</p>' +
+          '<div class="lgro"><span>الاسم</span><b>' + aes(g.name || '') + '</b></div>' +
+          '<div class="lgro"><span>الإيميل</span><b style="direction:ltr;display:inline-block">' + aes(g.email || '') + '</b></div>' +
+          '<label class="lgf"><span>المادة</span><input id="gs" placeholder="مثال: رياضيات"></label>' +
+          '<label class="lgf"><span>رقم الموبايل</span><input id="gsp" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx"></label>' +
+          '<div id="am" class="lm"></div>' +
+          '<button class="lgbtn" data-act="aGoogleSignupGo" data-args="' + aAJ([]) + '">إنشاء الحساب</button>' +
+          '<div class="lglinks"><button data-act="aGo" data-args="' + aAJ(['signup']) + '">رجوع</button></div>' +
+        '</div>' +
+        '<div class="lgnote">مش محتاج كلمة سر — هتدخل بحساب جوجل على طول، وبياناتك بتترجع على أي موبايل.</div>' +
+      '</div>';
   } else if (v === 'signup') {
-    h = aHead('حساب جديد') +
-      '<input id="an" placeholder="الاسم" ' + AUTH_INP_R + '>' +
-      '<input id="as" placeholder="المادة (مثال: رياضيات)" ' + AUTH_INP_R + '>' +
-      '<input id="ap" inputmode="numeric" maxlength="11" placeholder="01012345678" ' + AUTH_INP + '>' +
-      '<input id="aw" type="password" autocomplete="new-password" placeholder="كلمة السر (٦ حروف على الأقل)" ' + AUTH_INP + '>' +
-      '<input id="aw2" type="password" autocomplete="new-password" placeholder="تأكيد كلمة السر" ' + AUTH_INP + '>' +
-      '<div id="am" class="lm"></div>' +
-      '<button class="lbtn" data-act="aSignupGo" data-args="' + aAJ([]) + '">إنشاء الحساب</button>' +
-      '<button class="forgot" data-act="aGo" data-args="' + aAJ(['login']) + '">عندي حساب</button>';
+    var lgsrc3 = (typeof LOGO !== 'undefined' && LOGO) ? LOGO : AUTH_LOGO;
+    h = '<div class="lghero"></div>' +
+      '<div class="lgwrap">' +
+        '<div class="lgcard">' +
+          '<img class="lglogo" src="' + lgsrc3 + '" alt="طلابي">' +
+          '<h1 class="lgt">اعمل حسابك في طلابي</h1>' +
+          '<p class="lgs">دقيقة واحدة وتكون جاهز تبدأ تسجّل مجموعاتك وطلابك</p>' +
+          '<label class="lgf"><span>الاسم</span><input id="an" placeholder="اسمك زي ما تحب يظهر"></label>' +
+          '<label class="lgf"><span>المادة</span><input id="as" placeholder="مثال: رياضيات"></label>' +
+          '<label class="lgf"><span>رقم الموبايل</span><input id="ap" inputmode="numeric" maxlength="11" placeholder="01012345678"></label>' +
+          '<label class="lgf"><span>كلمة السر</span><input id="aw" type="password" autocomplete="new-password" placeholder="٦ حروف على الأقل"></label>' +
+          '<label class="lgf"><span>تأكيد كلمة السر</span><input id="aw2" type="password" autocomplete="new-password" placeholder="اكتبها تاني"></label>' +
+          '<div id="am" class="lm"></div>' +
+          '<button class="lgbtn" data-act="aSignupGo" data-args="' + aAJ([]) + '">إنشاء الحساب</button>' +
+          '<div class="lgor"><i></i><span>أو</span></div>' +
+          '<button class="lgg" data-act="aGoogleSignup" data-args="' + aAJ([]) + '">' + AUTH_GSVG + 'إنشاء حساب بحساب جوجل</button>' +
+          '<div class="lglinks"><button data-act="aGo" data-args="' + aAJ(['login']) + '">عندي حساب بالفعل</button></div>' +
+        '</div>' +
+        '<div class="lgnote">نفس الرقم وكلمة السر هيشتغلوا على أي موبايل، وبياناتك بتترجع تلقائي.</div>' +
+      '</div>';
   } else if (v === 'code') {
     var c = AUTH.pendingCode || '';
     h = aHead('كود الاسترجاع') +
@@ -488,6 +521,7 @@ function aFbIdp(tok, idToken) {
 function aGoogleGo() {
   if (AUTH.busy) return;
   AUTH.busy = true;
+  AUTH.gmode = 'login';
   aMsg('');
   aGisLoad().then(function () {
     if (!AUTH.gclient) {
@@ -524,22 +558,21 @@ function aGoogleToken(r) {
       AUTH.g.uid = j.localId;
       AUTH.g.gtoken = j.idToken;
       AUTH.g.refresh = j.refreshToken || '';
+      AUTH.g.fresh = !!j.isNewUser;
       return aFsGet('users/' + j.localId, j.idToken);
     })
     .then(function (doc) {
       var f = (doc && doc.fields) || {};
-      var phone = f.phone && f.phone.stringValue;
-      if (phone) return aGoogleSession(AUTH.g.uid, AUTH.g.gtoken, AUTH.g.refresh, phone);
-      /* الحساب ده لسه جديد ومفيهوش أي بيانات مدرس — بنمسحه فورًا عشان نقدر نربط
-         اعتماد جوجل بحساب المدرس القديم (فايربيز بيرفض ربط اعتماد مستخدم لحساب تاني) */
-      return aFbPost(aFbUrl('delete'), { idToken: AUTH.g.gtoken }).catch(function () { }).then(function () {
-        AUTH.g.uid = '';
-        AUTH.g.gtoken = '';
-        AUTH.busy = false;
-        AUTH.view = 'glink';
-        aRenderLogin();
-        return true;
-      });
+      var phone = (f.phone && f.phone.stringValue) || '';
+      var hasData = !!(f.data && (f.data.stringValue || f.data.mapValue));
+      /* حساب موجود بالفعل (فيه رقم أو فيه بيانات) → دخول عادي، وممنوع أي مسح */
+      if (phone || hasData) return aGoogleSession(AUTH.g.uid, AUTH.g.gtoken, AUTH.g.refresh, phone);
+      /* حساب فاضي من غير رقم ومن غير بيانات — مفيش أي مسح لأي حساب،
+         بنكمّل على شاشة التسجيل أو شاشة ربط الحساب القديم */
+      AUTH.busy = false;
+      AUTH.view = (AUTH.gmode === 'signup') ? 'gsignup' : 'glink';
+      aRenderLogin();
+      return true;
     })
     .catch(function (e) {
       AUTH.busy = false;
@@ -556,11 +589,11 @@ function aGoogleSession(uid, gtok, refresh, phone) {
     var bv = function (k) { return !!(f[k] && f[k].booleanValue); };
     var created = sv('createdAt');
     var acc = {
-      v: 1, phone: phone, uid: uid, name: sv('name') || (AUTH.g && AUTH.g.name) || '', subject: sv('subject'), bio: '', photo: '',
+      v: 1, phone: phone || '', uid: uid, name: sv('name') || (AUTH.g && AUTH.g.name) || '', subject: sv('subject'), bio: '', photo: '',
       pw: null, rec: null, recUsed: true, verified: bv('verified'), pending: false,
       fb: '', createdAt: created ? (Date.parse(created) || Date.now()) : Date.now(),
       trialStart: sv('trialStart'), code: '',
-      gmail: (AUTH.g && AUTH.g.email) || ''
+      gmail: (AUTH.g && AUTH.g.email) || '', mail: sv('email')
     };
     AUTH.acc = acc;
     AUTH.idToken = gtok;
@@ -575,6 +608,80 @@ function aGoogleSession(uid, gtok, refresh, phone) {
     return true;
   });
 }
+function aGoogleSignup() {
+  if (AUTH.busy) return;
+  AUTH.busy = true;
+  aMsg('');
+  AUTH.gmode = 'signup';
+  aGisLoad().then(function () {
+    if (!AUTH.gclient) {
+      AUTH.gclient = google.accounts.oauth2.initTokenClient({
+        client_id: AUTH_GID,
+        scope: 'openid email profile',
+        ux_mode: 'popup',
+        callback: function (r) { aGoogleToken(r); }
+      });
+    }
+    AUTH.gclient.requestAccessToken({ prompt: 'select_account' });
+    AUTH.busy = false;
+  }).catch(function () {
+    AUTH.busy = false;
+    aMsg(aOnline() ? 'مش قادر أفتح جوجل — جرّب تاني' : 'محتاج نت عشان تسجّل بجوجل');
+  });
+}
+function aGoogleSignupGo() {
+  if (AUTH.busy) return;
+  var g = AUTH.g;
+  if (!g || !g.tok) return aMsg('ابدأ بجوجل تاني');
+  var sub = (aq('#gs') ? aq('#gs').value : '').trim();
+  var p = aDigits(aq('#gsp') ? aq('#gsp').value : '');
+  if (!aPhoneOk(p)) return aMsg('اكتب رقم موبايل مصري صح');
+  if (!aOnline()) return aMsg('محتاج نت عشان نعمل الحساب');
+  AUTH.busy = true;
+  aMsg('');
+  aFbIdp(g.tok, null).then(function (j) {
+    var uid = j.localId;
+    AUTH.g.uid = uid; AUTH.g.gtoken = j.idToken; AUTH.g.refresh = j.refreshToken || '';
+    return aFsGet('users/' + uid, j.idToken).then(function (doc) {
+      var f0 = (doc && doc.fields) || {};
+      var ph0 = (f0.phone && f0.phone.stringValue) || '';
+      var hasData0 = !!(f0.data && (f0.data.stringValue || f0.data.mapValue));
+      /* الإيميل ده عليه حساب فيه بيانات أو رقم قبل كده — بندخل عليه بدل ما نعمل حساب جديد */
+      if (ph0 || hasData0) return aGoogleSession(uid, j.idToken, j.refreshToken || '', ph0);
+      return aFsPatch('users/' + uid, {
+      name: (AUTH.g.name || ''), email: (AUTH.g.email || ''), phone: p,
+      subject: sub, createdAt: aNowTs(), lastSeen: aNowTs()
+    }, j.idToken).then(function () {
+      return aFsPatch('users/' + uid + '/profile/main', {
+        name: (AUTH.g.name || ''), subject: sub, bio: '', photo: '', updatedAt: aNowTs()
+      }, j.idToken).catch(function () { });
+    }).then(function () {
+      return aFsGet('users/' + uid, j.idToken);
+    }).then(function (doc) {
+      var f = (doc && doc.fields) || {};
+      var acc = {
+        v: 1, phone: p, uid: uid, name: (AUTH.g.name || ''), subject: sub, bio: '', photo: '',
+        pw: null, rec: null, recUsed: true, verified: false, pending: false,
+        fb: '', createdAt: Date.now(), trialStart: '', code: '',
+        gmail: (AUTH.g.email || ''), mail: (AUTH.g.email || '')
+      };
+      AUTH.acc = acc;
+      AUTH.idToken = j.idToken; AUTH.refresh = j.refreshToken || ''; AUTH.exp = 0;
+      AUTH.fails = 0; AUTH.until = 0; AUTH.busy = false; AUTH.pendingPass = '';
+      aSave();
+      aUnlockNow();
+      aToast('اتعمل حسابك بحساب جوجل');
+      return aTrialSync(acc, AUTH.idToken).catch(function () { });
+      });
+    });
+  }).catch(function (e) {
+    AUTH.busy = false;
+    var c = (e && e.code) || '';
+    if (c === 'EMAIL_EXISTS') return aMsg('الإيميل ده مستخدم بالفعل — جرّب تدخل بيه');
+    aMsg('الحساب متمش — جرّب تاني');
+  });
+}
+
 function aGoogleLink() {
   if (AUTH.busy) return;
   var g = AUTH.g;
@@ -588,9 +695,6 @@ function aGoogleLink() {
   aMsg('');
   aFbSignin(p, w).then(function (s) {
     return aFbIdp(g.tok, s.idToken).then(function (j) {
-      if (g.uid && g.uid !== s.uid && g.gtoken) {
-        try { aFbPost(aFbUrl('delete'), { idToken: g.gtoken }).catch(function () { }); } catch (e) { }
-      }
       AUTH.refresh = j.refreshToken || s.refresh;
       AUTH.exp = s.exp;
       return aServerAcc(s.uid, j.idToken || s.idToken, p, w).then(function (acc) {
