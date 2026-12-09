@@ -96,6 +96,7 @@ function v8fields(d){
 }
 function v8errText(e){
   if(e==='noauth')return 'سجّل دخول بحسابك الأول (الإعدادات ← الحساب والنسخ الاحتياطي)';
+  if(e==='noacct')return 'البوابة محتاجة حساب مدرس. سجّل دخول الأول (الإعدادات ← الحساب) وبعدها شغّل البوابة';
   if(e==='auth')return 'الحساب محتاج تسجيل دخول تاني (الإعدادات ← الحساب والنسخ الاحتياطي)';
   if(e==='nofb')return 'السحابة مش متظبطة';
   if(e==='rules')return 'السيرفر رفض التحديث — كلّمنا على واتساب';
@@ -103,6 +104,13 @@ function v8errText(e){
   return 'حصلت مشكلة، جرّب تاني';
 }
 var v8rot=0;
+/* v11.9.11: البوابة ممنوع تتعمل على هوية أنونيمس (بسببها المستند القديم بيفضل مقروء علنًا) */
+function v8tokAnon(t){try{var p=JSON.parse(atob(String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return !!(p&&p.firebase&&p.firebase.sign_in_provider==='anonymous')}catch(e){return false}}
+function v8hasAcct(){
+  try{if(window.AUTH&&AUTH.acc&&AUTH.acc.uid)return true}catch(e){}
+  try{if(typeof C==='object'&&C&&C.uid&&C.email)return true}catch(e){}
+  return false;
+}
 function v8tokUid(t){try{var p=JSON.parse(atob(String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return String(p.user_id||p.sub||'')}catch(e){return ''}}
 function v8pushDoc(p,d,t,rotated){
   var url='https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/portal/'+encodeURIComponent(p.c);
@@ -129,6 +137,7 @@ function v8pushPortal(sid){
     var d=v8studentPayload(sid);
     if(!d)return res({err:'nostudent'});
     fbToken().then(function(t){
+      if(v8tokAnon(t))return {err:(v8hasAcct()?'auth':'noacct')};
       var tu=v8tokUid(t);
       if(tu)d.owner=tu; /* v11.9.8: الملك لازم يطابق صاحب التوكن المستخدم فعلاً */
       if(!d.owner)return {err:'noauth'};
@@ -658,6 +667,11 @@ function v8repPrint(){try{window.print()}catch(e){toast('الطباعة مش م�
 function v8repClose(){var d=document.getElementById('v8rep');if(d)d.remove()}
 function v8preview(sid){var p=v8ensure(sid);var l=v8link(p.c);try{window.open(l,'_blank')}catch(e){location.href=l}}
 function v8pubNow(sid){
+  if(!v8hasAcct()){
+    var m0=$('#v8pm');var t0=v8errText('noacct');if(m0)m0.textContent=t0;toast(t0);
+    try{if(typeof aShowLogin==='function')aShowLogin('login')}catch(e){}
+    return;
+  }
   var p=v8p(sid);if(p&&!p.on){p.on=1;v8save()}
   var m=$('#v8pm');
   if(m)m.textContent='بنحدّث…';
@@ -668,6 +682,11 @@ function v8pubNow(sid){
 }
 function v8PortalToggle(sid){
   var p=v8ensure(sid);
+  if(!p.on&&!v8hasAcct()){
+    var t0=v8errText('noacct');toast(t0);
+    try{if(typeof aShowLogin==='function')aShowLogin('login')}catch(e){}
+    return;
+  }
   p.on=p.on?0:1;v8save();
   if(!p.on){v8delPortal(sid).then(function(){toast('تم إيقاف البوابة')})}
   else{v8pushPortal(sid).then(function(r){
