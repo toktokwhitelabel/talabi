@@ -1244,7 +1244,7 @@ async function monShare(){
 }
 
 /* ===== v7.7: حساب + نسخ احتياطي تلقائي على فايربيز (الباقة المجانية) ===== */
-const FB={apiKey:'AIzaSyAG5M-m8NXnYgUBKrkUs0848QzK0iFqTqQ',authDomain:'talabi-app-49ab7.firebaseapp.com',projectId:'talabi-app-49ab7'}; /* ← تتعبى من إعدادات مشروع فايربيز */
+const FB={apiKey:'AIzaSyCbnI6SgXaZz8QHk9oLzCBVIX-mU4dem3Y',authDomain:'talabi-app-49ab7.firebaseapp.com',projectId:'talabi-app-49ab7'}; /* ← تتعبى من إعدادات مشروع فايربيز */
 const fbOn=()=>!!(FB.apiKey&&FB.projectId);
 const CK='talabi-cloud-v1';
 let C={email:'',uid:'',idToken:'',refresh:'',exp:0,last:0,pending:false,snooze:0};
