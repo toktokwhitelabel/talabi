@@ -6,7 +6,7 @@
    لو أي حاجة فشلت، بيتجاهلها في صمت ومبيعطلش التطبيق خالص.
    ============================================================ */
 (function () {
-  var API = 'AIzaSyAG5M-m8NXnYgUBKrkUs0848QzK0iFqTqQ', PRJ = 'talabi-app-49ab7';
+  var API = 'AIzaSyCbnI6SgXaZz8QHk9oLzCBVIX-mU4dem3Y', PRJ = 'talabi-app-49ab7';
   var COLL = 'visits';
 
   function pageName() {
