@@ -443,9 +443,11 @@ function v8dashFilter(){
   var tb=document.getElementById('v8dtb');if(tb)tb.innerHTML=v8dashBody(v8dashRows(q));
 }
 function v8dashClose(){var d=document.getElementById('v8dash');if(d)d.remove()}
+function v8wide(){try{var iw=window.innerWidth||0;if(iw<760)return false;var sw=Math.min(screen.width||0,screen.height||0);if(sw>0&&iw>sw*1.4)return false;return true}catch(e){return (window.innerWidth||0)>=760}}
 function v8dashBtn(){
   try{
     if(S.tab!=='home')return;
+    if(!v8wide())return;
     if(document.getElementById('v8db'))return;
     var host=document.querySelector('#app .ctr')||document.querySelector('#app .grid')||document.querySelector('#app');
     if(!host)return;
@@ -1409,4 +1411,23 @@ window.v8staffCode=v8staffCode;window.v8staffCopy=v8staffCopy;window.v8staffWa=v
 window.v8staffJoinAsk=v8staffJoinAsk;window.v8staffJoin=v8staffJoin;window.v8staffLeaveAsk=v8staffLeaveAsk;
 window.V8S=V8S;window.stLoad=stLoad;window.stGuard=stGuard;window.stPaintPerms=stPaintPerms;window.stPermFor=stPermFor;window.stAllowed=stAllowed;window.stToggle=stToggle;window.stRemove=stRemove;window.v8stTog=v8stTog;window.v8stDel=v8stDel;window.stLeave=stLeave;window.stCan=stCan;window.stIsAsst=stIsAsst;
 
+})();
+
+/* ---------- v11.9.19: لو الصفحة مفتوحة جوه ويب فيو بيرسم بعرض شاشة كبيرة (٩٨٠) — نظبطها على مقاس الموبايل ---------- */
+(function(){
+  function vpFix(){
+    try{
+      var de=document.documentElement;
+      var sw=Math.min(screen.width||0,screen.height||0);
+      var iw=window.innerWidth||0;
+      if(!sw||!iw||iw<700)return;
+      var k=iw/sw;
+      if(k<=1.4||k>3.4)return;
+      de.style.zoom=k;
+      if(document.body){document.body.style.maxWidth='none';document.body.classList.add('vpfix')}
+    }catch(e){}
+  }
+  window.v8vpFix=vpFix;
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',vpFix);else setTimeout(vpFix,0);
+  window.addEventListener('orientationchange',function(){setTimeout(vpFix,300)});
 })();
